@@ -3,6 +3,17 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## Muri 70 e 100 dopo la 1.41.0 (senza nuova versione)
+
+- **Decisione di Marco** (01/12/2026): i muri 70 e 100 dello Standard, scesi sotto il 50% nella misura 1.41.0 (44,0% e 47,5%, quasi nel rumore), restano come sono: nessuna ritaratura.
+  Scritto in DESIGN.md § 5 (“Misura 1.41.0”); il gioco non cambia.
+
+**Test**: nessuno (solo documenti).
+
+Catalogo grafico: non cambiato.
+
+Checklist: aggiornata (versione 85): tolta la domanda sui muri 70 e 100.
+
 ## Velocità del boss alla ripresa (dopo la 1.41.1, senza nuova versione)
 
 - **Decisione di Marco** (01/12/2026): il boss che torna riprendendo all’ondata 19 o 20 resta alla stessa velocità (alla fine dell’ondata 20 è più in alto di metà schermo).

@@ -205,7 +205,7 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
 - **Misura 1.41.0** (carte dei mini-boss alla sconfitta nella campagna; frammenti sulle ondate ripulite, § 17; solo misure, nulla ritarato): campagna `EQUIP=1.5 node tests/tools/curva.js L 100`
   (200 partite per livello, random + smart, stessi semi prima → dopo; Epica con `MODO=epica`, L = difficoltà): **Standard** 20 34,0% → 36,5% · 50 49,5% → 55,5% · **70 50,5% → 44,0%** · **100 55,5% → 47,5%**;
   **Epica** (diff. 50, 70, 100 = Epica 20, 40, 70) 43,5% → 40,5% · 59,5% → 60,5% · 51,5% → 52,5%. Differenze di segno misto e quasi tutte entro il rumore (±7 punti con 200 partite):
-  nessun effetto chiaro; però i muri 70 e 100 dello Standard scendono sotto il 50% (l’Epica alle stesse difficoltà non si muove). Da tenere d’occhio, non ritarato.
+  nessun effetto chiaro; però i muri 70 e 100 dello Standard scendono sotto il 50% (l’Epica alle stesse difficoltà non si muove). **Restano come sono** **[deciso]** (Marco, 01/12/2026): nessuna ritaratura.
   Protezione planetaria `node tests/tools/planet.js 1,5,10 30` (60 partite per tipo e livello; i bot non usano “Anticipa”, quindi le due regole si confrontano sulle stesse partite; frammenti medi per partita senza ×2):
   livello 1 6,40 → 5,96 (−6,9%) · 5 7,84 → 7,48 (−4,6%) · 10 10,33 → 10,07 (−2,5%); per tipo quasi tutto tra −1% e −10%, tranne il physical (1,6 → 0,9 al livello 1, −29% al 5, −12% al 10:
   i bot muoiono presto con ondate sovrapposte non ripulite). Soglie dei ranger (T = 200): tempi ×1,07 al livello 1, ×1,05 al 5, ×1,03 al 10 (es. sbloccare un ranger al livello 1: circa 62 → 67 partite). Effetto piccolo.
