@@ -3,6 +3,19 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.41.1 — Il boss torna riprendendo all’ondata 19
+
+- **Decisione di Marco** (01/12/2026, DESIGN.md § 17 “Salvataggio”): nella Protezione planetaria, riprendendo con “Continua” all’ondata 19 o 20 (ondata 18 ripulita con il boss ancora vivo)
+  il **boss torna dall’alto**. Fino alla 1.41.0 non ricompariva e il livello si vinceva senza di lui (trovato nella 1.41.0).
+- **Realizzato**: `planetWave` mette in coda il boss, 2 s dopo la ripresa, anche quando la partita riparte dopo l’ondata 18. Vita piena; stessa velocità **[Claude]**: partendo più tardi,
+  alla fine dell’ondata 20 è più in alto di metà schermo. `APP_VERSION` e `sw.js` 1.41.1.
+
+**Test**: `npm test`: tutti verdi. `tests/v141.js`: ripresa all’ondata 19 con il boss in coda, che entra dall’alto (bordo inferiore a 0), e ondata 20 col boss vivo senza vittoria; ripresa all’ondata 6 senza boss.
+
+Catalogo grafico: rigenerato → docs/catalogo-grafico.html (e alternativo HD-2D): solo per l’hash dei file di app/; nessun disegno cambiato.
+
+Checklist: aggiornata (versione 83): tolta la domanda sul boss che non tornava; nuova voce da provare.
+
 ## 1.41.0 — Carte dei mini-boss subito e tasto “Anticipa”
 
 - **Decisioni di Marco** (01/12/2026, DESIGN.md § 4, § 16, § 17):

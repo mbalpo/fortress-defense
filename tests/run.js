@@ -151,7 +151,7 @@ const T = [
     [/Standard 15: VINTO .* 4 12 20 .* 28 \(19 \+ 9\) ✓/, /Standard 71 \(maggiori\): VINTO .* ✓/, /Epica 11: VINTO · modalità epic .* ✓/, /mini-boss ultimo nemico dell’ondata 5: .* ✓/,
      /ondata 5: ricompensa a metà ondata .* ✓/, /ondata 10: ricompensa .* ✓/, /ondata 15: ricompensa .* ✓/, /tocco → ondata 2 subito .* ✓/, /il tocco non muove il guardiano: true ✓/,
      /in cooldown: “Anticipa · 5 s”.* ✓/, /in pausa \(2 s\): .* ✓/, /nelle carte \(upgrade, 2 s\): .* ✓/, /cooldown in tempo di gioco: .* ✓/, /finito il cooldown: .* ✓/,
-     /ondata 18 prima del boss: .* ✓/, /ondata 20: nessun tasto true ✓/, /ripresa all’ondata 6: .* ripresa all’ondata 19: tasto false ✓/,
+     /ondata 18 prima del boss: .* ✓/, /ondata 20: nessun tasto true ✓/, /ripresa all’ondata 6: .* ripresa all’ondata 19: tasto false ✓/, /ripresa all’ondata 19: boss in coda 1 .* \(non vinto\) ✓/,
      /persa all’ondata 15 con 6 ondate ripulite .* ✓/, /vinta: ondate ripulite = 20 → 15 .* ✓/, /ondate chiamate col tasto .* frammenti 0 .* ✓/]],
   ["catalog.js", "catalogo grafico: al passo con i file del gioco e completo", [/hash del catalogo: .* ✓/, /torrette \(TURRETS\): \d+\/\d+ nel catalogo ✓/,
     /disegni \(TURRET_ART\): .* ✓/, /effetti per torretta: .* ✓/, /nemici \(ENEMY_DEFS\): .* ✓/, /stati \(STATUS_ICONS\): .* ✓/, /\(FX\): .* ✓/, /tipi di danno .* ✓/, /pezzi dell’equipaggiamento \(PIECES\): 6\/6 .* ✓/, /Moduli \(modIcon\): 6\/6 .* ✓/, /sezioni fisse: .* ✓/,

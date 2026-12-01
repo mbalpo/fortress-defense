@@ -3191,7 +3191,7 @@ function planetWave(n) {
     for (let i = 0; i < g.count; i++) queue.push({ t: t0 + g.at + i * g.every, enemy: t + "_" + PLANET_SIZE[g.enemy], w: n, x: 30 + Math.random() * (W - 60) });
   if (n >= 3) for (let i = 0; i < 1 + Math.floor((n - 3) / 5); i++) queue.push({ t: t0 + 2 + i * 3, enemy: t + "_s", w: n, x: 30 + Math.random() * (W - 60) });
   if (CAMPAIGN.bossWaves.includes(n)) queue.push({ t: t0 + 3, enemy: "boss", def: miniDef(campLevel, n), w: n, x: W / 2 });   // tipo del continente; maggiori dal livello 3
-  if (n === PLANET.bossAt) queue.push({ t: t0 + 2, enemy: "boss", def: planetBossDef(), w: N_WAVES, x: W / 2 });
+  if (n === PLANET.bossAt || first && n > PLANET.bossAt) queue.push({ t: t0 + 2, enemy: "boss", def: planetBossDef(), w: N_WAVES, x: W / 2 });   // ripresa all’ondata 19 o 20: il boss torna dall’alto (1.41.1) [deciso]
   queue.sort((a, b) => a.t - b.t);
   pw.next = n < N_WAVES ? t0 + planetWaveT(n, D) : Infinity;
   state = "play";
@@ -3937,7 +3937,7 @@ resize();
    SALVATAGGIO: esporta e importa progressi e impostazioni
    File (JSON leggibile) oppure codice di testo "FD1:…" da copiare e incollare.
    ===================================================================== */
-const APP_VERSION = "1.41.0";
+const APP_VERSION = "1.41.1";
 const SAVE_GAME = "fortress-defense", SAVE_VERSION = 10, CODE_PREFIX = "FD1:";   // "fortress-defense" e "FD1:": nomi del primo nome del gioco, restano per i salvataggi già fatti (1.13.1)
 // versioni: 2: Sigilli, premi, nodi dell’albero, torrette equipaggiate · 3: equipaggiamento · 4: Sigilli maggiori · 5: blocchi (gear.lock, lk)
 // · 6: clearedEpic (livelli di Epica completati; dalle versioni precedenti si ricava dalle chiavi “e<N>” dei premi)

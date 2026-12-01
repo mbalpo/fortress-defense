@@ -101,10 +101,18 @@ const frames = (g, n) => { for (let i = 0; i < n; i++) { g.frame(); g.texts.leng
     const h = makeGame({ patch, cleared: 60, level: 61, storage: { "fortress-progress-v1": g.win.localStorage.getItem("fortress-progress-v1"), "fortress-run-v1": g.win.localStorage.getItem("fortress-run-v1") } });
     const e2 = h.win.__ev; e2("planetNow = () => new Date(2026, 10, 19, 13); continueRun()"); h.frame(); e2("resumeGame()");
     errors.push(...g.errors, ...h.errors);
-    return J(e2, "({ w: wave, call: pw.call, boss: pw.bossIn, shown: callShown() })");
+    const r = J(e2, "({ w: wave, call: pw.call, boss: pw.bossIn, shown: callShown(), giant: queue.filter((q) => q.def && q.def.giant).length })");
+    if (wave === 19) {                               // 1.41.1: il boss torna dall’alto; senza ucciderlo il livello non si vince
+      e2("waveTime = queue.find((q) => q.def && q.def.giant).t"); h.frame();
+      r.y = J(e2, "(() => { const b = enemies.find((e) => e.def.giant); return b ? Math.round(b.y + (b.def.box ? b.def.box[1] : b.def.r)) : null; })()");
+      e2("queue = []; enemies = enemies.filter((e) => e.def.giant); planetWave(20); queue = []"); for (let i = 0; i < 5; i++) h.frame();
+      r.st = e2("state");
+    }
+    return r;
   };
   const a = res(6), b = res(19);
   console.log("ripresa all’ondata", a.w + ": tasto", a.shown, "cooldown", a.call, "· ripresa all’ondata", b.w + ": tasto", b.shown, ok(a.w === 6 && a.shown && a.call === 0 && !a.boss && b.w === 19 && !b.shown && b.boss));
+  console.log("ripresa all’ondata 19: boss in coda", b.giant, "· entra dall’alto (bordo inferiore a", b.y + ") · ondata 20 col boss vivo → stato", b.st, "(non vinto)", ok(a.giant === 0 && b.giant === 1 && b.y <= 4 && b.st !== "won"));
 }
 
 console.log("— Frammenti: ondate ripulite —");
