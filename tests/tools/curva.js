@@ -7,6 +7,7 @@
 // Profilo “tutto al massimo” (26/11/2026, § 16 “Campagna a 400 livelli”), solo nelle misure (sostituzioni nel sorgente, il gioco non cambia):
 //   MASSIMO=<N> → albero pieno (dalla 1.30.0 con i nodi finali e il tetto al 65% veri: livelli completati almeno 200), equipaggiamento ancestrale+N
 //   con i Moduli ancestrali migliori (6, 7, 8 slot a +1, +5, +10), ranger al “20” (default RANGERS=atlante:10,epsilon:10 con supporti ×3,85 / 2,35 e +50% al danno del guardiano).
+//   MODO=epica → i livelli indicati sono difficoltà giocate in Epica (livello di Epica = difficoltà − 30), con albero ed equipaggiamento attesi dello Standard alla stessa difficoltà (1.41.0).
 //   PENDENZA=<s> → pendenza della difficoltà oltre il 200 (`EFF_SLOPE_200`, 0,8 dalla 1.25.5; fino al 200 resta 1,2). La campagna arriva a 400 dalla 1.26.0.
 const { play, makeGame } = require("../bot.js");
 const { gearFor, gearMax } = require("./equip-atteso.js");
@@ -61,11 +62,12 @@ for (const L of LVS) {
   const rg = (process.env.RANGERS || "").split(",").filter(Boolean).map((x) => x.split(":")), frags = {};
   for (const [id, lv] of rg) frags[id] = 200 * (1 + 0.5 * (+lv - 1));
   const planet = rg.length ? { lv: {}, frags, day: { d: "", n: 0 }, eq: rg.map((x) => x[0]) } : undefined;
-  const storage = { "fortress-progress-v1": JSON.stringify({ cleared: L - 1, seen: [], tree, gear, planet }) };
+  const EP = process.env.MODO === "epica";
+  const storage = { "fortress-progress-v1": JSON.stringify({ cleared: EP ? Math.max(50, L - 1) : L - 1, clearedEpic: EP ? L - 31 : 0, seen: [], tree, gear, planet }) };
   const row = [];
   for (const pol of ["random", "smart"]) {
     let w = 0, s = 0;
-    for (let seed = S0; seed < S0 + N; seed++) { const r = play({ seed, patch, cleared: L - 1, level: L, storage }, pol, "Enter"); if (r.result === "VINTO") w++; s += r.wave; }
+    for (let seed = S0; seed < S0 + N; seed++) { const r = play({ seed, patch, cleared: L - 1, level: L, storage }, pol, EP ? "e" : "Enter"); if (r.result === "VINTO") w++; s += r.wave; }
     row.push(`${pol}: ${w}/${N} (ondata media ${(s / N).toFixed(1)})`);
   }
   console.log("livello", String(L).padStart(3), "| Sigilli", String(sealsAt(L)).padStart(3), "| maggiori", String(majorsAt(L)).padStart(2), "|", row.join(" | "));

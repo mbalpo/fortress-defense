@@ -210,9 +210,9 @@ function scenes(turretIds) {
   add(1, "menu-planetaria", "Menu dal livello 60", "Pulsante “Protezione planetaria” con il tipo del giorno e le partite rimaste, al posto dell’elenco degli sblocchi.", { progress: PP }, ["menuScreen"]);
   add(1, "planetaria", "Protezione planetaria · continenti", "Griglia 2 + 2 + 1: icona del continente, livello e tipo dei nemici, frammenti dei ranger, badge ×2 sul tipo del giorno.",
     { progress: PP, setup: "openPlanet();", frames: 1 }, ["planetScreen", "landIcon"]);
-  add(1, "planetaria-battaglia", "Protezione planetaria · battaglia", "Ondate sovrapposte: livello e continente, tempo della prossima ondata; nemici solo del tipo del continente.",
+  add(1, "planetaria-battaglia", "Protezione planetaria · battaglia", "Ondate sovrapposte: livello e continente, tempo della prossima ondata e tasto “Anticipa” (1.41.0; spento con i secondi del cooldown, sparisce col boss); nemici solo del tipo del continente.",
     { progress: PP, setup: "openPlanet(); startPlanet('fire');", each: KEEP + " if (state === 'upgrade') pick(0);", frames: 900 }, ["drawHud", "planetWave"]);
-  add(1, "planetaria-fine", "Protezione planetaria · fine partita", "Frammenti presi (anche perdendo), divisi tra i due ranger del tipo; ritorno ai continenti.",
+  add(1, "planetaria-fine", "Protezione planetaria · fine partita", "Frammenti presi (anche perdendo: dalla 1.41.0 contano le ondate ripulite, scritte sotto il titolo), divisi tra i due ranger del tipo; ritorno ai continenti.",
     { progress: PP, setup: "openPlanet(); startPlanet('electric'); __cat.step(60); wave = 12; pw.mb = 2; domeHp = 0; __cat.step(1);", frames: 1 }, ["planetEndScreen", "planetLines"]);
   // 1.17.0: ranger (DESIGN.md § 17, fase 2)
   const RF = { alfa: 650, prometeo: 400, omega: 220, mnemosine: 0, sigma: 1100, ceo: 260, gamma: 300, iperione: 90, epsilon: 500, atlante: 200 };

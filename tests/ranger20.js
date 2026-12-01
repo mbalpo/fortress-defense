@@ -72,11 +72,11 @@ console.log("— Effetti in campo —");
 console.log("— Frammenti: M e bonus di completamento —");
 {
   const run = (lv, won) => { const { ev } = fresh([], lv);
-    ev(`planetType = 'electric'; startRun('planet'); pw.mb = 3; wave = 20; ${won ? "winLevel()" : "domeHp = 0; update(0.01)"}`);
+    ev(`planetType = 'electric'; startRun('planet'); pw.mb = 3; wave = 20; ${won ? "winLevel()" : "for (let k = 1; k < 20; k++) pw.clr[k] = true; domeHp = 0; update(0.01)"}`);   // persa: 19 ondate ripulite (1.41.0), 10 × (0,665 + 0,3) ≈ 10
     return J(ev, "Object.assign({}, planetGain, { day: dayType() === planetType })"); };
   const a = run({}, false), b = run({}, true), c = run({ alfa: 10, omega: 10, gamma: 12 }, true);
   const x = (g) => g.day ? 2 : 1;
-  console.log("persa all’ondata 20 con 3 mini-boss:", a.n, "· vinta:", b.n, "(+0,5 F) · vinta con 3 ranger al 10 o più (M", c.M + "):", c.n,
+  console.log("persa all’ondata 20 con 19 ondate ripulite e 3 mini-boss:", a.n, "· vinta:", b.n, "(+0,5 F) · vinta con 3 ranger al 10 o più (M", c.M + "):", c.n,
     ok(a.n === 10 * x(a) && b.n === 15 * x(b) && c.M === 1.3 && c.n === Math.round(10 * 1.3 * 1.5 * x(c)) && b.won && !a.won));
 }
 

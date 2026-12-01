@@ -617,6 +617,11 @@ function drawHud() {
   if (pw) {                                          // Protezione planetaria: continente e tempo della prossima ondata (ondate sovrapposte)
     txt("Liv " + campLevel + " · " + PLANET.land[planetType] + " (diff " + curDiff() + ")", W - 10, 62, 12, TYPES[planetType].color, "right", "600");
     if (wave < N_WAVES) txt("Ondata " + (wave + 1) + " tra " + Math.max(0, Math.ceil(pw.next - waveTime)) + " s", W - 10, 79, 10, "#9fb4d9", "right", "600");
+    if (callShown()) {                               // tasto “Anticipa” (1.41.0): fa partire subito l’ondata successiva; attenuato con i secondi del cooldown
+      const cd = pw.call > 0; ctx.save(); ctx.globalAlpha = cd ? 0.4 : 0.8;
+      button(W - 94, 86, 84, 22, cd ? "Anticipa · " + Math.ceil(pw.call) + " s" : "Anticipa", callWave, { size: 11, stroke: cd ? "#2c4272" : "#3fe0a0" });
+      ctx.restore();
+    }
   } else txt("Liv " + campLevel + " · " + MODES[mode].label + (mode === "epic" ? " (diff " + curDiff() + ")" : ""), W - 10, 62, 12, mode === "epic" ? "#ff7a3d" : "#9fb4d9", "right", "600");
   const fb = enemies.find((e) => e.final && !e.dead);
   if (fb && fb.def.giant) {                          // boss gigante (Protezione planetaria e campagna dal 70): nome e vita totale (anche dopo le scissioni del meteorite)
@@ -1107,7 +1112,7 @@ function planetLines() {
 function planetEndScreen(won) {
   const L = PLANET.land[planetType], lines = planetLines();
   overlay(won ? "LIVELLO SUPERATO" : "CUPOLA DISTRUTTA", [L + " · livello " + campLevel + (won ? " completato" : " · ondata " + wave + " di " + N_WAVES),
-    won ? "Cupola: " + Math.ceil(domeHp) + "/" + domeMax : "Mini-boss sconfitti: " + (pw ? pw.mb : 0) + " di 3"], won ? "#3fe0a0" : "#ff5a5a");
+    won ? "Cupola: " + Math.ceil(domeHp) + "/" + domeMax : "Ondate ripulite " + (pw ? planetCleared() : 0) + " di " + N_WAVES + " · mini-boss " + (pw ? pw.mb : 0) + " di 3"], won ? "#3fe0a0" : "#ff5a5a");   // i frammenti contano le ondate ripulite (1.41.0)
   lines.forEach((l, i) => txt(l, W / 2, 282 + i * 18, i ? 11 : 13, i ? "#9fb4d9" : TYPES[planetType].color, "center", i ? "500" : "700"));
   const dy = lines.length ? 18 * lines.length + 8 : 0;
   button(60, 300 + dy, 240, 48, "Protezione planetaria", openPlanet, { size: 16, stroke: won ? "#3fe0a0" : "#ff7a3d" });

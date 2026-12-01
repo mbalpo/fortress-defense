@@ -260,6 +260,7 @@ const PLANET = {
   winBonus: 0.5,                                               // bonus di completamento: + 0,5 × F × M se il boss è sconfitto [deciso] (Marco, 26/11/2026, su proposta di Claude)
   diff: (L) => 55 + 5 * L,                                     // difficoltà: livello 1 = 60, +5 per livello [Claude, provvisorio]
   bossAt: 18,                                                  // il boss compare all’ondata 18 e conta come ondata 20 [deciso]
+  callCd: 5,                                                   // tasto “Anticipa”: cooldown in secondi di gioco [deciso] (Marco, 01/12/2026)
   // tempo stimato di ogni ondata (s), dalla sua partenza alla successiva: mediana del tempo di pulizia dei bot con albero ed equipaggiamento attesi,
   // ondate in sequenza, livelli 1 e 5, tutti i tipi (tests/tools/planet.js, SEQ=1; 1.16.0). L’ondata 20 vale come la 19 (serve solo alla velocità del boss) [Claude]
   waveT: [8, 11, 18, 21, 23, 18, 20, 23, 22, 22, 22, 24, 25, 24, 21, 25, 27, 26, 24, 24],
@@ -856,7 +857,8 @@ let mode = "standard";
 let clock = 0;
 let wave = 1, waveTime = 0, queue = [];
 // Protezione planetaria: stato delle ondate sovrapposte (null nelle altre modalità): next = istante della prossima ondata, clr[n] = ondata n ripulita,
-// mb = mini-boss sconfitti, choices = scelte in coda ("cards" | "boss"), banner = scritta “ONDATA n” (s), paid = ricompensa già data
+// mb = mini-boss sconfitti, choices = scelte in coda ("cards" | "boss"), banner = scritta “ONDATA n” (s), paid = ricompensa già data,
+// call = secondi di cooldown del tasto “Anticipa”, bossIn = il boss è entrato in campo (il tasto sparisce) (1.41.0)
 let pw = null;
 let enemies = [], ents = [], floaters = [];
 let domeHp = 100, domeMax = 100, domeFlash = 0, domeSince = 0, domeShield = 0;   // domeShield: immunità accumulate (un colpo ciascuna)
@@ -944,7 +946,7 @@ const maxSelectable = (m) => Math.min((m === "epic" ? progress.clearedEpic : pro
 // livello scelto: selLevel per Standard, selEpic per Epica (selettori separati, 1.14.2)
 const selOf = (m) => m === "epic" ? selEpic : selLevel;
 function setSel(m, lv) { lv = clamp(lv, 1, maxSelectable(m)); if (m === "epic") selEpic = lv; else selLevel = lv; }
-let campLevel = 1, selLevel = maxSelectable(), selEpic = maxSelectable("epic"), bossBonus = 0, bonusLeft = 0, bonusMode = false, rewards = null;
+let campLevel = 1, selLevel = maxSelectable(), selEpic = maxSelectable("epic"), bonusLeft = 0, bonusMode = false, rewards = null;
 const towerCap = () => CAMPAIGN.towerCaps.reduce((c, [n, cap]) => progress.cleared >= n ? cap : c, 1);
 // avvisi di sblocco a fine livello (primo completamento in Standard): titolo e righe; si chiudono a mano
 const UNLOCKS = [
@@ -975,14 +977,16 @@ const planetLv = (t) => progress.planet.lv[t] + 1;            // livello da gioc
 const gamesToday = () => progress.planet.day.d === dayKey(planetNow()) ? progress.planet.day.n : 0;
 const gamesLeft = () => Math.max(0, PLANET.perDay - gamesToday());
 function countGame() { progress.planet.day = { d: dayKey(planetNow()), n: gamesToday() + 1 }; saveProgress(); }
-// frammenti di una partita (anche persa o abbandonata): F × M × (0,7 × ondate partite ÷ 20 + 0,3 × mini-boss sconfitti ÷ 3) + 0,5 × F × M se il livello è completato,
+// frammenti di una partita (anche persa o abbandonata): F × M × (0,7 × ondate ripulite ÷ 20 + 0,3 × mini-boss sconfitti ÷ 3) + 0,5 × F × M se il livello è completato,
 // ×2 nel giorno del tipo; divisi a caso tra i due ranger del tipo (proporzione uniforme). [deciso] (Marco; M e bonus di completamento dalla 1.28.0); F e ×2 [provvisorio]
+// Ondate ripulite (dalla 1.41.0, prima le ondate partite) [deciso] (Marco, 01/12/2026): quante hanno tutti i nemici sconfitti, anche non consecutive [Claude]; in vittoria 20.
+const planetCleared = (won) => { if (won) return N_WAVES; let c = 0; for (let n = 1; n <= N_WAVES; n++) if (pw.clr[n]) c++; return c; };
 let planetGain = null;
 function planetReward(won) {
   if (!pw || pw.paid) return null;
   pw.paid = true;
   const x2 = dayType() === planetType, M = fragM();
-  const f = PLANET.F * M * (0.7 * Math.min(wave, N_WAVES) / N_WAVES + 0.3 * Math.min(pw.mb, 3) / 3 + (won ? PLANET.winBonus : 0)) * (x2 ? PLANET.dayBonus : 1);
+  const f = PLANET.F * M * (0.7 * planetCleared(won) / N_WAVES + 0.3 * Math.min(pw.mb, 3) / 3 + (won ? PLANET.winBonus : 0)) * (x2 ? PLANET.dayBonus : 1);
   const n = Math.round(f), [a, b] = RANGERS[planetType], fr = progress.planet.frags;
   const ma = rangerLv(a) >= RANGER.maxLv, mb = rangerLv(b) >= RANGER.maxLv;   // uno al livello massimo: tutti all’altro [deciso]
   const na = ma && !mb ? 0 : mb && !ma ? n : Math.round(n * Math.random());
@@ -3039,14 +3043,12 @@ function pick(i) {
     if (pw.choices.length) nextChoice();
     return;
   }
-  if (rewards) { rewards = null; bonusMode = false; startWave(wave + 1); return; }   // "Continua" dopo la ricompensa
+  if (rewards) { rewards = null; bonusMode = false; state = "play"; return; }   // "Continua" dopo la ricompensa del mini-boss: l’ondata riprende (1.41.0)
   const opt = options[i]; if (!opt) return;
   applyOption(opt); runPicks++;
   options = [];
   if (extraNow) { extraNow = false; options = rollOptions(cardsN); if (options.length) { extraMode = true; cardsShown(); return; } }   // Carta extra (1.22.0)
   extraMode = false;
-  if (bonusLeft > 0) { giveBossRewards(); if (rewards.length) { bonusMode = true; cardsShown(); return; } rewards = null; }
-  bonusMode = false;
   startWave(wave + 1);
 }
 
@@ -3124,8 +3126,8 @@ function startRun(m, resume) {
   alerts = []; unlockNotes = []; runCards = []; finalMajor = false;
   pressing = false;
   rangeShow = null; tapPend = null;
-  mode = m; campLevel = m === "planet" ? planetLv(planetType) : selOf(m); bossBonus = 0; bonusLeft = 0; bonusMode = false;
-  pw = m === "planet" ? { next: 0, clr: [], mb: 0, choices: [], banner: 0, started: false, paid: false } : null; planetGain = null;
+  mode = m; campLevel = m === "planet" ? planetLv(planetType) : selOf(m); bonusLeft = 0; bonusMode = false;
+  pw = m === "planet" ? { next: 0, clr: [], mb: 0, choices: [], banner: 0, started: false, paid: false, call: 0, bossIn: false } : null; planetGain = null;
   enemies = []; ents = []; floaters = []; shells = []; gift = null; giftWait = -1; giftNote = null; giftPlan = null;
   GEAR = gearStats(progress.gear); gearRun();
   FINAL_M = Object.fromEntries(Object.keys(TREE_LOCKS).map((w) => [w, 1 + FINAL.per * treeLv(w + ":final")]).filter(([, m]) => m > 1)); if (resume) turretsLv2 = !!resume.t2;
@@ -3181,6 +3183,7 @@ function planetWave(n) {
     pw.started = true; waveTime = -1.2; ents = []; queue = [];
     for (const s of [player, ...slots]) if (s) { s.st = s.id === "player" ? { charge: s.st.charge, frenzyT: s.st.frenzyT || 0 } : {}; s.busy = 0; s.cd = Math.min(s.cd, 0.8); }
     for (let k = 1; k < n; k++) pw.clr[k] = true;  // ripresa: le ondate prima di n sono già ripulite
+    pw.bossIn = n > PLANET.bossAt;                 // ripresa dopo l’ondata del boss: il tasto “Anticipa” non torna
   }
   wave = n; upBuild = false; pw.banner = 2;
   const t0 = first ? 0 : waveTime, D = curDiff(), t = planetType;
@@ -3369,8 +3372,14 @@ function miniTick(e, dt) {
   }
 }
 const planetResumeWave = () => { let k = 1; while (k < N_WAVES && pw.clr[k]) k++; return k; };   // prima ondata non ripulita
+// tasto “Anticipa” (1.41.0, DESIGN.md § 17): l’ondata successiva parte subito, anche con nemici vivi; cooldown di 5 s di gioco; sparisce col boss in campo
+const callShown = () => !!pw && state === "play" && wave < N_WAVES && !pw.bossIn;
+function callWave() {
+  if (!callShown() || pw.call > 0) return;
+  pw.call = PLANET.callCd; planetWave(wave + 1);   // come allo scadere del tempo: pw.next riparte da adesso
+}
 function planetTick(dt) {
-  pw.banner = Math.max(0, pw.banner - dt);
+  pw.banner = Math.max(0, pw.banner - dt); pw.call = Math.max(0, pw.call - dt);
   if (wave < N_WAVES && waveTime >= pw.next) planetWave(wave + 1);
   for (let n = 1; n <= wave; n++) {
     if (pw.clr[n] || queue.some((q) => q.w === n) || enemies.some((e) => e.w === n && !e.dead)) continue;
@@ -3396,7 +3405,7 @@ function spawn(q) {
   const d = q.def || ENEMY_DEFS[q.enemy], b = q.as ? ENEMY_DEFS[q.as] : d, D = curDiff();
   const hp = b.hp * levelHp(D) * waveHp(q.w || wave) * (d.final || pw ? 1 : WALL_ENEMY_HP[campLevel] || 1);
   const hpN = !pw && d.planet && !d.giant ? CAMP_NEW.hpK : 1;   // campagna dal 70: vita dei nemici nuovi (1.20.0)
-  if (d.giant && pw) pw.bossMax = hp;
+  if (d.giant && pw) { pw.bossMax = hp; pw.bossIn = true; }   // boss entrato in campo: il tasto “Anticipa” sparisce
   enemies.push({ w: q.w || wave, totMax: d.giant ? hp : 0,
     def: d, boss: !!d.boss, final: !!d.final, kbRes: d.kbRes || 0, statRes: d.statRes || 0, x: q.x, y: -(d.box ? d.box[1] : d.r), hp: hp * hpN, maxHp: hp * hpN,
     speed: d.speed * levelSpeed(D) * waveSpeed(q.w || wave), curSpeed: 0, dmg: b.dmg * levelDmg(D) * waveDmg(q.w || wave),
@@ -3576,9 +3585,10 @@ function update(dt) {
   for (const e of enemies) if (!e.dead && onScreen(e)) markSeen(e);                 // entrato nella schermata
   if (gift && gift.y >= 0) markSeen(gift);
   if (alerts.length) { alerts[0].t -= dt; if (alerts[0].t <= 0) alerts.shift(); }
+  let bossNow = 0;                                 // campagna: mini-boss sconfitti in questo passo, carte subito (1.41.0, come nella Protezione planetaria)
   for (const e of enemies) if (e.dead && e.boss && !e.rewarded) {
     e.rewarded = true; if (e.grp && --e.grp.left > 0) continue;   // Scissione: tutto alla morte dell’ultimo pezzo (1.23.0)
-    if (!e.final) { if (pw) { pw.mb++; pw.choices.unshift("boss"); } else bossBonus++; } ring(e.x, e.y, e.final ? 110 : 70, "#ffd166", 0.6);
+    if (!e.final) { if (pw) { pw.mb++; pw.choices.unshift("boss"); } else bossNow++; } ring(e.x, e.y, e.final ? 110 : 70, "#ffd166", 0.6);
     if (GEAR.heal && healLeft > 0 && domeHp > 0) { healLeft--; domeHp = Math.min(domeMax, domeHp + domeMax * GEAR.heal); }   // Modulo 16 (al massimo 4 volte)
     if (mode === "epic") majorDrop(e);
   }
@@ -3589,6 +3599,11 @@ function update(dt) {
 
   if (domeHp <= 0 && !tryBackup()) { domeHp = 0; state = "lost"; clearRun(); if (pw) planetGain = planetReward(); return; }
   if (pw) { planetTick(dt); return; }
+  if (bossNow) {                                   // ricompensa del mini-boss a gioco fermo; se era l’ultimo nemico, la fine dell’ondata arriva al passo dopo
+    bonusLeft = bossNow; giveBossRewards();
+    if (rewards.length) { bonusMode = true; state = "upgrade"; cardsShown(); return; }
+    rewards = null;
+  }
   if (waveTime >= 0 && !queue.length && !enemies.length) endWave();
 }
 
@@ -3621,11 +3636,11 @@ function endWave() {
   if (giftWait >= 0 || (gift && gift.phase !== "out")) giftDone();   // l’ondata finisce prima del timer: il pacco se ne va e il premio sfuma
   gift = null; giftWait = -1;
   if (wave >= N_WAVES) { winLevel(); return; }
-  bonusLeft = bossBonus; bossBonus = 0; bonusMode = false; rewards = null; extraMode = false;
+  bonusMode = false; rewards = null; extraMode = false;
   extraNow = extraWaves.includes(wave);            // Carta extra: dopo la scelta normale, un’altra
   cardsN = GEAR.four && Math.random() < GEAR.four ? 4 : 3;                       // Modulo 22: a volte 4 carte (la scelta resta una)
   options = rollOptions();
-  if (!options.length) { bonusLeft = 0; startWave(wave + 1); } else { state = "upgrade"; cardsShown(); }
+  if (!options.length) startWave(wave + 1); else { state = "upgrade"; cardsShown(); }
 }
 function retry() { if (mode === "planet") { openPlanet(); return; } setSel(mode, campLevel); startRun(mode); }
 function nextOrRetry() {                          // anche in Epica, con il suo contatore (1.14.2)
@@ -3633,7 +3648,7 @@ function nextOrRetry() {                          // anche in Epica, con il suo 
   if (campLevel < CAMPAIGN.maxLevel) { setSel(mode, campLevel + 1); startRun(mode); } else retry();
 }
 function toMenu() {
-  if (pw && (state === "pause" || state === "upgrade")) planetGain = planetReward();   // abbandonata: frammenti delle ondate raggiunte [Claude]
+  if (pw && (state === "pause" || state === "upgrade")) planetGain = planetReward();   // abbandonata: frammenti delle ondate ripulite [Claude]
   pw = null; clearRun(); state = "menu"; menuMode = mode === "epic" && epicUnlocked() ? "epic" : "standard"; setSel("standard", selLevel); setSel("epic", selEpic); }
 // schermata dell’albero: sezione (player | turrets | barrier), torretta scelta, nodo in attesa del secondo tocco
 let treeTab = "turrets", treeSel = "sky", treeArm = null, barrierTab = "nodes";   // treeSel: id della torretta o "types" (sezione condivisa)
@@ -3922,7 +3937,7 @@ resize();
    SALVATAGGIO: esporta e importa progressi e impostazioni
    File (JSON leggibile) oppure codice di testo "FD1:…" da copiare e incollare.
    ===================================================================== */
-const APP_VERSION = "1.40.0";
+const APP_VERSION = "1.41.0";
 const SAVE_GAME = "fortress-defense", SAVE_VERSION = 10, CODE_PREFIX = "FD1:";   // "fortress-defense" e "FD1:": nomi del primo nome del gioco, restano per i salvataggi già fatti (1.13.1)
 // versioni: 2: Sigilli, premi, nodi dell’albero, torrette equipaggiate · 3: equipaggiamento · 4: Sigilli maggiori · 5: blocchi (gear.lock, lk)
 // · 6: clearedEpic (livelli di Epica completati; dalle versioni precedenti si ricava dalle chiavi “e<N>” dei premi)

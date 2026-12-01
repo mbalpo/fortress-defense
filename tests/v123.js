@@ -67,14 +67,14 @@ console.log("— Quale maggiore —");
 console.log("— Scissione (Asteroide maggiore) —");
 {
   const { g, ev } = run("standard", 100);
-  ev(SOLO("split", "physical") + " bossBonus = 0; window.R0 = B.def.r; window.D0 = B.dmg;");
+  ev(SOLO("split", "physical") + " window.R0 = B.def.r; window.D0 = B.dmg;");
   const a = J(ev, `(() => { damage(B, B.hp * 0.55, "fire", true); update(0.01); const p = enemies.filter((e) => e.boss && !e.dead);
-    return { n: p.length, r: p.map((e) => +(e.def.r / R0).toFixed(2)), d: p.map((e) => +(e.dmg / D0).toFixed(2)), split: p.map((e) => e.def.split), bonus: bossBonus }; })()`);
+    return { n: p.length, r: p.map((e) => +(e.def.r / R0).toFixed(2)), d: p.map((e) => +(e.dmg / D0).toFixed(2)), split: p.map((e) => e.def.split), bonus: rewards ? rewards.length : 0 }; })()`);
   console.log("al 50%:", a.n, "pezzi · raggio", a.r.join("/"), "· danno ×" + a.d.join("/"), "· ricompensa", a.bonus, ok(a.n === 2 && a.r.every((v) => v === 0.72) && a.d.every((v) => v === 0.6) && a.split.every((s) => s === 1) && a.bonus === 0));
   const b = J(ev, `(() => { for (const e of enemies.filter((e) => e.boss && !e.dead)) damage(e, 1, "fire", true); update(0.01); const p = enemies.filter((e) => e.boss && !e.dead);
     return { n: p.length, d: p.map((e) => +(e.dmg / D0).toFixed(2)), split: p.map((e) => e.def.split) }; })()`);
   console.log("seconda scissione (come oggi: al primo colpo dopo la prima):", b.n, "pezzi · danno ×" + b.d.join("/"), "· non si dividono più", ok(b.n === 4 && b.d.every((v) => v === 0.36) && b.split.every((s) => s === 0)));
-  const c = J(ev, `(() => { const p = enemies.filter((e) => e.boss && !e.dead), o = []; for (const e of p) { damage(e, e.hp + 1, "fire", true); update(0.01); o.push(bossBonus); } return o; })()`);
+  const c = J(ev, `(() => { const p = enemies.filter((e) => e.boss && !e.dead), o = []; for (const e of p) { damage(e, e.hp + 1, "fire", true); update(0.01); o.push(state === "upgrade" && rewards ? 1 : 0); } return o; })()`);   // ricompensa subito (1.41.0)
   console.log("ricompensa dopo ognuno dei 4 pezzi:", c.join(" "), ok(c.join(" ") === "0 0 0 1"));
   const { ev: pe } = planet("physical", 7);
   const m = J(pe, `(() => { ${SOLO("split", "physical")} B.w = 15; pw.mb = 0; pw.choices = []; damage(B, B.hp * 0.55, "fire", true); for (let k = 0; k < 3; k++) { for (const e of enemies.filter((e) => e.boss && !e.dead)) damage(e, 1, "fire", true); }
@@ -119,7 +119,10 @@ console.log("— Incremento (Artiglio maggiore) —");
   }
   const k = J(ev, `(() => { const t0 = B.rgTg[0]; damage(t0, 1e9, "fire", true); update(0.01); return { has: B.rgTg.includes(t0), n: B.rgTg.length, far: B.rgTg.some((o) => o.y > 400) }; })()`);
   console.log("bersaglio morto: sostituito dal più vicino rimasto:", !k.has, k.n, ok(!k.has && k.n === 4 && k.far));
-  const s = J(ev, `(() => { damage(B, 1e9, "fire", true); update(0.01); const hp0 = enemies.map((e) => e.hp); for (let i = 0; i < 50; i++) { player.cd = 1e9; update(0.05); } return enemies.every((e, i) => e.hp === hp0[i]); })()`);
+  // dalla 1.41.0 le 3 carte del mini-boss si applicano subito (e possono colpire i nemici): si controlla che nessuno guarisca
+  const s = J(ev, `(() => { damage(B, 1e9, "fire", true); update(0.01); if (rewards) pick(0); const L = enemies.slice(), hp0 = L.map((e) => e.hp); floaters = []; let up = false;
+    for (let i = 0; i < 50; i++) { player.cd = 1e9; update(0.05); if (L.some((e, j) => e.hp > hp0[j] + 1e-9)) up = true; L.forEach((e, j) => { hp0[j] = Math.min(hp0[j], e.hp); }); }
+    return !up && !floaters.some((f) => f.txt === "+"); })()`);
   console.log("sconfitto il mini-boss la rigenerazione si ferma:", s, ok(s));
   errors.push(...g.errors);
 }

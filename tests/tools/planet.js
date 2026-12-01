@@ -44,15 +44,18 @@ for (const PL of LVS) {
     const storage = { "fortress-progress-v1": JSON.stringify({ cleared: Math.max(60, C - 1), seen: [], tree, gear, planet: { lv, frags: {}, day: { d: "", n: 0 } } }) };
     const row = [], clear = Array.from({ length: 21 }, () => []);
     for (const pol of ["random", "smart"]) {
-      let w = 0, wv = 0, mb = 0;
+      let w = 0, wv = 0, mb = 0, fp = 0, fc = 0;
       for (let seed = S0; seed < S0 + N; seed++) {
         const r = play({ seed, patch, cleared: Math.max(60, C - 1), level: Math.min(C, 200), storage, start: (g) => g.win.__ev(`openPlanet(); startPlanet("${t}")`) }, pol);
         if (r.errors.length) console.log("ERRORE", r.errors[0]);
         if (r.result === "VINTO") w++; wv += r.wave; mb += +r.g.win.__ev("pw ? pw.mb : 0") || 0;
+        // frammenti senza il ×2 del giorno (1.41.0): ondate partite (regola fino alla 1.40.0) e ondate ripulite (dalla 1.41.0), stesse partite
+        const [a, b] = JSON.parse(r.g.win.__ev(`(() => { const won = state === "won", k = (x) => PLANET.F * fragM() * (0.7 * x / N_WAVES + 0.3 * Math.min(pw.mb, 3) / 3 + (won ? PLANET.winBonus : 0));
+          let c = 0; for (let n = 1; n <= N_WAVES; n++) if (pw.clr[n]) c++; return JSON.stringify([k(Math.min(wave, N_WAVES)), k(won ? N_WAVES : c)]); })()`)); fp += a; fc += b;
         const st = r.g.win.__start || [], cl = r.g.win.__clr || [];
         for (const [n, tc] of cl) if (st[n] != null) clear[n].push(tc - st[n]);
       }
-      row.push(`${pol}: ${w}/${N} (ondata ${(wv / N).toFixed(1)}, mini-boss ${(mb / N).toFixed(1)})`);
+      row.push(`${pol}: ${w}/${N} (ondata ${(wv / N).toFixed(1)}, mini-boss ${(mb / N).toFixed(1)}, frammenti partite ${(fp / N).toFixed(1)} → ripulite ${(fc / N).toFixed(1)})`);
     }
     console.log("planet", PL, "(diff " + D + ", campagna " + C + ")", t.padEnd(8), "|", row.join(" | "));
     if (SEQ) console.log("  pulizia per ondata (mediana / 75%, s):", clear.slice(1, 20).map((a, i) => (i + 1) + ":" + (a.length ? Math.round(pct(a, 0.5)) + "/" + Math.round(pct(a, 0.75)) : "–")).join(" "));

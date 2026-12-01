@@ -3,6 +3,44 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.41.0 — Carte dei mini-boss subito e tasto “Anticipa”
+
+- **Decisioni di Marco** (01/12/2026, DESIGN.md § 4, § 16, § 17):
+  1. Campagna (Standard ed Epica): le 3 carte del mini-boss si ottengono **appena viene sconfitto**, non a fine ondata, come già nella Protezione planetaria.
+  2. Protezione planetaria: tasto **“Anticipa”** sotto il cronometro che fa partire subito l’ondata successiva, anche con nemici vivi; **cooldown di 5 s**; sparisce una volta comparso il boss.
+     I frammenti si contano sulle **ondate ripulite**, non su quelle partite.
+- **Campagna**: alla morte del mini-boss (con la Scissione: dell’ultimo pezzo) la ricompensa compare a fine passo, a gioco fermo; “Continua” riporta in battaglia nella stessa ondata.
+  Se il mini-boss era l’ultimo nemico, la fine dell’ondata arriva al passo dopo: ricompensa → carte normali → Carta extra. Tolto `bossBonus`; `endWave` e `pick` non gestiscono più le carte dei mini-boss.
+  Modulo 12, Modulo 16, Sigillo maggiore e Scissione invariati. Nessun salvataggio a metà ondata: “Continua” rigioca l’ondata con il mini-boss e le carte si estraggono di nuovo (nessuna carta doppia).
+- **Tasto “Anticipa”** (dettagli **[Claude] [da rivedere]**, DESIGN.md § 17): `callWave()` = `planetWave(wave + 1)` subito, `pw.next` riparte dalla chiamata; cooldown `PLANET.callCd` = 5 s
+  in tempo di gioco (`pw.call`, scala con la velocità, fermo in pausa e nelle carte), parte alla pressione; visibile solo a gioco in corso, prima dell’ondata 20 e finché il boss non è in campo
+  (`pw.bossIn`, impostato quando il boss gigante entra; alla ripresa vale già se si riparte dopo l’ondata 18). Disegno: tasto semitrasparente sotto “Ondata N tra X s”, bordo verde se pronto,
+  “Anticipa · 4 s” attenuato durante il cooldown (classica e HD-2D, stesso `button`). Il cooldown non si salva nella partita in sospeso (alla ripresa è 0).
+- **Frammenti**: `planetCleared()` = ondate con `pw.clr[n]` (anche non consecutive **[Claude] [da rivedere]**), 20 in vittoria; schermata di sconfitta “Ondate ripulite N di 20 · mini-boss M di 3”.
+  Mini-boss, M, ×2 e bonus di completamento invariati. Nell’abbandono non c’è testo da cambiare (i frammenti si danno senza schermata); commento di `toMenu` aggiornato.
+- **Strumenti**: `curva.js` con `MODO=epica` (difficoltà giocate in Epica); `planet.js` stampa i frammenti medi con le due regole sulle stesse partite.
+- `APP_VERSION` e `sw.js` 1.41.0; nessun file nuovo in `app/`.
+
+**Test**: `npm test`: tutti verdi. Nuovo `tests/v141.js`: Standard 15, Standard 71 (maggiori) ed Epica 11 giocate fino alla vittoria con la cupola indistruttibile: ricompense alle ondate 5, 10, 15
+con 4, 12, 20 scelte prese prima (a fine ondata sarebbero 5, 13, 21) e 28 scelte in tutto (19 + 9, Modulo 12); mini-boss ultimo nemico (ricompensa, poi carte dell’ondata al passo dopo);
+partita sospesa alle ondate 5, 10, 15 (carte salvate senza quelle del mini-boss, “Continua” → ricompensa di nuovo, nessuna carta doppia); tasto: tocco (ondata 2 subito con i nemici dell’1 vivi,
+prossima dopo il tempo dell’ondata 2, guardiano fermo), cooldown (5 s, fermo in pausa e nelle carte, doppio a 2x, di nuovo attivo dopo), sparizione col boss in campo e all’ondata 20,
+nessun effetto fuori da “play”, ripresa all’ondata 6 e 19; frammenti con ondate sovrapposte e non consecutive, vittoria = 20, ondate chiamate e nessuna ripulita = 0.
+Aggiornati: `carte.js` (ricompensa a metà ondata), `v122.js` (ordine ricompensa → carte → Carta extra), `v123.js` (Scissione: ricompensa all’ultimo pezzo; rigenerazione ferma controllata
+senza guarigioni, perché le carte ora si applicano subito), `planet.js` e `ranger20.js` (frammenti sulle ondate ripulite). Schermate: `npm run screenshots` (nuova 129, tasto in cooldown; 75 e 76 controllate) e HD-2D a mano.
+
+**Misure** (solo misure, nulla ritarato; DESIGN.md § 5 “Misura 1.41.0”): campagna, 200 partite per livello, stessi semi prima → dopo: Standard 20 34,0 → 36,5% · 50 49,5 → 55,5% ·
+70 50,5 → 44,0% · 100 55,5 → 47,5%; Epica (diff. 50/70/100) 43,5 → 40,5% · 59,5 → 60,5% · 51,5 → 52,5%: segno misto, quasi tutto nel rumore (±7), ma i muri Standard 70 e 100 scendono sotto il 50%.
+Protezione planetaria, frammenti medi per partita (partite → ripulite): livello 1 6,40 → 5,96 (−7%), 5 7,84 → 7,48 (−5%), 10 10,33 → 10,07 (−2,5%); physical il più colpito (−12/−39%);
+tempi per le soglie dei ranger ×1,07 / ×1,05 / ×1,03. Effetto piccolo.
+
+**Trovato, non corretto (c’era già prima)**: Protezione planetaria, partita in sospeso ripresa all’ondata 19 o 20 (ondata 18 già ripulita col boss vivo): il boss non ricompare
+e il livello si vince senza di lui (`planetWave` lo mette in coda solo all’ondata 18). Da decidere con Marco come farlo tornare.
+
+Catalogo grafico: rigenerato → docs/catalogo-grafico.html (e alternativo HD-2D): tasto “Anticipa” nella scena della battaglia planetaria, “Ondate ripulite” nella fine partita.
+
+Checklist: aggiornata (versione 82): carte dei mini-boss subito nella campagna e ordine con la Carta extra; tasto “Anticipa”; frammenti sulle ondate ripulite; dettagli di Claude e misure da rivedere.
+
 ## 1.40.0 — Campioni di partenza
 
 - **Decisione di Marco** (27/11/2026, DESIGN.md § 18 “Campioni di partenza”): provato il fulmine della 1.39.0 sul telefono, va bene; i campioni diventano il suono di partenza.

@@ -103,11 +103,14 @@ console.log("— Fine partita e frammenti —");
   ev("nextOrRetry()"); ev("startPlanet('fire')");
   console.log("partita successiva: livello", ev("campLevel"), "difficoltà", ev("curDiff()"), ok(ev("campLevel") === 2 && ev("curDiff()") === 65));
   const c = fresh(60); c.ev("openPlanet(); startPlanet('electric')"); c.g.frame();   // tipo del giorno: ×2
-  c.ev("pw.mb = 1; wave = 10; domeHp = 0"); c.g.frame();
+  // dalla 1.41.0 contano le ondate ripulite, anche non consecutive (con le ondate partite sarebbero 13: 11 frammenti)
+  c.ev("pw.mb = 1; wave = 13; queue = []; enemies = []; for (const k of [1, 2, 3, 4, 5, 6, 7, 8, 10, 12]) pw.clr[k] = true; domeHp = 0"); c.g.frame();
   const lg = JSON.parse(c.ev("JSON.stringify(planetGain)"));
-  console.log("sconfitta all’ondata 10 con 1 mini-boss nel giorno del tipo: frammenti", lg.n, "(10 × (0,35 + 0,1) × 2 = 9)", ok(c.ev("state") === "lost" && lg.n === 9 && lg.x2));
-  const d = fresh(60); d.ev("openPlanet(); startPlanet('force')"); d.g.frame(); d.ev("wave = 4; pauseGame(); toMenu()");
-  console.log("abbandonata all’ondata 4: frammenti", d.stored().planet.frags.omega + d.stored().planet.frags.mnemosine, "(10 × 0,14 = 1)", ok(d.stored().planet.frags.omega + d.stored().planet.frags.mnemosine === 1));
+  c.g.texts.length = 0; c.g.frame();
+  console.log("sconfitta all’ondata 13 con 10 ondate ripulite (non consecutive) e 1 mini-boss nel giorno del tipo: frammenti", lg.n, "(10 × (0,35 + 0,1) × 2 = 9)", ok(c.ev("state") === "lost" && lg.n === 9 && lg.x2));
+  console.log("schermata: “" + c.g.texts.find((t) => /^Ondate ripulite/.test(t)) + "”", ok(c.g.texts.includes("Ondate ripulite 10 di 20 · mini-boss 1 di 3")));
+  const d = fresh(60); d.ev("openPlanet(); startPlanet('force')"); d.g.frame(); d.ev("wave = 6; for (let k = 1; k <= 4; k++) pw.clr[k] = true; pauseGame(); toMenu()");
+  console.log("abbandonata all’ondata 6 con 4 ondate ripulite: frammenti", d.stored().planet.frags.omega + d.stored().planet.frags.mnemosine, "(10 × 0,14 = 1; con le ondate partite 2)", ok(d.stored().planet.frags.omega + d.stored().planet.frags.mnemosine === 1));
 }
 
 console.log("— Salvataggio e partita sospesa —");

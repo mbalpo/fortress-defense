@@ -223,6 +223,7 @@ window.__x = { player: () => player, slots: () => slots, makeShooter, TURRETS, S
   em("suspended = null; runArm = null; progress.planet.day = { d: '', n: 0 }; startPlanet('fire')");
   for (let i = 0; i < 900; i++) { em("domeHp = domeMax; if (state === 'upgrade') pick(0);"); m.frame(); }
   m.save("75-planetaria-battaglia.png");
+  em("pw.call = 0; callWave(); pw.call = 3.2"); m.frame(); m.save("129-planetaria-anticipa-cooldown.png");   // 1.41.0: tasto “Anticipa” in cooldown
   em("wave = 12; pw.mb = 2; domeHp = 0"); m.frame(2); m.save("76-planetaria-sconfitta.png");
 }
 { // 1.17.0: ranger (DESIGN.md § 17, fase 2): schermata e supporti in campo

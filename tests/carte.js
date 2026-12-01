@@ -2,7 +2,7 @@
 // scorrere fuori annulla; per 0,6 s dalla comparsa i tocchi sono ignorati; i tasti 1/2/3 restano immediati. Menu, albero e pausa non cambiano.
 const { makeGame, seeded } = require("./bot.js");
 const P = (h, ...pairs) => pairs.reduce((a, [x, y]) => { if (!a.includes(x)) throw new Error("manca: " + x.slice(0, 60)); return a.replace(x, y); }, h);
-const expose = ["requestAnimationFrame(frame);\n})();", "requestAnimationFrame(frame);\nwindow.__x = { state: () => state, wave: () => wave, rewards: () => rewards, selLevel: () => selLevel };\n})();"];
+const expose = ["requestAnimationFrame(frame);\n})();", "requestAnimationFrame(frame);\nwindow.__x = { state: () => state, wave: () => wave, rewards: () => rewards, selLevel: () => selLevel, boss: () => enemies.push({ dead: true, boss: true, final: false, x: 180, y: 120, def: {} }) };\n})();"];   // boss: un mini-boss appena sconfitto (1.41.0: ricompensa subito)
 const ok = (c) => c ? "✓" : "✗ ERRORE";
 const card = (i) => [180, 140 + i * 122 + 55];                // centro della carta i (0, 1, 2)
 function toCards(g, X) {                                       // gioca fino alla schermata delle carte
@@ -34,17 +34,17 @@ const frames = (g, n) => { for (let i = 0; i < n; i++) { g.frame(); g.texts.leng
   console.log("tasto 3 appena comparsa → scelta subito:", X.state() === "play", "| ondata", X.wave(), ok(X.state() === "play" && X.wave() === 3));
   console.log("errori JS:", g.errors.length ? g.errors[0] : "nessuno");
 }
-{ // ricompensa del mini-boss: “Continua” con le stesse regole
-  const g = makeGame({ seed: 4, level: 3, patch: (h) => P(h, expose, ["bonusLeft = bossBonus; bossBonus = 0;", "bonusLeft = 1; bossBonus = 0;"]) }); g.key("Enter"); g.frame(); const X = g.win.__x;
-  toCards(g, X); frames(g, 40); g.key("1");
+{ // ricompensa del mini-boss (alla sconfitta, a metà ondata dalla 1.41.0): “Continua” con le stesse regole
+  const g = makeGame({ seed: 4, level: 3, patch: (h) => P(h, expose) }); g.key("Enter"); g.frame(); const X = g.win.__x;
+  frames(g, 120); X.boss(); g.frame();
   const cont = [180, 140 + (X.rewards() || []).length * 122 + 4 + 24];
-  console.log("dopo la carta: ricompensa con", (X.rewards() || []).length, "carte", ok(X.state() === "upgrade" && X.rewards() && X.rewards().length > 0));
+  console.log("mini-boss sconfitto nell’ondata", X.wave(), "→ ricompensa subito con", (X.rewards() || []).length, "carte", ok(X.state() === "upgrade" && X.rewards() && X.rewards().length > 0));
   g.click(...cont); g.up(...cont);
   console.log("“Continua” toccato subito → ignorato:", X.state() === "upgrade" && !!X.rewards(), ok(X.state() === "upgrade" && !!X.rewards()));
   frames(g, 40); g.click(...cont); g.move(180, 60); g.up(180, 60);
   console.log("“Continua” premuto e rilasciato fuori → annullato:", X.state() === "upgrade" && !!X.rewards(), ok(X.state() === "upgrade" && !!X.rewards()));
   g.click(...cont); g.up(...cont);
-  console.log("“Continua” premuto e rilasciato sopra → ondata", X.wave(), ok(X.state() === "play" && X.wave() === 2));
+  console.log("“Continua” premuto e rilasciato sopra → di nuovo in battaglia nell’ondata", X.wave(), ok(X.state() === "play" && X.wave() === 1));
   console.log("errori JS:", g.errors.length ? g.errors[0] : "nessuno");
 }
 { // menu, albero e pausa: si attivano ancora alla pressione

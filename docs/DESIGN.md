@@ -52,6 +52,7 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
   all’avvio di un’altra partita (avviso a due tocchi “sostituirla?”), con un salvataggio importato e con un `APP_VERSION` diverso. I premi già riscossi non si riscuotono due volte.
   Albero e equipaggiamento sono bloccati finché c’è una partita in sospeso (§ 15, § 16). Scelte di Claude **[Claude] [deciso]**: albero ed equipaggiamento si possono aprire
   in sola lettura, con il messaggio “Partita in sospeso: continua o abbandona per modificare”; i lucchetti restano usabili; le carte dopo l’ondata si estraggono di nuovo, senza salvare il seme.
+  Dalla 1.41.0 le carte dei mini-boss della campagna arrivano a metà ondata, alla sconfitta: non si salvano lì, quindi “Continua” rigioca l’ondata con il mini-boss e le sue carte si estraggono di nuovo (nessuna carta doppia). **[Claude]**
   Costruita nella 1.14.0. Dettagli **[Claude]**: pulsante “Continua” (con “Livello N · modalità · ondata X/20”) al posto delle due righe di istruzioni; tasto C; il primo tocco
   su Standard/Epica (o Invio/E, o un livello dalla griglia) cambia il pulsante in “Sostituire la partita in sospeso?”, il secondo avvia la nuova partita, un tocco altrove annulla;
   salvati anche i tiri dei Moduli 29 e 30 (guardiano e torrette dal livello 2) e lo stato delle abilità della barriera; il Sigillo maggiore del boss finale vale una volta per partita
@@ -126,8 +127,7 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
   **50 → Epica**, **60 → Ranger e Protezione planetaria** (§ 17) **[deciso]**. **Pacco regalo** da **Standard 61 ed Epica 31** (§ 17) **[deciso]**. Equipaggiamento (1.10.0, § 15), albero e abilità della barriera (fasi 1-3, § 16) sono costruiti. **[deciso]**
 - **Avviso di sblocco**: al primo completamento in Standard dei livelli 10, 20, 30, 31, 40 e 50 compare, sopra la schermata di vittoria, un avviso con ciò che si è sbloccato;
   si chiude solo a mano (“Ho capito”, Invio o Esc) e finché è aperto i pulsanti della vittoria non rispondono. Al 30 l’avviso spiega che l’equipaggiamento cade a ogni vittoria. **[deciso]** · testi degli avvisi **[Claude]**
-- **Mini-boss** (nave aliena) alle ondate 5, 10, 15: dal livello 11 in Standard, sempre in Epica. Sconfitto, dà **3 carte a caso applicate subito**
-  (schermata di riepilogo). Tipo di danno variabile per ondata e livello. **[deciso]**
+- **Mini-boss** (nave aliena) alle ondate 5, 10, 15: dal livello 11 in Standard, sempre in Epica. Sconfitto, dà **3 carte a caso applicate subito, appena muore** (schermata di riepilogo a gioco fermo, poi l’ondata riprende); non aspettano la fine dell’ondata, come nella Protezione planetaria (§ 17). **[deciso]** (Marco, 01/12/2026; prima si davano a fine ondata, dopo la scelta normale e la Carta extra) Tipo di danno variabile per ondata e livello. **[deciso]**
   Dalla difficoltà 70 (livello 70 in Standard, 40 in Epica) e nella Protezione planetaria dal livello 3 i mini-boss diventano via via **maggiori**, con un’abilità (§ 17, “Mini-boss maggiori”). **[deciso]** (Marco)
 - **Boss finale** (nave madre) all’ondata 20 dei livelli multipli di 10, con barra della vita grande in alto; il livello finisce quando muore. **[deciso]**
 - Boss e mini-boss: **sempre immuni** a paralisi, attrazione e teletrasporto; **resistenza variabile** a knockback e stati
@@ -202,6 +202,13 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
   muri 10/20/30 (`node tests/tools/calib2.js 10,20,30`, 120 partite per livello, pool libero): **identici** (10 37,5% · 20 37,5% · 30 40,8%): con il pool libero una delle due chain di ogni entità
   è bloccata dall’albero, quindi la regola non scatta mai. Curva con albero ed equipaggiamento attesi (`EQUIP=1.5 node tests/tools/curva.js`, 60 partite per livello): **100** 50,0% → 53,3% ·
   **150** 45,0% → 48,3%; **50** 50,0% → 40,0% sui semi 1-30, rimisurato su 180 partite (semi 1-90): **52,2% → 50,0%**. Tutto dentro il rumore: nessun numero della difficoltà cambiato.
+- **Misura 1.41.0** (carte dei mini-boss alla sconfitta nella campagna; frammenti sulle ondate ripulite, § 17; solo misure, nulla ritarato): campagna `EQUIP=1.5 node tests/tools/curva.js L 100`
+  (200 partite per livello, random + smart, stessi semi prima → dopo; Epica con `MODO=epica`, L = difficoltà): **Standard** 20 34,0% → 36,5% · 50 49,5% → 55,5% · **70 50,5% → 44,0%** · **100 55,5% → 47,5%**;
+  **Epica** (diff. 50, 70, 100 = Epica 20, 40, 70) 43,5% → 40,5% · 59,5% → 60,5% · 51,5% → 52,5%. Differenze di segno misto e quasi tutte entro il rumore (±7 punti con 200 partite):
+  nessun effetto chiaro; però i muri 70 e 100 dello Standard scendono sotto il 50% (l’Epica alle stesse difficoltà non si muove). Da tenere d’occhio, non ritarato.
+  Protezione planetaria `node tests/tools/planet.js 1,5,10 30` (60 partite per tipo e livello; i bot non usano “Anticipa”, quindi le due regole si confrontano sulle stesse partite; frammenti medi per partita senza ×2):
+  livello 1 6,40 → 5,96 (−6,9%) · 5 7,84 → 7,48 (−4,6%) · 10 10,33 → 10,07 (−2,5%); per tipo quasi tutto tra −1% e −10%, tranne il physical (1,6 → 0,9 al livello 1, −29% al 5, −12% al 10:
+  i bot muoiono presto con ondate sovrapposte non ripulite). Soglie dei ranger (T = 200): tempi ×1,07 al livello 1, ×1,05 al 5, ×1,03 al 10 (es. sbloccare un ranger al livello 1: circa 62 → 67 partite). Effetto piccolo.
 
 ## 6. Nemici, stati e interfaccia dei nemici
 
@@ -1074,7 +1081,7 @@ Regole di calcolo **[Claude] [da rivedere]**:
   - nell’albero: comprata la Carta iniziale si apre subito una finestra con le carte; toccando di nuovo il nodo si cambia; toccando la carta già scelta si torna a “nessuna carta”;
     con una partita in sospeso non si cambia (come il resto dell’albero); “Azzera” della sezione toglie anche la carta scelta;
   - Carta extra: “sbloccati” = livello almeno 1; la **regola dei livelli non vale** (si arriva al 5 con gli altri nodi al livello 1); le ondate si estraggono con `Math.random` solo con il nodo comprato
-    (senza il nodo le calibrazioni non cambiano); la scelta extra viene dopo quella normale e prima della ricompensa del mini-boss; titolo “Carta extra”; Modulo 22 (4 carte) e “Rinnova le carte”
+    (senza il nodo le calibrazioni non cambiano); la scelta extra viene dopo quella normale, a fine ondata (la ricompensa del mini-boss arriva prima, alla sua sconfitta, dal 01/12/2026); titolo “Carta extra”; Modulo 22 (4 carte) e “Rinnova le carte”
     valgono come nella scelta normale; nella Protezione planetaria la scelta extra va in coda dopo quella dell’ondata ripulita;
   - partita in sospeso: salvate le ondate estratte (`xw`); la carta iniziale si riapplica da sola alla ripresa (non è tra le carte rigiocate);
   - salvataggio **versione 9**: `progress.startCards` = `{ player: "dmg", sky: "burn1" }`; le versioni precedenti si importano senza carte scelte; carte non valide (nodo non comprato, carta non standard né chain lv1) scartate;
@@ -1319,16 +1326,18 @@ Il corto raggio si misura **dal ranger** (non dal centro in basso come per le to
 - Sezione del menu con **5 livelli**, che si apre completando il 60, **a griglia 2 + 2 + 1 centrato**: **Fire: Europa · Force: Africa · Electric: Asia · Energy: Americhe · Physical: Oceania** **[deciso]** (Marco). Ogni livello ha un’icona che ricorda il continente, il nome sotto e una riga descrittiva con **livello e tipo dei nemici** (es. “Livello 3 · nemici fire”). Ordine nella griglia (Europa, Africa / Asia, Americhe / Oceania), badge ×2 sul continente del giorno e partite rimaste del giorno **[deciso]** (approvati da Marco); icone da disegnare (classica e HD-2D).
 - Ogni tipo ha la **propria scala di livelli**. **[deciso]**
 - Livelli da **20 ondate non separate**: i nemici si accumulano; ogni ondata ha un **tempo stimato di completamento** e allo scadere parte la successiva, anche se i nemici della precedente non sono stati uccisi. Tempi da ricavare con i bot **[da misurare]**. **[deciso]**
+- **Anticipare l’ondata** **[deciso]** (Marco, 01/12/2026): tasto sotto il cronometro “Ondata N tra X s” che fa partire subito l’ondata successiva, **anche con nemici vivi** (le ondate si sovrappongono come quando scade il tempo). **Cooldown di 5 s** prima di poterlo riusare. **Sparisce una volta comparso il boss** (le ondate 19 e 20 partono solo allo scadere del tempo; all’ondata 20 non c’è un’ondata dopo). Per non poter “guadagnare” ondate premendo in punto di morte, i frammenti si contano sulle **ondate ripulite** e non su quelle partite (vedi Ricompense).
+  Dettagli **[Claude] [da rivedere]**: cooldown in tempo di gioco (fermo in pausa e nelle scelte delle carte, scorre con 1,5x / 2x), parte alla pressione e non quando l’ondata parte da sola; “comparso” = il boss è entrato in campo (2 s dopo l’inizio dell’ondata 18); l’ondata chiamata parte subito e il tempo dell’ondata dopo riparte dalla chiamata (`pw.next = waveTime + tempo`), i tempi mediani non cambiano; tasto semitrasparente come quello della velocità, subito sotto il cronometro, con i secondi residui durante il cooldown; non muove il guardiano; visibile solo a gioco in corso (non in pausa né nelle scelte).
 - **Scelta delle carte**: quando tutti i nemici di un’ondata sono sconfitti; per un mini-boss (ondate 5, 10, 15) la schermata delle carte vinte compare subito alla sconfitta. Il gioco è in pausa (timer compreso) durante la schermata e le scelte vanno **in coda** se ne scatta più di una. **[deciso]**
 - **Budget di scelte** invariato: **19 scelte + 9 carte dai 3 mini-boss**. **[deciso]** Il **boss conta sempre come ondata 20**, anche se compare all’ondata 18: le scelte delle ondate 18 e 19 non aspettano la sua morte. **[deciso]** (Marco)
 - **Sistema più punitivo**, accettato da Marco (spirale: meno ondate completate, meno carte, meno potenza); da rivedere dopo le prove. **[deciso]**
 - **Avanzamento**: completato un livello si sblocca il superiore, stesse regole e difficoltà maggiore. Livello completato = 20 ondate partite e tutti i nemici uccisi, mini-boss e boss compresi. **[deciso]** (approvato da Marco)
 - **Rotazione**: tutti i tipi sempre sbloccati; il tipo del giorno dà un **bonus ×2 alle ricompense** (valore **[provvisorio]**): lunedì physical, martedì force, mercoledì energy, giovedì electric, venerdì fire; sabato e domenica un tipo a caso ciascuno (un solo tipo per giorno, seme legato alla data **[Claude]**). **[deciso]**
-- **Ricompense**: frammenti **proporzionali a ondate raggiunte e mini-boss sconfitti**, anche senza completare il livello. **[deciso]** Formula (approvata da Marco, valori **[provvisorio]**): F × (0,7 × ondate raggiunte ÷ 20 + 0,3 × mini-boss sconfitti ÷ 3), ondata raggiunta = ondata partita.
+- **Ricompense**: frammenti **proporzionali a ondate ripulite e mini-boss sconfitti**, anche senza completare il livello. **[deciso]** Formula (approvata da Marco, valori **[provvisorio]**): F × (0,7 × ondate ripulite ÷ 20 + 0,3 × mini-boss sconfitti ÷ 3), ondata ripulita = tutti i suoi nemici sconfitti, anche se la successiva era già partita; in vittoria vale 20 **[deciso]** (Marco, 01/12/2026; prima contava l’ondata partita). Il conteggio è il numero di ondate ripulite, anche non consecutive **[Claude] [da rivedere]**.
 - **Crescita dei frammenti** **[deciso]** (Marco, 26/11/2026, su proposta di Claude): moltiplicatore **M = 1 + 0,1 × numero di ranger arrivati al livello 10** (×1 finché nessuno è al 10, ×2 con tutti e 10 al 10), applicato a F (partita piena)
   e ai frammenti del pacco; non cambia i tempi di sblocco già misurati.
 - **Bonus di completamento** **[deciso]** (Marco, 26/11/2026, su proposta di Claude): oggi il massimo (1,0 F) si ottiene anche morendo all’ondata 20 con 3 mini-boss; formula nuova:
-  F × M × (0,7 × ondate ÷ 20 + 0,3 × mini-boss ÷ 3) + **0,5 × F × M** se il livello è completato (boss sconfitto).
+  F × M × (0,7 × ondate ripulite ÷ 20 + 0,3 × mini-boss ÷ 3) + **0,5 × F × M** se il livello è completato (boss sconfitto).
 - **Limite**: al massimo **2 partite al giorno** in questa modalità (2 sullo stesso livello e tipo, oppure 1 su due diversi). **[deciso]** Si conta alla partenza, anche se persa o abbandonata; “Continua” non conta due volte; giorno = data locale **[Claude]**.
 - **Salvataggio** **[Claude]**: frammenti e livello dei ranger, livelli completati per tipo, data e partite del giorno; `SAVE_VERSION` +1; la partita sospesa (§ 2) salva anche lo stato della modalità. **Autosalvataggio** quando tutti i nemici di un’ondata sono sconfitti; “Continua” riprende dall’ondata successiva. **[deciso]** (Marco)
 
@@ -1358,7 +1367,7 @@ Il corto raggio si misura **dal ranger** (non dal centro in basso come per le to
   al posto dell’elenco degli sblocchi; griglia dei continenti 2 + 2 + 1 con icona, nome, livello e tipo dei nemici, frammenti dei ranger del tipo e badge ×2; ogni tipo con la sua scala;
   tipo del giorno e ×2; limite di 2 partite al giorno (contate alla partenza; “Continua” non conta); ondate sovrapposte con il tempo per ondata; scelte quando un’ondata è ripulita,
   in coda e a gioco fermo; ricompensa del mini-boss subito; boss dall’ondata 18 che conta come ondata 20, con il bordo inferiore a metà schermo alla fine dell’ondata 20;
-  autosalvataggio a ondata ripulita; frammenti alla fine (vittoria, sconfitta, abbandono) divisi a caso tra i due ranger del tipo; salvataggio versione 7 (§ 7).
+  autosalvataggio a ondata ripulita; frammenti alla fine (vittoria, sconfitta, abbandono; dalla 1.41.0 sulle ondate ripulite) divisi a caso tra i due ranger del tipo; salvataggio versione 7 (§ 7).
 - **Segnaposto e valori della fase 1** **[Claude] [provvisorio]**:
   - **nemici**: le ondate della campagna (`waveSpec`) con al posto di ogni nemico quello della campagna del tipo del continente (fire meteora, force asteroide, electric navicella,
     energy cristallo-cometa, physical frammento roccioso), con la vita e il danno del nemico che sostituisce; mini-boss e boss del tipo del continente (nave aliena e nave madre della campagna);

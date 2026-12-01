@@ -92,9 +92,11 @@ console.log("— Carta extra in partita —");
     const s1 = state, m1 = extraMode; pick(0); const s2 = state, m2 = extraMode, n2 = options.length; pick(0); return { s1, m1, s2, m2, n2, s3: state, wave, picks: runPicks }; })()`);
   console.log("ondata 1 estratta: carte", flow.s1, "→ scelta extra", flow.s2, "(" + flow.n2 + " carte, extra", flow.m2 + ") → ondata", flow.wave, "· scelte", flow.picks,
     ok(flow.s1 === "upgrade" && !flow.m1 && flow.s2 === "upgrade" && flow.m2 && flow.n2 === 3 && flow.s3 === "play" && flow.wave === 2 && flow.picks === 2));
-  const boss = J(ev, `(() => { setSel("standard", 15); startRun("standard"); extraWaves = [5]; startWave(5); queue = []; enemies = []; bossBonus = 1; waveTime = 1; update(0.02);
-    const seq = [extraMode ? "extra" : "carte"]; pick(0); seq.push(rewards ? "ricompensa" : extraMode ? "extra" : state); pick(0); seq.push(rewards ? "ricompensa" : extraMode ? "extra" : state + " " + wave); pick(0); seq.push(state + " " + wave); return seq; })()`);
-  console.log("ondata 5 con mini-boss:", boss.join(" → "), ok(boss.join(",") === "carte,extra,ricompensa,play 6"));
+  // dalla 1.41.0 la ricompensa del mini-boss arriva alla sua sconfitta; se era l’ultimo nemico, al passo dopo la fine dell’ondata (carte, poi Carta extra)
+  const boss = J(ev, `(() => { setSel("standard", 15); startRun("standard"); extraWaves = [5]; startWave(5); queue = []; enemies = [{ dead: true, boss: true, final: false, x: 180, y: 120, def: {} }]; waveTime = 1; update(0.02);
+    const tag = () => rewards ? "ricompensa " + wave : extraMode ? "extra" : state === "upgrade" ? "carte" : state + " " + wave;
+    const seq = [tag()]; pick(0); seq.push(tag()); update(0.02); seq.push(tag()); pick(0); seq.push(tag()); pick(0); seq.push(tag()); return seq; })()`);
+  console.log("ondata 5 con mini-boss ultimo nemico:", boss.join(" → "), ok(boss.join(",") === "ricompensa 5,play 5,carte,extra,play 6"));
   const pl = J(ev, `(() => { clearRun(); progress.tree["barrier:extra"] = 2; openPlanet(); startPlanet("fire"); extraWaves = [2]; queue = []; enemies = []; for (let k = 1; k < 2; k++) pw.clr[k] = true; wave = 2; pw.next = 1e9; waveTime = 1; update(0.02);
     const q = { st: state, extra: extraMode }; pick(0); const q2 = { st: state, extra: extraMode }; pick(0); return { q, q2, after: state, xw: JSON.parse(localStorage.getItem(RUN_KEY)).xw }; })()`);
   console.log("Protezione planetaria, ondata 2 ripulita: carte", pl.q.st, "→ extra", pl.q2.extra, "→", pl.after, "· salvato xw", JSON.stringify(pl.xw), ok(pl.q.st === "upgrade" && !pl.q.extra && pl.q2.st === "upgrade" && pl.q2.extra && pl.after === "play" && JSON.stringify(pl.xw) === "[2]"));
