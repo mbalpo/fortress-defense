@@ -3,6 +3,17 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## Boss “comparso” per il tasto “Anticipa” (dopo la 1.41.1, senza nuova versione)
+
+- **Decisione di Marco** (01/12/2026): il tasto “Anticipa” sparisce quando il boss entra in campo, 2 s dopo l’inizio dell’ondata 18 (come già nella 1.41.0).
+  Scritto in DESIGN.md § 17 (“Anticipare l’ondata”) come **[deciso]**; il gioco non cambia.
+
+**Test**: nessuno (solo documenti; il comportamento è già controllato in `tests/v141.js`).
+
+Catalogo grafico: non cambiato.
+
+Checklist: aggiornata (versione 89): la domanda sui dettagli del tasto “Anticipa” non chiede più cosa vuol dire “comparso”.
+
 ## Cooldown di “Anticipa” alla pressione (dopo la 1.41.1, senza nuova versione)
 
 - **Decisione di Marco** (01/12/2026): il cooldown del tasto “Anticipa” parte quando lo si preme, non quando l’ondata parte da sola allo scadere del tempo (come già nella 1.41.0).
