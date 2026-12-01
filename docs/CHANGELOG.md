@@ -3,6 +3,17 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## Cooldown di “Anticipa” alla pressione (dopo la 1.41.1, senza nuova versione)
+
+- **Decisione di Marco** (01/12/2026): il cooldown del tasto “Anticipa” parte quando lo si preme, non quando l’ondata parte da sola allo scadere del tempo (come già nella 1.41.0).
+  Scritto in DESIGN.md § 17 (“Anticipare l’ondata”) come **[deciso]**; il gioco non cambia.
+
+**Test**: nessuno (solo documenti; il comportamento è già controllato in `tests/v141.js`).
+
+Catalogo grafico: non cambiato.
+
+Checklist: aggiornata (versione 88): la domanda sui dettagli del tasto “Anticipa” non chiede più quando parte il cooldown.
+
 ## Cooldown di “Anticipa” alla ripresa (dopo la 1.41.1, senza nuova versione)
 
 - **Decisione di Marco** (01/12/2026): il cooldown del tasto “Anticipa” non si salva nella partita in sospeso; con “Continua” riparte da 0 (come già nella 1.41.0).
