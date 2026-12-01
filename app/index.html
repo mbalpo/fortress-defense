@@ -979,7 +979,7 @@ const gamesLeft = () => Math.max(0, PLANET.perDay - gamesToday());
 function countGame() { progress.planet.day = { d: dayKey(planetNow()), n: gamesToday() + 1 }; saveProgress(); }
 // frammenti di una partita (anche persa o abbandonata): F × M × (0,7 × ondate ripulite ÷ 20 + 0,3 × mini-boss sconfitti ÷ 3) + 0,5 × F × M se il livello è completato,
 // ×2 nel giorno del tipo; divisi a caso tra i due ranger del tipo (proporzione uniforme). [deciso] (Marco; M e bonus di completamento dalla 1.28.0); F e ×2 [provvisorio]
-// Ondate ripulite (dalla 1.41.0, prima le ondate partite) [deciso] (Marco, 01/12/2026): quante hanno tutti i nemici sconfitti, anche non consecutive [Claude]; in vittoria 20.
+// Ondate ripulite (dalla 1.41.0, prima le ondate partite) [deciso] (Marco, 01/12/2026): quante hanno tutti i nemici sconfitti, anche non consecutive [deciso] (Marco, 01/12/2026); in vittoria 20.
 const planetCleared = (won) => { if (won) return N_WAVES; let c = 0; for (let n = 1; n <= N_WAVES; n++) if (pw.clr[n]) c++; return c; };
 let planetGain = null;
 function planetReward(won) {
@@ -3937,7 +3937,7 @@ resize();
    SALVATAGGIO: esporta e importa progressi e impostazioni
    File (JSON leggibile) oppure codice di testo "FD1:…" da copiare e incollare.
    ===================================================================== */
-const APP_VERSION = "1.41.1";
+const APP_VERSION = "1.41.2";
 const SAVE_GAME = "fortress-defense", SAVE_VERSION = 10, CODE_PREFIX = "FD1:";   // "fortress-defense" e "FD1:": nomi del primo nome del gioco, restano per i salvataggi già fatti (1.13.1)
 // versioni: 2: Sigilli, premi, nodi dell’albero, torrette equipaggiate · 3: equipaggiamento · 4: Sigilli maggiori · 5: blocchi (gear.lock, lk)
 // · 6: clearedEpic (livelli di Epica completati; dalle versioni precedenti si ricava dalle chiavi “e<N>” dei premi)

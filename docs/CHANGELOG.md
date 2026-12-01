@@ -3,6 +3,17 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.41.2 — Commento di planetCleared
+
+- Commento di `planetCleared` in `app/index.html` allineato a DESIGN.md: il conteggio delle ondate ripulite anche non consecutive è **[deciso]** (Marco, 01/12/2026), non più “[Claude]”.
+  Il gioco non cambia. `APP_VERSION` e `sw.js` 1.41.2 (cambia un file in cache).
+
+**Test**: `npm test`: tutti verdi.
+
+Catalogo grafico: rigenerato → docs/catalogo-grafico.html (e alternativo HD-2D): solo per l’hash dei file di app/; nessun disegno cambiato.
+
+Checklist: non cambiata.
+
 ## Dettagli della 1.41 confermati (senza nuova versione)
 
 - **Decisioni di Marco** (01/12/2026), scritte in DESIGN.md come **[deciso]**; il gioco non cambia:
