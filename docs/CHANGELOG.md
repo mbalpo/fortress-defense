@@ -3,6 +3,21 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## Dettagli della 1.41 confermati (senza nuova versione)
+
+- **Decisioni di Marco** (01/12/2026), scritte in DESIGN.md come **[deciso]**; il gioco non cambia:
+  - tasto “Anticipa”: il tempo dell’ondata dopo riparte dalla chiamata; i tempi delle ondate non cambiano (§ 17).
+  - tasto “Anticipa”: aspetto (scritta, tasto semitrasparente sotto il cronometro, secondi residui, non muove il guardiano, visibile solo a gioco in corso) (§ 17);
+  - campagna: “Continua” dopo la ricompensa di un mini-boss rigioca l’ondata e le sue carte si estraggono di nuovo (§ 2);
+  - frammenti sulle ondate ripulite: il calo misurato (−7% / −5% / −2,5% ai livelli 1 / 5 / 10) va bene, F non cambia (§ 5).
+  In DESIGN.md § 17 riordinato il paragrafo dei dettagli del tasto (le parti già decise non stanno più sotto “[Claude] [da rivedere]”).
+
+**Test**: nessuno (solo documenti).
+
+Catalogo grafico: non cambiato.
+
+Checklist: aggiornata (versione 91): tolte le domande sui dettagli del tasto “Anticipa” e sul calo dei frammenti.
+
 ## Cooldown di “Anticipa” in tempo di gioco (dopo la 1.41.1, senza nuova versione)
 
 - **Decisione di Marco** (01/12/2026): il cooldown del tasto “Anticipa” scorre in tempo di gioco (fermo in pausa e nelle carte, più veloce a 1,5x e 2x), come già nella 1.41.0.
