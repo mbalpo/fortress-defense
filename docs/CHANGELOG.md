@@ -3,6 +3,17 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## Velocità del boss alla ripresa (dopo la 1.41.1, senza nuova versione)
+
+- **Decisione di Marco** (01/12/2026): il boss che torna riprendendo all’ondata 19 o 20 resta alla stessa velocità (alla fine dell’ondata 20 è più in alto di metà schermo).
+  Scritto in DESIGN.md § 17 come **[deciso]**; il gioco non cambia.
+
+**Test**: nessuno (solo documenti).
+
+Catalogo grafico: non cambiato.
+
+Checklist: aggiornata (versione 84): la voce della 1.41.1 non chiede più se la quota va bene.
+
 ## 1.41.1 — Il boss torna riprendendo all’ondata 19
 
 - **Decisione di Marco** (01/12/2026, DESIGN.md § 17 “Salvataggio”): nella Protezione planetaria, riprendendo con “Continua” all’ondata 19 o 20 (ondata 18 ripulita con il boss ancora vivo)
