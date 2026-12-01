@@ -3,6 +3,17 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## Ondate ripulite non consecutive (dopo la 1.41.1, senza nuova versione)
+
+- **Decisione di Marco** (01/12/2026): per i frammenti della Protezione planetaria contano tutte le ondate ripulite, anche non consecutive (lettura di Claude nella 1.41.0).
+  Scritto in DESIGN.md § 17 (“Ricompense”) come **[deciso]**; il gioco non cambia. Il commento in `app/index.html` (`planetCleared`) dice ancora “[Claude]”: si allinea alla prossima versione, per non pubblicarne una solo per un commento.
+
+**Test**: nessuno (solo documenti).
+
+Catalogo grafico: non cambiato.
+
+Checklist: aggiornata (versione 86): la domanda sui dettagli del tasto “Anticipa” non chiede più del conteggio.
+
 ## Muri 70 e 100 dopo la 1.41.0 (senza nuova versione)
 
 - **Decisione di Marco** (01/12/2026): i muri 70 e 100 dello Standard, scesi sotto il 50% nella misura 1.41.0 (44,0% e 47,5%, quasi nel rumore), restano come sono: nessuna ritaratura.
