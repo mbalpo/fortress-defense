@@ -2556,6 +2556,24 @@ const frenzyDur = (p) => FRENZY.dur[has(p, "fdur") ? 1 : 0];
 const PLAYER = { dmg: 3.5, interval: 0.15, range: 9999 };   // danno 3,5 dalla 1.43.0 (prima 7): le torrette sono essenziali (DESIGN.md § 16 “Torrette essenziali”) [Claude, provvisorio]
 // bocca del cannone del guardiano (braccio destro alzato), rispetto ai piedi: da qui partono i colpi; il clone la ha specchiata
 const GUN = { dx: 7, dy: -56 };
+// braccio del cannone (1.43.3, Marco): ruota sulla spalla destra (ARM.sx, ARM.sy dal piede del guardiano) verso il bersaglio; la bocca è a ARM.len
+// lungo il braccio (a braccio dritto coincide con GUN) e da lì partono i colpi. aim = angolo del braccio (−90° = dritto in alto),
+// al massimo ±ARM.max dalla verticale; gira a ARM.speed rad/s; premendo torna subito dritto (tiro in colonna)
+const ARM = { sx: 6, sy: -26, len: Math.hypot(GUN.dx - 6, GUN.dy + 26), off: Math.atan2(GUN.dx - 6, -(GUN.dy + 26)), max: 1.22, speed: 14 };
+const armAim = (p) => (p.aim == null ? -Math.PI / 2 : p.aim);
+function muzzle(p) {                             // bocca del cannone con il braccio a p.aim
+  const a = armAim(p) + ARM.off;
+  return { x: p.x + ARM.sx + Math.cos(a) * ARM.len, y: GROUND_Y + ARM.sy + Math.sin(a) * ARM.len };
+}
+function armTick(p, dt) {                         // il braccio segue l’ultimo bersaglio; senza bersaglio torna piano dritto
+  const sx = p.x + ARM.sx, sy = GROUND_Y + ARM.sy, t = p.st.aimT;
+  if (pressing) { p.aim = -Math.PI / 2; return; }
+  let want = t && !t.dead && canSee(t) ? Math.atan2(t.y - sy, t.x - sx) : -Math.PI / 2;
+  if (want > Math.PI / 2) want -= 2 * Math.PI;    // sotto la spalla a sinistra: resta dal lato sinistro
+  want = clamp(want, -Math.PI / 2 - ARM.max, -Math.PI / 2 + ARM.max);
+  const a = armAim(p), d = want - a, st = ARM.speed * dt;
+  p.aim = Math.abs(d) <= st ? want : a + Math.sign(d) * st;
+}
 function frenzyOn(p) { return (p.st.frenzyT || 0) > 0; }
 // equipaggiamento sul guardiano: un solo bonus che somma statistica base e “+X% danni” dei Moduli (fissi, per torre, per nemico vicino, per carta scelta)
 const nearBarrier = (e) => domeK(e.x, e.y, GEAR_NEAR + e.def.r) <= 1;
@@ -2575,12 +2593,14 @@ function playerTick(p, dt) {
     }
   }
   p.st.paused = frenzyOn(p) && !engaged;
+  armTick(p, dt);
   p.cd -= dt; if (p.cd > 0) return;
-  const cnt = 1 + N(p, "proj") + GEAR.proj, pos = { x: p.x + GUN.dx, y: GROUND_Y + GUN.dy };
+  const cnt = 1 + N(p, "proj") + GEAR.proj, pos = muzzle(p);   // i colpi partono dalla bocca del cannone, dove punta il braccio
   let t = null, ang = -Math.PI / 2;
   if (!pressing) {                           // premendo: colpi sempre dritti in alto (−90°), senza bersaglio; colpiscono chi sta nella colonna (1.24.1)
-    t = pickTargets(pos, PLAYER.range, 1)[0];
-    if (!t) { p.cd = 0; return; }
+    t = pickTargets({ x: p.x + GUN.dx, y: GROUND_Y + GUN.dy }, PLAYER.range, 1)[0];   // scelta del bersaglio come prima, dal cannone a braccio dritto
+    if (!t) { p.cd = 0; p.st.aimT = null; return; }
+    p.st.aimT = t;
   }
   const f = frenzyOn(p);
   shotManual = pressing;                         // pacco regalo: i colpi di questa salva lo possono colpire solo se si sta premendo
@@ -3985,7 +4005,7 @@ resize();
    SALVATAGGIO: esporta e importa progressi e impostazioni
    File (JSON leggibile) oppure codice di testo "FD1:…" da copiare e incollare.
    ===================================================================== */
-const APP_VERSION = "1.43.2";
+const APP_VERSION = "1.43.3";
 const SAVE_GAME = "fortress-defense", SAVE_VERSION = 11, CODE_PREFIX = "FD1:";   // "fortress-defense" e "FD1:": nomi del primo nome del gioco, restano per i salvataggi già fatti (1.13.1)
 // versioni: 2: Sigilli, premi, nodi dell’albero, torrette equipaggiate · 3: equipaggiamento · 4: Sigilli maggiori · 5: blocchi (gear.lock, lk)
 // · 6: clearedEpic (livelli di Epica completati; dalle versioni precedenti si ricava dalle chiavi “e<N>” dei premi)

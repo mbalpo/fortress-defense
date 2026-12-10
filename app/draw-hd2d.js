@@ -248,6 +248,38 @@ const GUARD_GRID = [
   ".....kHSkkSsk...",
   "....kbbbkkbbbk..",
   ".....kkk..kkk..."];
+// 1.43.3: il braccio del cannone ruota verso la mira. GUARD_BODY = GUARD_GRID senza cannone e braccia; il braccio destro col cannone
+// è ridisegnato a pixel per ogni angolo (passi di 6°, come la canna dell’Aeroblast) sulla spalla GUARD_PIV (coordinate della griglia);
+// il braccio sinistro e la mano che afferra l’attacco del cannone sono disegnati a parte (guardLeftArm)
+const GUARD_BODY = GUARD_GRID.map((r, j) => [...r].map((ch, i) =>
+  j < 8 ? "." : j === 8 ? (i >= 7 && i <= 10 ? ch : ".") : j <= 16 ? (i >= 12 || i < (j <= 9 ? 6 : j <= 12 ? 5 : j <= 14 ? 6 : j === 15 ? 5 : 4) ? "." : ch) : ch).join(""));
+const GUARD_PIV = { x: 13, y: 17 }, GUARD_STEP = Math.PI / 30, GUARD_HAND = { u: -4, v: -9.5 };
+function guardArmSprite(f, q) {                 // q = passi di 6° dalla verticale (positivi verso destra); u di traverso, v lungo il braccio (in su negativo)
+  return procSprite("guardArm:" + (f ? 1 : 0) + ":" + q, 40, 40, (i, j) => {
+    const P = guardPal(f), th = q * GUARD_STEP, du = i + 0.5 - 20, dv = j + 0.5 - 20;
+    const u = du * Math.cos(th) + dv * Math.sin(th), v = -du * Math.sin(th) + dv * Math.cos(th);
+    if (v > -17 && v <= -16 && Math.abs(u) < 1) return P.g;                    // bocca
+    if (v > -16 && v <= -15 && Math.abs(u) < 1) return P.G;
+    if (v > -15 && v <= -11 && Math.abs(u) < 1) return u < 0 ? P.M : P.m;     // canna
+    if (v > -11 && v <= -8 && Math.abs(u) < 2) return Math.abs(u + 0.5) < 0.5 && v > -10 && v <= -9 ? P.V : P.m;   // attacco del cannone con la luce
+    if (v > -8 && v <= 0.5 && Math.abs(u) < 1) return u < 0 ? P.H : P.S;      // braccio
+    return null;
+  });
+}
+// braccio sinistro a pixel dalla spalla alla mano (gomito con elbow() di draw.js, 5,5 e 7,5 pixel della griglia); la mano va sull’attacco
+// del cannone finché ci arriva, poi si ferma tesa verso di lui. back: solo il braccio (dietro la testa), altrimenti solo la mano (davanti al cannone)
+function guardLeftArm(x, th, d, pal, back) {
+  const P = (gx, gy) => [x + d * (gx - 9.5) * PX, GROUND_Y + (gy - 30) * PX];
+  const { u, v } = GUARD_HAND, [tx, ty] = P(GUARD_PIV.x + u * Math.cos(th) - v * Math.sin(th), GUARD_PIV.y + u * Math.sin(th) + v * Math.cos(th));
+  const [ax, ay] = P(3.5, 16.5), l1 = 5.5 * PX, l2 = 7.5 * PX, D = Math.hypot(tx - ax, ty - ay), k = Math.min(1, (l1 + l2 - 0.5) / D);
+  const hx = ax + (tx - ax) * k, hy = ay + (ty - ay) * k, [ex, ey] = elbow(ax, ay, hx, hy, l1, l2, d);
+  const sq = (px, py, w, col) => { ctx.fillStyle = col; ctx.fillRect(Math.round(px / PX - w / 2) * PX, Math.round(py / PX - w / 2) * PX, w * PX, w * PX); };
+  if (!back) { sq(hx, hy, 4, pal.k); sq(hx, hy, 2, pal.S); ctx.fillStyle = pal.H; ctx.fillRect(Math.round(hx / PX - 1) * PX, Math.round(hy / PX - 1) * PX, PX, PX); return; }
+  for (const [w, col] of [[3, pal.k], [1, pal.S]]) for (const [x0, y0, x1, y1] of [[ax, ay, ex, ey], [ex, ey, hx, hy]]) {
+    const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / PX) + 1;
+    for (let i = 0; i <= n; i++) sq(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, w, col);
+  }
+}
 // HD-2D: icone a pixel 7×7 su un tondo scuro col contorno; distruzione: una riga ondulata per pila (fino a 5)
 const STATUS_GRID = {
   slow: [".......", "w.....w", ".w...w.", "..w.w..", "w..w..w", ".w...w.", "..w.w.."],
@@ -758,9 +790,13 @@ drawDomeEdge = function drawDomeEdge() {                         // HD-2D: bordo
 guardianShape = function guardianShape(x, mirror) {               // HD-2D: sprite GUARD_GRID (tavolozza blu, arancione in frenesia)
   const f = frenzyOn(player), a = ctx.globalAlpha, d = mirror ? -1 : 1;
   if (!mirror) groundShadow(x + 3, GROUND_Y - 1, 13, 0.45 * a);
-  blit(gridSprite("guard:" + (f ? 1 : 0), GUARD_GRID, guardPal(f)), x, GROUND_Y, 9.5, 30, mirror);
-  const glowC = f ? "#ffb347" : "#7fe8ff";
-  light(x + d * GUN.dx, GROUND_Y + GUN.dy + 1, 16 + 3 * Math.sin(clock * 9), glowC, 0.8 * a);
+  const th = armAim(player) + Math.PI / 2, q = Math.round(th / GUARD_STEP);   // braccio verso la mira (1.43.3), a passi di 6°
+  guardLeftArm(x, q * GUARD_STEP, d, guardPal(f), true);
+  blit(gridSprite("guardBody:" + (f ? 1 : 0), GUARD_BODY, guardPal(f)), x, GROUND_Y, 9.5, 30, mirror);
+  blit(guardArmSprite(f, q), x, GROUND_Y, 21 - (GUARD_PIV.x - 9.5), 21 - (GUARD_PIV.y - 30), mirror);   // procSprite: contorno di 1 pixel attorno
+  guardLeftArm(x, q * GUARD_STEP, d, guardPal(f), false);
+  const glowC = f ? "#ffb347" : "#7fe8ff", m = muzzle({ x: 0, aim: armAim(player) });   // luce sulla bocca del cannone
+  light(x + d * m.x, m.y + 1, 16 + 3 * Math.sin(clock * 9), glowC, 0.8 * a);
   light(x, GROUND_Y - 20, 10, glowC, 0.5 * a);
 };
 statusIcon = function statusIcon(kind, x, y, c, e) {

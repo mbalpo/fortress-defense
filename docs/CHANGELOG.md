@@ -3,6 +3,20 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.43.3 — Il guardiano punta il cannone
+
+- **Richiesta di Marco**: il braccio del guardiano si muove nella direzione in cui spara e i colpi partono sempre dalla punta del cannone.
+  Logica: `ARM`, `muzzle()`, `armTick()` in index.html; il braccio (`player.aim`) gira verso l’ultimo bersaglio a 14 rad/s, al massimo ±70° dalla verticale,
+  premendo torna subito dritto; tutti i colpi del guardiano (principali, Ventaglio, Colpo caricato, Clone specchiato) partono dalla bocca. La scelta del bersaglio è quella di prima.
+  Disegno: classica con il braccio e il cannone ruotati sulla spalla e il braccio sinistro a due segmenti (`elbow()`, 11 e 13 px) che segue la mano e non si allunga (segnalato da Marco: prima si allungava troppo);
+  HD-2D con lo sprite diviso (`GUARD_BODY`), il braccio col cannone ridisegnato a pixel per ogni angolo (passi di 6°, `guardArmSprite`) e il braccio sinistro a pixel (`guardLeftArm`).
+  Valori **[Claude]** (DESIGN.md § 10, “Braccio del cannone”); bilanciamento non misurato.
+- Test nuovo `tests/braccio.js` (braccio verso il bersaglio, tetto, velocità, premendo dritto, colpi dalla bocca, Clone dalla bocca specchiata).
+- Catalogo: tessera nuova “Braccio del cannone che segue la mira” (il braccio va avanti e indietro, punto bianco sulla bocca); le tessere del guardiano a braccio dritto.
+- Test: `npm test` tutti verdi.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (anche HD-2D).
+- Checklist: aggiornata (versione 98, prima 97): voce nuova da provare nel gruppo “Guardiano e carte”.
+
 ## 1.43.2 — Colpo caricato ben visibile
 
 - **Richiesta di Marco**: il Colpo caricato (combo Teslacoil del guardiano) più visibile, come un colpo d’energia caricato. Ora è una grossa sfera di plasma giallo

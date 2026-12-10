@@ -538,6 +538,12 @@ Accettati: tutti tranne quelli segnati **[da rivedere]**.
   dalla 1.43.2 **ben visibile**, come un colpo d’energia caricato (Marco, 10/12/2026): grossa sfera di plasma giallo allungata nel verso del moto, nucleo bianco, alone che pulsa e coda di luce che si assottiglia
   (in HD-2D sfera a pixel che crepita, coda a pixel e luce forte) **[deciso]** · forma e misure **[Claude]**
 - Tiro premendo (dalla 1.24.1 di nuovo in colonna, § 2): i proiettili partono in verticale e proseguono fino al bordo dello schermo, colpendo chi è nella colonna; il mirino diventa giallo quando nella colonna c’è qualcosa da colpire (nella revisione 4 agganciava un nemico entro 45 px). Ventaglio e combo come in automatico (il Ventaglio si apre attorno alla direzione della salva). Il Clone speculare specchia la salva. **[deciso]** · colore del mirino **[Claude]**
+- **Braccio del cannone (1.43.3)** **[deciso]** (Marco, 10/12/2026): il braccio destro del guardiano, con il cannone, ruota sulla spalla verso il bersaglio
+  e i colpi (anche Ventaglio, Colpo caricato e Clone, che specchia) partono dalla bocca del cannone dove punta il braccio. Premendo il braccio torna subito dritto (tiro in colonna);
+  senza bersaglio torna piano dritto. La scelta del bersaglio non cambia (dal cannone a braccio dritto, `GUN`). Il braccio sinistro piegato segue la mano sull’attacco del cannone.
+  Valori **[Claude]**: spalla a (6, −26) dal piede, bocca a 30 px lungo il braccio (a braccio dritto è `GUN`), al massimo ±70° dalla verticale, 14 rad/s (`ARM`);
+  in HD-2D il braccio col cannone è ridisegnato a pixel a passi di 6°. Il braccio sinistro non si allunga: quando l’attacco del cannone è troppo lontano (verso destra, oltre circa 20° in HD-2D e 35° nella classica) la mano si ferma, col braccio teso verso di lui.
+  Effetto sul bilanciamento: nessuno misurato (i colpi partono al più una ventina di px più in là e inseguono comunque il bersaglio).
 - **Rimbalzo del guardiano e del Clone (1.14.4)** **[deciso]** (Marco): come il raggio del Laser, un proiettile che tocca un bordo dello schermo (lati e alto) rimbalza indietro
   con la traiettoria riflessa (angolo di uscita uguale a quello di entrata, come `trace()`), senza limite di rimbalzi, e prosegue finché non esaurisce le perforazioni
   (con 0 perforazioni si ferma al primo nemico colpito). Dopo un rimbalzo smette di inseguire il bersaglio. Non vale per Ventaglio e frammenti.

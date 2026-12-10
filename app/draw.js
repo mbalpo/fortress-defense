@@ -173,8 +173,15 @@ function drawPlayer() {
   const p = player;
   txt("L" + p.level + (p.done ? " ★" : " " + p.used + "/3"), clamp(p.x, 16, W - 16), GROUND_Y + 8, 9, p.done ? "#ffd166" : "#e8eefc", "center", "800");
 }
+// gomito di un arto a due segmenti (lunghi l1 e l2) dalla spalla (ax, ay) alla mano (bx, by); side = −1 gomito a sinistra della linea, 1 a destra
+// (se la mano è troppo lontana l’arto si tende dritto verso di lei)
+function elbow(ax, ay, bx, by, l1, l2, side) {
+  const dx = bx - ax, dy = by - ay, D = Math.min(Math.hypot(dx, dy) || 1e-6, l1 + l2 - 1e-6), a0 = Math.atan2(dy, dx);
+  const al = Math.acos(clamp((l1 * l1 + D * D - l2 * l2) / (2 * l1 * D), -1, 1));
+  return [ax + Math.cos(a0 - side * al) * l1, ay + Math.sin(a0 - side * al) * l1];
+}
 // guardiano: soldato futuristico visto di spalle (guarda i nemici), elmetto integrale e tuta spaziale; braccio destro alzato e teso
-// che finisce in un cannone cibernetico (la bocca è GUN, da lì partono i colpi), il sinistro piegato che lo afferra. mirror: clone specchiato
+// che finisce in un cannone cibernetico e ruota verso la mira (la bocca è muzzle(), da lì partono i colpi), il sinistro piegato che lo afferra. mirror: clone specchiato
 function guardianShape(x, mirror) {
   const g = GROUND_Y, f = frenzyOn(player), d = mirror ? -1 : 1, X = (v) => x + d * v;
   const suit = f ? "#5a3426" : "#2a3f6e", suit2 = f ? "#80492f" : "#3d5a9a", trim = f ? "#ff9a5a" : TYPES.physical.color, dark = "#0d1530";
@@ -200,17 +207,24 @@ function guardianShape(x, mirror) {
   ctx.beginPath(); ctx.arc(x, g - 31.5, 5.2, -0.45, 0.25); ctx.stroke(); ctx.beginPath(); ctx.arc(x, g - 31.5, 5.2, Math.PI - 0.25, Math.PI + 0.45); ctx.stroke();
   ctx.strokeStyle = trim; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(X(-2.5), g - 35.5); ctx.lineTo(X(-4.5), g - 40); ctx.stroke();
   disc(X(-4.5), g - 40, 1, f ? "#ffd166" : "#ff7a3d");
-  // braccio destro alzato e teso: finisce nel cannone cibernetico (la bocca è GUN, da lì partono i colpi)
-  const gx = X(GUN.dx), gy = g + GUN.dy;
-  limb([[6, -25], [GUN.dx + 0.5, -40]], 4.4);
-  ctx.fillStyle = dark; rr(gx - 4, g - 47, 8, 8, 2); ctx.fill();                       // attacco del cannone
+  // braccio destro teso che finisce nel cannone cibernetico: ruota sulla spalla verso la mira (ARM, 1.43.3); la bocca è da dove partono i colpi.
+  // Disegnato in coordinate del braccio: origine sulla spalla, u verso destra, v verso il basso (a braccio dritto come prima)
+  const th = armAim(player) + Math.PI / 2, sx = X(ARM.sx), sy = g + ARM.sy;
+  ctx.save(); ctx.translate(sx, sy); ctx.scale(d, 1); ctx.rotate(th);
+  for (const [c, lw] of [[dark, 6.4], [suit2, 4.4]]) { ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(0, 1); ctx.lineTo(1.5, -14); ctx.stroke(); }
+  ctx.fillStyle = dark; rr(-3, -21, 8, 8, 2); ctx.fill();                              // attacco del cannone
   ctx.strokeStyle = trim; ctx.lineWidth = 1; ctx.stroke();
-  ctx.fillStyle = suit2; rr(gx - 2.6, gy + 1, 5.2, 9, 1.5); ctx.fill(); ctx.stroke();   // canna
-  ctx.strokeStyle = glowC; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(gx, gy + 3); ctx.lineTo(gx, g - 41); ctx.stroke();   // linea di energia
-  disc(gx, gy + 0.5, 2.3, glowC, 0.95); disc(gx, gy + 0.5, 1, "#ffffff");               // bocca
-  // braccio sinistro piegato: gomito verso l’esterno, la mano afferra l’attacco del cannone
-  limb([[-6, -25], [-11, -36], [GUN.dx - 4, -44]], 4);
-  disc(X(GUN.dx - 4), g - 44, 2.5, suit); ctx.strokeStyle = dark; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(X(GUN.dx - 4), g - 44, 2.5, 0, 6.2832); ctx.stroke();
+  ctx.fillStyle = suit2; rr(-1.6, -29, 5.2, 9, 1.5); ctx.fill(); ctx.stroke();         // canna
+  ctx.strokeStyle = glowC; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(1, -27); ctx.lineTo(1, -15); ctx.stroke();   // linea di energia
+  disc(1, -29.5, 2.3, glowC, 0.95); disc(1, -29.5, 1, "#ffffff");                     // bocca
+  ctx.restore();
+  // braccio sinistro piegato: la mano afferra l’attacco del cannone e lo segue; gomito verso l’esterno (due segmenti, 11 e 13 px, come il destro);
+  // quando l’attacco è troppo lontano la mano si ferma, col braccio teso verso di lui (non si allunga)
+  const tx = sx + d * (-3 * Math.cos(th) + 18 * Math.sin(th)), ty = sy - 3 * Math.sin(th) - 18 * Math.cos(th), ax = X(-6), ay = g - 25;
+  const k = Math.min(1, 23.5 / (Math.hypot(tx - ax, ty - ay) || 1)), hx = ax + (tx - ax) * k, hy = ay + (ty - ay) * k;
+  const [ex, ey] = elbow(ax, ay, hx, hy, 11, 13, d);
+  for (const [c, lw] of [[dark, 6], [suit2, 4]]) { ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ex, ey); ctx.lineTo(hx, hy); ctx.stroke(); }
+  disc(hx, hy, 2.5, suit); ctx.strokeStyle = dark; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(hx, hy, 2.5, 0, 6.2832); ctx.stroke();
 }
 // indicatori sopra il nemico: rallentamento, paralisi, indebolimento, vulnerabilità, bruciatura
 const STATUS_ICONS = [

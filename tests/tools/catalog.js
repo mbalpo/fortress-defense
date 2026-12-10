@@ -324,14 +324,16 @@ function tiles(M) {
   const add = (voce, label, code, box, zoom, anim, extra) => T.push({ key: "t" + T.length, voce, label, code, box, zoom, anim: !!anim, ...(extra || {}) });
   for (const id of M.turretIds)
     add("arte:" + id, M.turrets[id].name, `ctx.translate(0, -GROUND_Y); DRAW.drawTurret({ id: "${id}", x: 0, level: 2, used: 1, done: false, def: TURRETS["${id}"], st: {}, up: {} });`, [-22, -36, 44, 62], 3);
-  add("guardiano", "Guardiano", "ctx.translate(0, -GROUND_Y); player.st.frenzyT = 0; DRAW.guardianShape(0);", [-20, -54, 40, 58], 3);
-  add("guardiano-frenesia", "Guardiano in frenesia", "ctx.translate(0, -GROUND_Y); const f = player.st.frenzyT; player.st.frenzyT = 5; DRAW.guardianShape(0); player.st.frenzyT = f;", [-20, -54, 40, 58], 3);
+  add("guardiano", "Guardiano", "ctx.translate(0, -GROUND_Y); player.aim = -Math.PI / 2; player.st.frenzyT = 0; DRAW.guardianShape(0);", [-20, -54, 40, 58], 3);
+  add("guardiano-frenesia", "Guardiano in frenesia", "ctx.translate(0, -GROUND_Y); player.aim = -Math.PI / 2; const f = player.st.frenzyT; player.st.frenzyT = 5; DRAW.guardianShape(0); player.st.frenzyT = f;", [-20, -54, 40, 58], 3);
   // equipaggiamento del guardiano: ogni pezzo e il suo Modulo nelle 5 rarità (l’ancestrale cambia colore: tessera animata)
   for (const [id, name] of Object.entries(M.pieces || {})) {
     add("pezzo:" + id, name + " · 5 rarità", `[0, 1, 2, 3, 4].forEach((r) => DRAW.pieceIcon("${id}", -48 + r * 24, 0, 20, DRAW.rarColor(r)));`, [-60, -13, 120, 26], 2.5, true);
     add("modulo:" + id, "Modulo · " + name + " · 5 rarità", `[0, 1, 2, 3, 4].forEach((r) => DRAW.modIcon("${id}", -48 + r * 24, 0, 20, DRAW.rarColor(r)));`, [-60, -13, 120, 26], 2.5, true);
   }
-  add("guardiano-clone", "Clone speculare (specchiato, trasparente)", "ctx.translate(0, -GROUND_Y); player.st.frenzyT = 0; ctx.globalAlpha = 0.45; DRAW.guardianShape(0, true); ctx.globalAlpha = 1;", [-20, -54, 40, 58], 3);
+  add("guardiano-clone", "Clone speculare (specchiato, trasparente)", "ctx.translate(0, -GROUND_Y); player.aim = -Math.PI / 2; player.st.frenzyT = 0; ctx.globalAlpha = 0.45; DRAW.guardianShape(0, true); ctx.globalAlpha = 1;", [-20, -54, 40, 58], 3);
+  // 1.43.3: il braccio del cannone ruota verso la mira (avanti e indietro tra i due tetti); il punto bianco è la bocca, da dove partono i colpi
+  add("guardiano-braccio", "Braccio del cannone che segue la mira", "ctx.translate(0, -GROUND_Y); player.st.frenzyT = 0; player.aim = -Math.PI / 2 + ARM.max * Math.sin(T * 1.2); DRAW.guardianShape(0); const m = muzzle({ x: 0, aim: player.aim }); DRAW.disc(m.x, m.y, 1.2, '#ffffff'); player.aim = -Math.PI / 2;", [-44, -64, 88, 70], 2.5, true);
   const foe = (def, extra) => `DRAW.drawEnemy(Object.assign({ def: ${def}, x: 0, y: 0, hp: 1, maxHp: 1, flash: 0, shape: DRAW.ICON_SHAPE, rot: 0.4, boss: false }, ${JSON.stringify(extra || {})}));`;
   const ebox = (r, top) => [-(1.7 * r + 4), -(top || 2.8 * r + 6), 2 * (1.7 * r + 4), (top || 2.8 * r + 6) + 1.4 * r + 4];
   for (const k of M.enemyKeys) { const d = M.enemies[k]; add("nemico:" + k, M.lookName[d.look] + " (" + k + ")", foe(`ENEMY_DEFS["${k}"]`), ebox(d.r), 3, false, { look: d.look }); }
