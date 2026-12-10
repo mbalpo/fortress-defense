@@ -94,7 +94,7 @@ const T = [
   ["ranger20.js", "1.28.0: ranger fino al 20: valori dei supporti dall’11 al 20, conversioni +5% (anche Atlante), bruciatura di Alfa e due stati di Omega, M e bonus di completamento, schermata",
     [/^cd .* ✓/m, /^dmg .* ✓/m, /^alfaY .* ✓/m, /^alfaZ .* ✓/m, /^alfaBurnT .* ✓/m, /^omegaDeg .* ✓/m, /^omegaT .* ✓/m, /^omegaStates .* ✓/m, /^sigmaN .* ✓/m, /^sigmaP .* ✓/m,
     /^gammaN .* ✓/m, /^gammaMul .* ✓/m, /^epsMul .* ✓/m, /^epsN .* ✓/m, /^epsRange .* ✓/m, /^convDmg .* ✓/m, /livelli 1 \/ 5 \/ 10 come prima.* ✓/, /"prometeo10".* ✓/,
-    /Prometeo al 20: .* ✓/, /Alfa al 20: bruciatura .* ✓/, /Omega: stati per nemico .* ✓/, /persa all’ondata 20 con 19 ondate ripulite .* ✓/, /Alfa al 20: true · Atlante: true .* ✓/]],
+    /Prometeo al 20: .* ✓/, /Alfa al 20: bruciatura .* ✓/, /Omega: stati per nemico .* ✓/, /persa all’ondata 20 con 19 ondate ripulite .* ✓/, /nel tipo del giorno \(×2, arrotondato dopo\).* ✓/, /Alfa al 20: true · Atlante: true .* ✓/]],
   ["campagna400.js", "1.26.0: campagna a 400 livelli: limite e salvataggio, griglia a 8 pagine, drop oltre il 180, pendenza 0,8 oltre il 200, partite al 400 in Standard ed Epica",
     [/^maxLevel 400 .* ✓/m, /esportato e reimportato: .* ✓/, /^pagina 1: true .* ✓/m, /all’apertura la pagina del livello scelto \(400\): 7 ✓/, /‹ fino all’inizio: 0 .* ✓/,
     /^righe 30,60,100,140,180,220,260,300,340,380 .* ✓/m, /^rarità estratte .* ✓/m, /^difficoltà effettiva .* ✓/m, /^standard 400: .* ✓/m, /^epic 400: .* ✓/m]],

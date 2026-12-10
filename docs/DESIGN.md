@@ -1276,6 +1276,8 @@ Regole di calcolo **[Claude] [da rivedere]**:
   - **Costruito (1.28.0)**: `RANGER.maxLv` = 20; `RV` con i valori dall’11 al 20 della tabella (Epsilon con funzioni al posto delle liste); `RV.convDmg` e `RG.pdmg`.
     Letture **[Claude]**: il +5% delle conversioni si somma al bonus dell’equipaggiamento del guardiano (`gearMul`, come i Moduli “Danno del guardiano”), mentre l’albero resta un fattore a parte;
     il bonus di completamento e M valgono anche sulle partite perse (M) e il ×2 del tipo del giorno si applica a tutto; i frammenti si arrotondano all’intero più vicino.
+    **Arrotondamento dopo il ×2** del tipo del giorno **[deciso]** (Marco, 10/12/2026): si arrotonda il totale già raddoppiato (9,65 → 10, ma nel tipo del giorno 19,3 → 19, non 2 × 10).
+    Era già così nel codice (`planetReward`); controllo in `tests/ranger20.js` con il giorno fissato (lunedì e giovedì).
     Schermata: nelle schede “Liv 16” senza “/20” (con i frammenti a 4 cifre le scritte si sovrapponevano); “max” al 20. Salvataggio invariato (il livello si ricava dai frammenti:
     chi aveva già più di 1100 frammenti su un ranger al 10 sale subito oltre il 10).
   - **Misura (1.28.0)** **[Claude]** (`EQUIP=1.5 RANGERS=atlante:L,epsilon:L node tests/tools/curva.js M 30`, 60 partite per muro): senza ranger / al 10 / al 20:

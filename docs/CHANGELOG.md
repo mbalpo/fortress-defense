@@ -3,6 +3,20 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## Test dei frammenti indipendente dalla data (dopo la 1.42.1, senza nuova versione)
+
+- **Decisione di Marco** (10/12/2026): nella Protezione planetaria i frammenti si arrotondano **dopo** il ×2 del tipo del giorno (9,65 → 10; nel tipo del giorno 19,3 → 19).
+  Il codice faceva già così (`planetReward` arrotonda il totale): il gioco non cambia. Scritto in DESIGN.md § 17 come **[deciso]**.
+- `tests/ranger20.js`: il controllo “M e bonus di completamento” leggeva il giorno vero, quindi il giovedì (tipo del giorno electric) si aspettava 2 × 10 = 20 e trovava 19, e falliva.
+  Ora fissa il giorno con `planetNow` e controlla entrambi i casi: lunedì 7/12/2026 (niente ×2: persa 10, vinta 15, vinta con M 1,3 20) e giovedì 10/12/2026 (×2: 19, 30, 39).
+  Riga nuova attesa in `tests/run.js`.
+
+**Test**: `npm test`: tutti verdi.
+
+Catalogo grafico: non cambiato.
+
+Checklist: non cambiata.
+
 ## 1.42.1 — Hive: danno base 20
 
 - **Decisione di Marco** (10/12/2026): per compensare la ricarica da fine droni il danno base del colpo dell’Hive passa da **12 a 20** (`hiveDrone`; vale anche per i droni di Sciame e delle combo, che usano la stessa funzione).

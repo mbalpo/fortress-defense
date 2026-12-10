@@ -71,13 +71,17 @@ console.log("— Effetti in campo —");
 
 console.log("— Frammenti: M e bonus di completamento —");
 {
-  const run = (lv, won) => { const { ev } = fresh([], lv);
-    ev(`planetType = 'electric'; startRun('planet'); pw.mb = 3; wave = 20; ${won ? "winLevel()" : "for (let k = 1; k < 20; k++) pw.clr[k] = true; domeHp = 0; update(0.01)"}`);   // persa: 19 ondate ripulite (1.41.0), 10 × (0,665 + 0,3) ≈ 10
+  // giorno fissato (1.42.2): lunedì 7/12/2026 = physical (niente ×2), giovedì 10/12/2026 = electric (×2); prima dipendeva dalla data in cui girava il test
+  const run = (lv, won, day) => { const { ev } = fresh([], lv);
+    ev(`planetNow = () => new Date(2026, 11, ${day ? 10 : 7}, 12); planetType = 'electric'; startRun('planet'); pw.mb = 3; wave = 20; ${won ? "winLevel()" : "for (let k = 1; k < 20; k++) pw.clr[k] = true; domeHp = 0; update(0.01)"}`);   // persa: 19 ondate ripulite (1.41.0), 10 × (0,665 + 0,3) = 9,65
     return J(ev, "Object.assign({}, planetGain, { day: dayType() === planetType })"); };
-  const a = run({}, false), b = run({}, true), c = run({ alfa: 10, omega: 10, gamma: 12 }, true);
-  const x = (g) => g.day ? 2 : 1;
+  const R = (r10) => [false, true].map((day) => [run({}, false, day), run({}, true, day), run(r10, true, day)]);
+  const [[a, b, c], [a2, b2, c2]] = R({ alfa: 10, omega: 10, gamma: 12 });
+  // arrotondamento dopo il ×2 del tipo del giorno [deciso] (Marco, 10/12/2026): 9,65 → 10, ma 9,65 × 2 = 19,3 → 19
   console.log("persa all’ondata 20 con 19 ondate ripulite e 3 mini-boss:", a.n, "· vinta:", b.n, "(+0,5 F) · vinta con 3 ranger al 10 o più (M", c.M + "):", c.n,
-    ok(a.n === 10 * x(a) && b.n === 15 * x(b) && c.M === 1.3 && c.n === Math.round(10 * 1.3 * 1.5 * x(c)) && b.won && !a.won));
+    ok(!a.day && a.n === 10 && b.n === 15 && c.M === 1.3 && c.n === 20 && b.won && !a.won));
+  console.log("nel tipo del giorno (×2, arrotondato dopo): persa", a2.n, "· vinta", b2.n, "· vinta con M", c2.M + ":", c2.n,
+    ok(a2.day && a2.n === Math.round(9.65 * 2) && a2.n === 19 && b2.n === 30 && c2.n === Math.round(10 * 1.3 * 1.5 * 2) && c2.n === 39));
 }
 
 console.log("— Schermata —");
