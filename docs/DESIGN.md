@@ -151,7 +151,7 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
     i bot vincevano il 3% al 40. Tarata con `tests/tools/curva.js` (vedi sotto) **[Claude]**;
   - danno, velocità e numero dei nemici salgono piano con `effD`; dentro il livello ogni ondata aggiunge +9% di vita;
   - mini-boss: vita 480, danno 9; boss finale: vita base 400 al 10, 2250 al 20, 1450 al 30; dal 40 1450 × (1 + 1,5 · n^0,35) con n = decine dopo il 40 (1450 al 40, 3625 al 50, 5522 al 100, 7190 al 200; coefficiente 1,1 nella 1.7.0, 1,5 dalla 1.8.0 con le abilità), per un fattore del singolo muro (`FINAL_BOSS_K`, dalla 1.12.1: 40 ×1,2, 60 ×0,6, 80 ×1,3, 90 ×0,6, 100 ×0,65 (dalla 1.14.2; era ×0,75), 120 ×1,15, 130 ×1,15, 170 ×1,5, 190 ×0,75) **[Claude] [provvisorio]**, danno 8 (`FINAL_BOSS_HP`, `finalBossHp`);
-    al livello 10 anche i nemici normali hanno il 93% della vita (`WALL_ENEMY_HP`); al 50, dalla 1.14.0, l’85% e il boss finale ×0,6 (`FINAL_BOSS_K`, § 16) **[deciso]** (Marco). Tarati sul pool libero (vedi sotto). **[Claude]** (obiettivo del 30% **[deciso]**)
+    al livello 10 anche i nemici normali hanno il 93% della vita (`WALL_ENEMY_HP`; **120%** dalla 1.43.0, § 5 “Torrette essenziali”); al 50, dalla 1.14.0, l’85% e il boss finale ×0,6 (`FINAL_BOSS_K`, § 16) **[deciso]** (Marco). Tarati sul pool libero (vedi sotto). **[Claude]** (obiettivo del 30% **[deciso]**)
 - Metodo: bot che giocano partite intere (`tests/tools/calib2.js`, `l30.js`), con scelte casuali o con una strategia semplice.
   Con meno di 60 partite per livello il rumore è di circa ±7 punti: usare campioni grandi prima di cambiare i numeri.
 - Esito attuale (vittorie dei bot): livelli 1-5 100% · 8 circa 40-60% · **10 circa 25-30% (muro)** · 11-15 circa 60-80% (sollievo dopo lo sblocco) ·
@@ -220,6 +220,23 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
   L’Hive passa da torretta che alzava i muri al 60% a una che li lascia intorno al 30-45% (il riferimento senza Hive è il 30%, § 5 sopra).
   **Danno base 12 → 20** **[deciso]** (Marco, 10/12/2026, 1.42.1), scelto tra due prove con gli stessi semi: danno 16 → vittorie 48,3% · 51,7% · 50,0%, danno dell’Hive 5233 · 8075 · 7754;
   **danno 20 → 51,7% · 52,5% · 56,7%**, danno dell’Hive **6431 · 9641 · 9927** (10 · 20 · 30): il danno per partita torna quello della 1.41, le vittorie restano 3-8 punti sotto (il danno arriva a ondate).
+
+- **Torrette essenziali (1.43.0, § 16)** **[Claude]** (misure del 10/12/2026; bot `tests/tools/soglie.js` e `curva.js` con albero ed equipaggiamento attesi, EQUIP=1,5,
+  120 partite per livello, semi 1-60 per bot; “da solo” = guardiano senza torrette; percentuali di vittoria):
+  - **Prima (1.42.1)**, albero atteso: 70 42 · 80 21 · 100 48 · 140 25 · 180 63%; senza torrette 95 · 82 · 96 · 83 · 88%. Il guardiano faceva il 75-81% del danno.
+    Guardiano prima nell’albero: 63 · 47 · 33 · 15 · 75%; da solo 97 · 95 · 98 · 81 · 100%. Con le soglie (§ 16, messe da parte) 49 · 23 · 43 · 21 · 79%.
+  - Prove senza i costi delle carte: torrette equipaggiate 1 / 2 / 4 → all’80 96 / 38 / 42%, al 100 96 / 63 / 35%, al 140 93 / 50 / 15%: le carte delle torrette
+    diluiscono quelle del guardiano. Danno delle torrette ×3: 80 48%, 140 49%, sempre sotto il guardiano da solo (82 / 83%): si perde contro il boss finale.
+  - **Danno base del guardiano** (con Moduli generici, Nucleo, pezzi e Moduli ×2, crescita +8%; da solo / con torrette):
+    ×0,7 → 30 0/60 · 40 28/87 · 60 76/83 · 100 74/93 · 140 69/78 · 180 91/96 · **×0,5** → 30 0/32 · 40 1/71 · 60 28/56 · 100 50/68 · 140 45/73 · 180 72/95 ·
+    **×0,5 e nodo del guardiano a 0,1** → 60 8/53 · 100 24/68 · 140 15/63 · 180 58/94 (le torrette fanno il 63-75% del danno) · ×0,5 e nodo a 0 → 60 3/49 · 100 11/64 · 140 4/63 · 180 35/91.
+  - **Dopo il pacchetto (1.43.0)**, con torrette, prima della ritaratura: pool libero (`calib2.js`, 120 partite) 5 97,5 · **10 75,0** · 15 56,7 · **20 26,7** · 25 37,5 · **30 31,7%**;
+    muri con l’albero atteso (`curva.js`, 120 partite) 40 75,0 · 50 76,7 · 60 55,0 · 70 52,5 · **80 25,0** · 90 85,0 · 100 77,5 · 120 80,8 · 140 61,7 · 160 87,5 · 180 95,8 · 200 83,3%.
+  - **Ritaratura** **[Claude] [provvisorio]**: `WALL_ENEMY_HP[10]` 0,93 → **1,2** (360 partite, semi 1-180 per bot: 1,15 40,0 · **1,2 31,1** · 1,25 29,4 · 1,3 23,3 · 1,4 15,3%;
+    vita del boss del 10 a 600 / 800: 72 / 69%, non basta) e `FINAL_BOSS_K[80]` 1,3 → **0,8** (1,0 42 · **0,8 59,2** · 0,6 72,5%; semi 61-120: 60,8%). Gli altri muri restano:
+    dal 40 tutti sopra il 50%. Epica (diff. 50 · 80 · 100 · 150): 55,0 · 91,7 · 76,7 · 53,3%. L’Epica alla difficoltà 80 non cambia col `FINAL_BOSS_K[80]` (91,7% prima e dopo).
+  - **Protezione planetaria** (`planet.js 1,5,10 12`, 120 partite per livello, 5 tipi; 1.42.1 → 1.43.0): livello 1 26,7 → **20,0%** · 5 30,0 → 31,7% · 10 50,8 → 53,3%.
+    Solo il livello 1 scende (ondata media più bassa: le torrette crescono, ma con le ondate sovrapposte all’inizio pesa il guardiano più debole). Nessun valore ritarato **[aperto]**.
 
 ## 6. Nemici, stati e interfaccia dei nemici
 
@@ -496,7 +513,7 @@ Accettati: tutti tranne quelli segnati **[da rivedere]**.
 - Laser (revisione 2): Raggi penetranti = a ogni attivazione, ogni nemico toccato ha il 30% di subire tutto il danno del laser senza resistenze
   (anche dalla spazzata); senza resistenza non cambia nulla  **[Claude]**
 - Beam (revisione 2): Ramificazione estesa = 3 ramificazioni invece di 2  **[Claude]**
-- Guardiano: intervallo 0,15 s e danno 7 per colpo; ventaglio 4 proiettili al 30%, esplosioni al 70% raggio 30 (39 con la chain lv3; tolta “Esplosioni ampie”), rimbalzo sui bordi (sotto), colpo pesante ×1,6 con knockback 1,5 px per colpo (4,5 in frenesia)  **[da rivedere]**
+- Guardiano: intervallo 0,15 s e danno 7 per colpo (**3,5 dalla 1.43.0**, § 16 “Torrette essenziali”); ventaglio 4 proiettili al 30%, esplosioni al 70% raggio 30 (39 con la chain lv3; tolta “Esplosioni ampie”), rimbalzo sui bordi (sotto), colpo pesante ×1,6 con knockback 1,5 px per colpo (4,5 in frenesia)  **[da rivedere]**
 - Combo del guardiano (Marco ha deciso effetti e condizioni; numeri e dettagli di Claude):
   Proiettili incendiari e Proiettili gravitazionali = ogni proiettile (anche del Ventaglio) fa in più il 20% del suo danno come fuoco / force, senza bruciatura (con un ranger di conversione non cambia, né vale sugli invisibili: § 17);
   Laser rotante = 3% per salva; segmento di 110 px centrato sul bersaglio colpito, che lo segue finché vive; 2 giri in 3 s; uno alla volta;
@@ -685,6 +702,13 @@ altre impostazioni (il sonoro è al § 18) · bilanciamento tarato da un giocato
   **nucleo** → danno di tutte le torrette %. Si somma agli altri bonus dello stesso tipo. Valori per rarità **[Claude] [provvisorio]** (da misurare con i bot):
   arma +6 / +10 / +15 / +21 / +28%; guanti e testa +4 / +7 / +11 / +15 / +20%; armatura e stivali +6 / +10 / +15 / +21 / +28% della vita base; nucleo +4 / +7 / +11 / +15 / +20%
   (comune → ancestrale). Valori accettati da Marco come punto di partenza. Con tutti i pezzi ancestrali: guardiano +68%, barriera +56%, torrette +20%, prima dei Moduli.
+- **Statistiche in più per pezzo** (1.43.0, “Torrette essenziali”, § 16) **[deciso]** (Marco: ogni pezzo dà 2-3 statistiche di base; ripartizione proposta da Claude e accettata),
+  rapporti **[Claude] [provvisorio]**, in proporzione al valore base del pezzo per rarità:
+  **arma** → danno del guardiano e **danno delle torrette** (×1, stessi valori); **guanti** → danno del guardiano e **ricarica delle torrette** −(×0,75);
+  **testa** → danno del guardiano e **durata degli stati** +(×1,4); **armatura e stivali** → vita della barriera e **danno subito** −(×0,35);
+  **nucleo** → danno delle torrette con i **valori dell’Arma** (+6 / +10 / +15 / +21 / +28%, prima +4 / +7 / +11 / +15 / +20%) e **ricarica delle torrette** −(×0,5).
+  Anche le statistiche in più crescono con l’ancestrale+N (+20% a passo). Tetto della ricarica delle torrette dall’equipaggiamento: **−50%** **[Claude] [provvisorio]**.
+  Con tutti i pezzi ancestrali: guardiano +68%, barriera +56% e danno subito −19,6%, torrette +56% e ricarica −29%, durata degli stati +28%, prima dei Moduli.
 - **Drop** **[deciso]**: a **ogni vittoria dal livello 30** in poi (il 30 compreso), anche rigiocando un livello già completato, in Standard ed Epica.
   Quantità per vittoria **[deciso]**: **2 pezzi e da 2 a 3 Moduli** (il terzo al 50% **[Claude]**); in Epica un Modulo in più **[Claude]**.
   Tipo del pezzo e del Modulo a caso, con la stessa probabilità per i 6 tipi **[Claude]**.
@@ -855,8 +879,8 @@ dare direttamente rarità alte).
 | 20 | % della vita massima del bersaglio | 0,3% | 0,5% | 0,8% | 1,1% | 1,5% |
 | 21 | Refresh delle scelte per battaglia | 1 | 1 | 2 | 2 | 3 |
 | 22 | Probabilità di 4 carte | 10% | 25% | 45% | 70% | 100% |
-| 23-27 | Danno di un tipo (torrette) | +6% | +11% | +17% | +24% | +32% |
-| 28 | Tutti i danni delle torrette | +4% | +7% | +11% | +15% | +20% |
+| 23-27 | Danno di un tipo (torrette) | +12% | +22% | +34% | +48% | +64% |
+| 28 | Tutti i danni delle torrette | +8% | +14% | +22% | +30% | +40% |
 | 29 | Probabilità guardiano dal lv2 | 5% | 12% | 22% | 35% | 50% |
 | 30 | Probabilità torrette dal lv2 | 10% | 25% | 45% | 70% | 100% |
 
@@ -904,6 +928,8 @@ Regole di calcolo **[Claude] [da rivedere]**:
 - **Icone** (1.11.0) **[Claude]**: sagome dei 6 pezzi (cannone, guanto, elmetto, corazza, stivale, nucleo esagonale) e chip per i Moduli (con l’iniziale del pezzo), del colore della rarità; nei 6 riquadri, nelle righe dell’inventario, negli slot e nella vittoria.
 - **Vittoria**: tasselli con gli oggetti presi, del colore della rarità. **Avviso del 30**: “cadono a ogni vittoria. Equipaggiali dal menu.”
 - **Letture degli effetti**:
+  - (1.43.0) I Moduli 23-28 valgono il doppio (prima +6/+11/+17/+24/+32% e +4/+7/+11/+15/+20%) **[deciso]** (Marco: Moduli più forti per le torrette, valori ×2 **[Claude] [provvisorio]**).
+    I Moduli **3, 9 e 12** sono **generici** **[deciso]**: valgono anche per il danno delle torrette (3 e 12 a ogni colpo, come per il guardiano; la parte negativa di 12 anche).
   - Un solo bonus di danno del guardiano: statistica base di arma, guanti e testa + Moduli 2, 3, 4, 5, 6, 9, 12, 13, 17, 18 (i valori negativi di 4, 12 e 17 entrano qui);
     moltiplica il danno insieme agli altri bonus (carte, albero). 6, 13 e 18 si valutano sul nemico colpito, 3, 5 e 12 a ogni salva.
   - 1 critico: per ogni proiettile del guardiano che colpisce (anche ventaglio e clone), danno ×1,5. 3: torrette in campo in quel momento (max 4).
@@ -1044,6 +1070,7 @@ Regole di calcolo **[Claude] [da rivedere]**:
   (es. Danno maggiorato al 5: “Danno +75%”), uguale all’effetto applicato; il malus è arrotondato all’intero (“danno −13%”) per stare nei 260 px della carta. **[Claude]**
 - **Guardiano**: Danno maggiorato come le torrette (20 livelli); +1 proiettile: solo riduzione del malus (3 livelli, zero al 3); Ventaglio ampliato: +1 proiettile secondario
   per livello (3 livelli, da 4 a 7, sempre entro ±0,6 rad). +1 perforazione resta senza nodo.
+  Dalla 1.43.0 il Danno maggiorato del **guardiano** vale **0,1 per livello** invece di 0,4 (al 20: pila +75% invece di +225%); costi e livelli uguali (§ 16 “Torrette essenziali”).
 - **Sezione condivisa “Tipi”** (solo torrette): danno di un tipo +6% per livello (5 nodi, **fino al 20**: +120%), danno di tutte le torrette +3% (**fino al 20**: +60%), **durata degli stati +6%** (fino al 5)
   (un solo nodo globale: la domanda “per tipo o globale” resta aperta). La durata vale per gli stati delle torrette (rallentamento, bruciatura, indebolimento, paralisi,
   vulnerabilità, distruzione, scia combustibile) e quindi anche per le combo del guardiano che usano gli effetti delle torrette.
@@ -1223,6 +1250,27 @@ Regole di calcolo **[Claude] [da rivedere]**:
   preso al 100% **156,9** (mancano 31,1, circa 25 rigiocate di un boss finale con i suoi mini-boss, 1,27 ✦ l’una), al 50% 152,7 (mancano 35,3, circa 28).
   ◆ con la cupola al 100% / 75% / 50% dei livelli: **2340 / 2047,5 / 1755** (Standard 740 / 647,5 / 555 + Epica 1600 / 1400 / 1200); col pacco preso al 100% +170, al 50% +85.
   Contro l’albero a 1907 ◆: margine +433 / +140,5 / **−152** (al 50% l’albero non si completa senza il pacco; col pacco al 100% +18).
+
+### Torrette essenziali (1.43.0)
+
+- **Problema** (10/12/2026): un amico (Standard 75, Epica 30) ha speso tutto sul guardiano e trova le torrette quasi inutili. Con l’albero atteso il guardiano faceva
+  il 75-81% del danno e da solo, senza torrette, vinceva più spesso che con le torrette (80 95% contro 21%, 140 81% contro 25%).
+- **Obiettivo** **[deciso]** (Marco): le torrette sono **essenziali**, non opzionali. Col guardiano da solo si superano **solo i livelli bassi, fino al 30**, con un po’ di fortuna e
+  sempre col supporto delle torrette. Si abbassa il guardiano e si rafforzano equipaggiamento e Moduli per le torrette.
+- **Soglie di livello** sull’albero (nodi bloccati fino al 100/140/180): misurate e **messe da parte** **[deciso]**: non risolvevano (guardiano da solo 97-100%).
+- **Il pacchetto** **[deciso]** (Marco, “Sì, confermo”), valori **[Claude] [provvisorio]**:
+  1. **Danno del guardiano 3,5** (prima 7).
+  2. **Danno maggiorato del guardiano** (nodo dell’albero): **0,1 per livello** invece di 0,4 (al 20: pila +75% invece di +225%). Livelli, costi e testo invariati;
+     i Sigilli già spesi restano spesi: **nessun rimborso** (il nodo resta al suo livello, vale solo meno) **[Claude] [provvisorio]**.
+  3. **Danno maggiorato delle torrette** (sezione Tipi, nuovo nodo): come il nodo di ogni torretta (20 livelli, ×(1 + 0,4·L) sulla carta Danno maggiorato, costi
+     1-4 ◆ e 1 ✦ ai livelli 1, 6, 11, 16), vale per **tutte** le torrette; per ogni torretta conta il più alto tra il suo nodo e questo (non si sommano). Il guardiano no.
+  4. **Moduli 3, 9 e 12 generici**: valgono anche per il danno delle torrette (§ 15).
+  5. **Pezzi con 2 statistiche di base** e **Nucleo con i valori dell’Arma** (§ 15).
+  6. **Moduli delle torrette 23-28 ×2** (§ 15).
+  7. **Le torrette crescono**: **+8% di danno per ogni ondata in campo** (dall’ondata in cui entrano: le torrette di partenza e quelle equipaggiate dall’ondata 1),
+     moltiplicato sul danno. Salvato nella partita in sospeso. **Non si vede** nell’interfaccia **[aperto]**.
+  8. **Ritaratura** della campagna sugli obiettivi del § 5 (sotto).
+- **Misure** (bot `curva.js`/`soglie.js`, albero ed equipaggiamento attesi con EQUIP=1,5, 120 partite per livello, semi 1-60 per bot): § 5, “Torrette essenziali”.
 
 ## 17. Ranger e Protezione planetaria (costruiti: 1.16.0-1.21.0)
 

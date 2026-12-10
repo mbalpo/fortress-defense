@@ -14,7 +14,7 @@ const rail = "makeShooter(TURRETS.rail, SLOT_X[0], GROUND_Y - 14)";
 
 console.log("— Testo delle carte standard con il nodo dell’albero —");
 const d = card("player", "dmg");
-console.log("guardiano, Danno maggiorato con il nodo al 5: “" + d + "” (base “Danno +25%”)", ok(d === "Danno +75%"));
+console.log("guardiano, Danno maggiorato con il nodo al 5: “" + d + "” (base “Danno +25%”)", ok(d === "Danno +37,5%"));   // dalla 1.43.0 il nodo del guardiano vale 0,1 a livello: 25% × (1 + 0,1 × 5)
 const pr = card("player", "proj");
 console.log("guardiano, +1 proiettile con il nodo al 2: “" + pr + "”", ok(pr === "+1 proiettile, danno −5%"));
 const pc = card(rail, "pierce"), cd = card(rail, "cd");
@@ -27,8 +27,8 @@ const plain = card("makeShooter(TURRETS.beam, SLOT_X[0], GROUND_Y - 14)", "dmg")
 console.log("senza nodo resta il testo di base: “" + plain + "”", ok(plain === "Danno +25%"));
 
 console.log("— L’effetto corrisponde al numero scritto —");
-// Danno maggiorato con il nodo al 5: ogni pila +75%; 2 pile → ×2,5 sul danno del guardiano
+// Danno maggiorato con il nodo al 5: ogni pila +37,5% (1.43.0, prima +75%); 2 pile → ×1,75 sul danno del guardiano
 const m0 = ev("dmgM(player)"); ev("player.up.dmg = 2");
 const m2 = ev("dmgM(player)");
-console.log("danno del guardiano con 2 pile: ×" + (m2 / m0).toFixed(3), "(atteso 2,5 = 1 + 2 × 75%)", ok(Math.abs(m2 / m0 - 2.5) < 1e-9));
+console.log("danno del guardiano con 2 pile: ×" + (m2 / m0).toFixed(3), "(atteso 1,75 = 1 + 2 × 37,5%)", ok(Math.abs(m2 / m0 - 1.75) < 1e-9));
 console.log("errori JS:", errs.length ? errs.join(" | ") : "nessuno", ok(!errs.length));

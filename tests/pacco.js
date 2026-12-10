@@ -111,7 +111,7 @@ console.log("— Timer —");
   const we = J(ev, "({ gift: gift, done: giftPlan.done, state })");
   console.log("ondata finita prima del timer: pacco", we.gift === null ? "andato" : "ancora in campo", "· risolto", we.done, "· carte", we.state, ok(we.gift === null && we.done && we.state === "upgrade"));
   const vita = J(ev, `(() => { ${START("standard", 61)} const a = guardDps(player); player.up.dmg = 3; const b = guardDps(player); ${READY(180, 400)} return { a, b, hp: gift.maxHp }; })()`);
-  console.log("vita = danno al secondo del guardiano × 5 s: base", Math.round(vita.a * 5), "· con 3 “Danno” →", Math.round(vita.hp), ok(Math.abs(vita.a * 5 - 7 / 0.15 * 5) < 1 && Math.abs(vita.hp - vita.b * 5) < 1 && vita.b > vita.a));
+  console.log("vita = danno al secondo del guardiano × 5 s: base", Math.round(vita.a * 5), "· con 3 “Danno” →", Math.round(vita.hp), ok(Math.abs(vita.a * 5 - 3.5 / 0.15 * 5) < 1 &&   /* danno del guardiano 3,5 dalla 1.43.0 (prima 7) */ Math.abs(vita.hp - vita.b * 5) < 1 && vita.b > vita.a));
 }
 
 console.log("— Ricompensa —");

@@ -234,11 +234,12 @@ function miniDef(lv, n) {                   // mini-boss dell’ondata n: nave a
 // 10, 20, 30 sul pool libero; dal 40 con l’albero atteso e le abilità della barriera, 1450 × (1 + 1,5 · n^0,35) con n = decine dopo il 40 (cresce in fretta all’inizio, poi piano)
 const FINAL_BOSS_HP = { 10: 400, 20: 2250, 30: 1450 };
 // fattore per singolo muro (1.11.0): corregge i muri che con l’equipaggiamento atteso uscivano dalla fascia 50-70% [Claude, provvisorio]
-// 50: ×0,6 (1.14.0, Marco) con i maggiori della barriera, che al 50 non si hanno ancora (insieme a WALL_ENEMY_HP[50])
-const FINAL_BOSS_K = { 40: 1.2, 50: 0.6, 60: 0.6, 80: 1.3, 90: 0.6, 100: 0.65, 120: 1.15, 130: 1.15, 170: 1.5, 190: 0.75 };
+// 50: ×0,6 (1.14.0, Marco) con i maggiori della barriera, che al 50 non si hanno ancora (insieme a WALL_ENEMY_HP[50]); 80: ×0,8 (1.43.0, prima 1,3: il muro era al 25%)
+const FINAL_BOSS_K = { 40: 1.2, 50: 0.6, 60: 0.6, 80: 0.8, 90: 0.6, 100: 0.65, 120: 1.15, 130: 1.15, 170: 1.5, 190: 0.75 };
 const finalBossHp = (lv) => FINAL_BOSS_HP[lv] || FINAL_BOSS_HP[30] * (1 + 1.5 * Math.pow(Math.max(0, lv / 10 - 4), 0.35)) * (FINAL_BOSS_K[lv] || 1);
-// vita dei nemici normali nei livelli muro (oltre al boss): il 10 e il 50 (1.14.0, Marco), dove si muore anche prima del boss
-const WALL_ENEMY_HP = { 10: 0.93, 50: 0.85 };
+// vita dei nemici normali nei livelli muro (oltre al boss): il 10 e il 50 (1.14.0, Marco), dove si muore anche prima del boss;
+// 10: 1,2 dalla 1.43.0 (prima 0,93: con le torrette che crescono il muro era salito al 75%) [Claude, provvisorio]
+const WALL_ENEMY_HP = { 10: 1.2, 50: 0.85 };
 const finalBossDef = (lv) => ({ type: TYPE_KEYS[(lv / 10) % 5], hp: finalBossHp(lv), speed: 14, r: 34, dmg: 8, boss: true, final: true, look: "mothership", kbRes: 0.85, statRes: 0.6 });   // vita che cresce con il livello
 const hasMiniBosses = () => mode === "epic" || mode === "planet" || campLevel >= CAMPAIGN.bossFrom;   // in Epica e nella Protezione planetaria fin dal livello 1
 const hasFinalBoss = () => mode !== "planet" && campLevel % CAMPAIGN.finalBossEvery === 0;   // Protezione planetaria: boss in ogni livello, dall’ondata 18 (planetWave)
@@ -590,7 +591,10 @@ const CAT_NAME = { lu: "Level up", std: "Standard" };
 const startKind = (u) => u.cat === "std" || (u.cat === "chain" && u.lv === 1);   // carte ammesse come Carta iniziale (1.22.0): standard o voce lv1 di una chain
 // potenziamento delle carte standard: per livello del nodo, bonus in % e a numero ×(1 + 0,4·L), riduzioni della ricarica ×(1 + 0,2·L),
 // malus −1/3 per livello (zero al 3, poi diventa bonus)
-const STD_BOOST = { bonus: 0.4, reduce: 0.2, max: 5, maxDmg: 20 };   // i nodi del danno arrivano al 20 (crescita lunga, campagna fino a 400)
+const STD_BOOST = { bonus: 0.4, reduce: 0.2, max: 5, maxDmg: 20,   // i nodi del danno arrivano al 20 (crescita lunga, campagna fino a 400)
+  bonusG: 0.1 };   // Danno maggiorato del guardiano: ×(1 + 0,1·L) invece di 0,4 (1.43.0, DESIGN.md § 16 “Torrette essenziali”) [deciso il principio, valore Claude, provvisorio]
+// livello “efficace” di un nodo delle carte standard: per il Danno maggiorato del guardiano il livello conta 0,1/0,4 = un quarto, così tutte le formule (stdB, testi) restano uguali
+const stdNodeLv = (who, id, L) => who === "player" && id === "dmg" ? L * STD_BOOST.bonusG / STD_BOOST.bonus : L;
 const STD_KIND = { dmg: ["pct", 0.25], msl: ["mal", 0.15], rad: ["pct", 0.3], "vortex:rad": ["pct", 0.25], bounce: ["mal", 0.15], "laser:bounce": ["mal", 0.2],
   dur: ["pct", 0.3], height: ["pct", 0.3], proj: ["mal", 0.15], fast: ["fast", 0.1], sph: ["mal", 0.15], cd: ["red", 0.12], drone: ["mal", 0.15],
   hits: ["cnt", 2], pierce: ["cnt", 1], len: ["vlen", 0.2] };
@@ -640,7 +644,7 @@ function buildTree(who) {
   for (const u of def.ups.filter((v) => v.cat === "std" && (who !== "player" || v.id !== "pierce"))) {
     const [k, v] = stdKind(who, u.id), max = who === "player" && u.id === "proj" ? 3 : u.id === "dmg" ? STD_BOOST.maxDmg : STD_BOOST.max;
     const maj = u.id === "dmg" ? MAJ_EVERY5 : who === "player" ? MAJ_EACH : MAJ_FIRST;
-    nodes.push(lvNode(who + ":std:" + u.id, who, u.name, max, (L) => stdFx(k, v, L) + (k === "mal" ? "" : " per pila"), null, maj));
+    nodes.push(lvNode(who + ":std:" + u.id, who, u.name, max, (L) => stdFx(k, v, stdNodeLv(who, u.id, L)) + (k === "mal" ? "" : " per pila"), null, maj));
   }
   if (who === "player") {
     // Ventaglio potenziato (prima “ampliato”, stesso id): danno dei proiettili secondari dal 30% all’80% del principale al livello 3 [Marco]
@@ -657,6 +661,9 @@ function buildTree(who) {
 }
 const TREE = Object.fromEntries(Object.keys(TREE_LOCKS).map((w) => [w, buildTree(w)]));
 TREE.types = [...TYPE_KEYS.map((t) => lvNode("types:dmg:" + t, "types", "Danno " + TYPES[t].name, 20, (L) => "danno +" + pctS(TREE_VAL.typeDmg * L), null, MAJ_EVERY5)),
+  // Danno maggiorato delle torrette (1.43.0) [deciso] (Marco, 10/12/2026: in aggiunta ai nodi di ogni torretta): vale come il Danno maggiorato di ogni torretta,
+  // conta il più alto dei due (stdLvRaw); costi come quello del guardiano [Claude, provvisorio]
+  lvNode("types:std:dmg", "types", "Danno maggiorato delle torrette", 20, (L) => "carta Danno maggiorato ×" + fmt(1 + STD_BOOST.bonus * L) + ", tutte le torrette", null, MAJ_EVERY5),
   lvNode("types:all", "types", "Danno di tutte le torrette", 20, (L) => "danno +" + pctS(TREE_VAL.allDmg * L), null, MAJ_EVERY5),
   lvNode("types:status", "types", "Durata degli stati", 5, (L) => "durata +" + pctS(TREE_VAL.statDur * L), null, MAJ_EVERY5)];
 TREE.barrier = [lvNode("barrier:hp", "barrier", "Vita %", 20, (L) => "vita +" + pctS(TREE_VAL.hpPct * L), null, MAJ_ROOT),
@@ -713,13 +720,15 @@ const TREE_IDS = new Set(Object.keys(TREE_NODE));
 // colori pieni; l’ancestrale è iridescente (colore che cambia, vedi rarColor in draw.js)
 const RARITY = [["Comune", "#8e98a4"], ["Raro", "#46c86e"], ["Epico", "#3d7bff"], ["Leggendario", "#ff4d6a"], ["Ancestrale", "#e8eefc"]].map(([name, color], r) => ({ r, name, color }));
 const PIECES = {          // pool: il primo effetto è l’esclusivo del pezzo
-  arma:     { name: "Arma",     stat: "pdmg", base: [6, 10, 15, 21, 28], pool: [4, 1, 2, 7, 17, 18, 19, 23, 24] },
-  guanti:   { name: "Guanti",   stat: "pdmg", base: [4, 7, 11, 15, 20],  pool: [20, 1, 6, 7, 8, 17, 19, 25, 26] },
-  testa:    { name: "Testa",    stat: "pdmg", base: [4, 7, 11, 15, 20],  pool: [22, 2, 3, 9, 12, 18, 21, 27, 29] },
-  armatura: { name: "Armatura", stat: "hp",   base: [6, 10, 15, 21, 28], pool: [10, 5, 11, 12, 13, 15, 16, 24, 28] },
-  stivali:  { name: "Stivali",  stat: "hp",   base: [6, 10, 15, 21, 28], pool: [14, 5, 6, 8, 11, 13, 15, 16, 26] },
-  nucleo:   { name: "Nucleo",   stat: "tdmg", base: [4, 7, 11, 15, 20],  pool: [30, 3, 9, 21, 23, 25, 27, 28, 29] },
+  arma:     { name: "Arma",     stat: "pdmg", more: [["tdmg", 1]], base: [6, 10, 15, 21, 28], pool: [4, 1, 2, 7, 17, 18, 19, 23, 24] },
+  guanti:   { name: "Guanti",   stat: "pdmg", more: [["trate", 0.75]], base: [4, 7, 11, 15, 20],  pool: [20, 1, 6, 7, 8, 17, 19, 25, 26] },
+  testa:    { name: "Testa",    stat: "pdmg", more: [["sdur", 1.4]], base: [4, 7, 11, 15, 20],  pool: [22, 2, 3, 9, 12, 18, 21, 27, 29] },
+  armatura: { name: "Armatura", stat: "hp",   more: [["red", 0.35]], base: [6, 10, 15, 21, 28], pool: [10, 5, 11, 12, 13, 15, 16, 24, 28] },
+  stivali:  { name: "Stivali",  stat: "hp",   more: [["red", 0.35]], base: [6, 10, 15, 21, 28], pool: [14, 5, 6, 8, 11, 13, 15, 16, 26] },
+  nucleo:   { name: "Nucleo",   stat: "tdmg", more: [["trate", 0.5]], base: [6, 10, 15, 21, 28], pool: [30, 3, 9, 21, 23, 25, 27, 28, 29] },
 };
+// statistiche in più dei pezzi (1.43.0) [deciso] (Marco, 10/12/2026: ripartizione; valori e rapporti [Claude, provvisori]): more = [statistica, rapporto]
+// con il valore base del pezzo; il Nucleo ha i valori dell’Arma (prima 4-20). Ricarica delle torrette e danno subito si mostrano come riduzioni
 const PIECE_IDS = Object.keys(PIECES);
 // ancestrale+N (1.29.0, DESIGN.md § 15) [deciso] (Marco, 26-27/11/2026): un ancestrale equipaggiato non si toglie e si evolve fino a +10 con la fusione
 // (+N = +(N−1) e N ancestrali base dello stesso tipo, non bloccati); +20% del valore ancestrale a passo; uno slot in più a +1, +5 e +10 (6, 7, 8)
@@ -727,9 +736,15 @@ const PLUS = { max: 10, step: 0.2, slotsAt: [1, 5, 10] };
 const plusOf = (e) => e && e.r === 4 ? e.p || 0 : 0;
 const slotsOf = (e) => e.r + 1 + PLUS.slotsAt.filter((x) => plusOf(e) >= x).length;
 const pieceBase = (pc, e) => PIECES[pc].base[e.r] * (1 + PLUS.step * plusOf(e));   // statistica base del pezzo equipaggiato (%)
-const STAT_TXT = { pdmg: "danno del guardiano", hp: "vita della barriera", tdmg: "danno delle torrette" };
+const STAT_TXT = { pdmg: "danno del guardiano", hp: "vita della barriera", tdmg: "danno delle torrette", trate: "ricarica delle torrette", sdur: "durata degli stati", red: "danno subito" };
+const STAT_NEG = { trate: true, red: true };      // statistiche mostrate con il meno (riduzioni)
+// statistiche base di un pezzo con il loro valore (%): la principale e quelle in più (1.43.0)
+const pieceStats = (pc, base) => [[PIECES[pc].stat, base], ...(PIECES[pc].more || []).map(([k, f]) => [k, base * f])];
+const STAT_SHORT = { pdmg: "guardiano", hp: "vita", tdmg: "torrette", trate: "ricarica torrette", sdur: "durata stati", red: "danno subito" };
+const pieceStatsTxt = (pc, base, short) => pieceStats(pc, base).map(([k, v]) => (short ? STAT_SHORT : STAT_TXT)[k] + (STAT_NEG[k] ? " −" : " +") + fmt(v) + "%").join(", ");
 const sgn = (v) => (v > 0 ? "+" : "−") + fmt(Math.abs(v));
-const typeMod = (type) => ({ w: 3, type, v: [6, 11, 17, 24, 32], t: (v) => "Danno " + TYPES[type].name + " +" + fmt(v) + "% (torrette)" });
+const typeMod = (type) => ({ w: 3, type, v: [12, 22, 34, 48, 64],   // valori ×2 dalla 1.43.0 (prima 6-32) [Claude, provvisorio]
+  t: (v) => "Danno " + TYPES[type].name + " +" + fmt(v) + "% (torrette)" });
 // effetti dei Moduli: w = peso nel pool, v = valore per rarità (comune → ancestrale), t = testo
 const MOD = {
   1:  { w: 3, v: [3, 5, 8, 11, 15], t: (v) => "Critico " + fmt(v) + "% (danno ×1,5)" },
@@ -755,7 +770,7 @@ const MOD = {
   21: { w: 1, v: [1, 1, 2, 2, 3], t: (v) => v + (v === 1 ? " rinnovo" : " rinnovi") + " delle carte per partita" },
   22: { w: 1, v: [10, 25, 45, 70, 100], t: (v) => fmt(v) + "%: 4 carte tra cui scegliere" },
   23: typeMod("force"), 24: typeMod("physical"), 25: typeMod("electric"), 26: typeMod("fire"), 27: typeMod("energy"),
-  28: { w: 1, v: [4, 7, 11, 15, 20], t: (v) => "Torrette: tutti i danni +" + fmt(v) + "%" },
+  28: { w: 1, v: [8, 14, 22, 30, 40], t: (v) => "Torrette: tutti i danni +" + fmt(v) + "%" },
   29: { w: 1, v: [5, 12, 22, 35, 50], t: (v) => fmt(v) + "%: guardiano dal livello 2" },
   30: { w: 1, v: [10, 25, 45, 70, 100], t: (v) => fmt(v) + "%: torrette dal livello 2" },
 };
@@ -1289,12 +1304,13 @@ function rollDrops(D, epic) {
 }
 let gearGain = null;                              // oggetti presi nell’ultima vittoria (schermata di vittoria)
 // statistiche dell’equipaggiamento per la partita: frazioni (0,1 = 10%); i “+X% danni” del guardiano si sommano in pdmg (un solo bonus)
+const GEAR_CAP = { trate: 0.5 };                 // tetto della riduzione della ricarica delle torrette dai pezzi (1.43.0) [Claude, provvisorio]
 function gearStats(gear) {
-  const s = { pdmg: 0, hp: 0, tdmg: 0, type: {}, crit: 0, perTower: 0, proj: 0, perNear: 0, debuff: 0, rate: 0, ext: 0, perMod: 0, counter: 0, counterN: 0,
+  const s = { pdmg: 0, hp: 0, tdmg: 0, trate: 0, sdur: 0, type: {}, crit: 0, perTower: 0, proj: 0, perNear: 0, debuff: 0, rate: 0, ext: 0, perMod: 0, counter: 0, counterN: 0,
     red: 0, perCard: 0, nearB: 0, lowImm: 0, abCd: 0, heal: 0, pierce: 0, high: 0, explo: 0, maxHp: 0, refresh: 0, four: 0, p2: 0, t2: 0, mods: 0 };
   for (const pc of PIECE_IDS) {
     const e = gear && gear.eq[pc]; if (!e) continue;
-    s[PIECES[pc].stat] += pieceBase(pc, e) / 100;
+    for (const [k, v] of pieceStats(pc, pieceBase(pc, e))) s[k] += v / 100;   // statistica base e quelle in più (1.43.0)
     for (const [fx, r] of e.m) {
       const v = MOD[fx].v[r], f = Array.isArray(v) ? v.map((x) => x / 100) : v / 100; s.mods++;
       switch (fx) {
@@ -1303,7 +1319,7 @@ function gearStats(gear) {
         case 7: s.rate += f; break;          case 8: s.ext += f; break;             case 9: s.perMod += f; break;
         case 10: s.red += f[0]; s.counter += f[1]; s.counterN += v[2]; break;   // riduzione per colpo (1.14.2, prima un pool di danni ignorati)
         case 11: s.hp += f[0]; s.red += f[1]; break;
-        case 12: s.pdmg += f[0]; s.perCard += f[1]; break;
+        case 12: s.pdmg += f[0]; s.tdmg += f[0]; s.perCard += f[1]; break;   // Moduli 3, 9, 12 generici dalla 1.43.0: anche le torrette
         case 13: s.nearB += f; break;        case 14: s.lowImm += v; break;          case 15: s.abCd += f; break;
         case 16: s.heal += f; break;         case 17: s.pierce++; s.pdmg += f; break; case 18: s.high += f; break;
         case 19: s.explo += f; break;        case 20: s.maxHp += f; break;           case 21: s.refresh += v; break;
@@ -1312,7 +1328,8 @@ function gearStats(gear) {
       }
     }
   }
-  s.pdmg += s.perMod * s.mods;
+  s.pdmg += s.perMod * s.mods; s.tdmg += s.perMod * s.mods;
+  s.trate = Math.min(GEAR_CAP.trate, s.trate);
   for (const k of ["crit", "four", "p2", "t2"]) s[k] = Math.min(1, s[k]);      // probabilità: tetto del 100%
   return s;
 }
@@ -1342,12 +1359,21 @@ const N = (s, id) => s.up[id] || 0;
 const has = (s, id) => (s.up[id] || 0) > 0;
 // carte standard potenziate dall’albero: s.sb = livello del nodo per carta (preso in makeShooter, fisso per la partita)
 const SB = (s, id) => (s.sb && s.sb[id]) || 0;
+// livello del nodo che vale per la carta: per il Danno maggiorato delle torrette il più alto tra il nodo della torretta e quello condiviso (1.43.0); stdTreeLv è quello efficace
+const stdLvRaw = (who, id) => who !== "player" && id === "dmg" ? Math.max(treeLv(who + ":std:dmg"), treeLv("types:std:dmg")) : treeLv(who + ":std:" + id);
+const stdTreeLv = (who, id) => stdNodeLv(who, id, stdLvRaw(who, id));
 const stdB = (s, id, v) => v * (1 + STD_BOOST.bonus * SB(s, id));                  // bonus in % per pila
 const stdR = (s, id, f) => 1 - (1 - f) * (1 + STD_BOOST.reduce * SB(s, id));       // fattore della ricarica per pila
 const stdM = (s, id, m) => 1 - (1 - m) * (1 - SB(s, id) / 3);                      // fattore del malus per pila (1 dal livello 3, poi oltre)
 const stdC = (s, id, v) => Math.round(v * (1 + STD_BOOST.bonus * SB(s, id)));      // bonus a numero intero per pila
 // bonus dell’albero e delle abilità che si sommano tra loro: tipo e tutte le torrette (s.tb), più carte, Barriera potenziante
-const dmgM = (s) => (1 + stdB(s, "dmg", 0.25) * N(s, "dmg")) * (1 + stdB(s, "fast", 0.1) * N(s, "fast")) * ((s.tb || 1) + (s.top ? cardsBonus - 1 : 0) + powerBonus);
+// torrette (1.43.0): Moduli 3 e 12 (per torre in campo, per carta scelta) come per il guardiano, e crescita per ondata in campo (turretGrow)
+const dmgM = (s) => (1 + stdB(s, "dmg", 0.25) * N(s, "dmg")) * (1 + stdB(s, "fast", 0.1) * N(s, "fast"))
+  * ((s.tb || 1) + (TURRETS[s.id] ? GEAR.perTower * slots.filter(Boolean).length + GEAR.perCard * runPicks : 0) + (s.top ? cardsBonus - 1 : 0) + powerBonus) * turretGrow(s);
+// crescita delle torrette (1.43.0) [deciso] (Marco, 10/12/2026): +8% di danno per ogni ondata in campo dopo quella in cui è entrata [valore Claude, provvisorio];
+// le torrette equipaggiate e quelle di partenza sono in campo dall’ondata 1 (born = 1)
+const TURRET_GROW = 0.08;
+const turretGrow = (s) => TURRETS[s.id] ? 1 + TURRET_GROW * Math.max(0, wave - (s.born || wave)) : 1;
 // nodo “Più carte, più danno”: s.top = ha più carte di tutti (ricalcolato a ogni carta presa); cardsBonus fissato a inizio partita
 let cardsBonus = 1, powerBonus = 0;              // powerBonus: Barriera potenziante attiva
 const cardCount = (s) => Object.values(s.up).reduce((a, n) => a + n, 0);
@@ -1356,15 +1382,15 @@ function markTop() {
   for (const s of all) s.top = best > 0 && cardCount(s) === best;
 }
 const rangeOf = (s) => s.def.range * (1 + (has(s, "reach") ? 0.3 : 0) + (has(s, "reach2") ? 0.3 : 0));
-const cdOf = (s) => s.def.reload * Math.pow(stdR(s, "cd", 0.88), N(s, "cd")) * Math.pow(stdR(s, "fast", 0.9), N(s, "fast"))
+const cdOf = (s) => (TURRETS[s.id] ? 1 - GEAR.trate : 1) * s.def.reload * Math.pow(stdR(s, "cd", 0.88), N(s, "cd")) * Math.pow(stdR(s, "fast", 0.9), N(s, "fast"))
   * (has(s, "reload") ? 0.85 : 1) * (has(s, "quick") ? 0.8 : 1) + skyCharge(s);
 
 function makeShooter(def, x, y) {
-  const sb = {}; for (const u of def.ups) if (u.cat === "std") sb[u.id] = treeLv(def.id + ":std:" + u.id);
+  const sb = {}; for (const u of def.ups) if (u.cat === "std") sb[u.id] = stdTreeLv(def.id, u.id);
   // tb: danno del tipo e di tutte le torrette dall’albero (solo torrette)
   // e dall’equipaggiamento: statistica base del nucleo, Moduli 23-28 (si sommano a quelli dell’albero)
   const tb = def.id === "player" ? 1 : 1 + TREE_VAL.typeDmg * treeLv("types:dmg:" + def.type) + TREE_VAL.allDmg * treeLv("types:all") + GEAR.tdmg + (GEAR.type[def.type] || 0);
-  return { id: def.id, def, x, y, up: {}, level: 1, used: 0, done: false, cd: 0.5, busy: 0, st: {}, sb, tb };
+  return { born: wave, id: def.id, def, x, y, up: {}, level: 1, used: 0, done: false, cd: 0.5, busy: 0, st: {}, sb, tb };
 }
 function busy(s, d) {           // le torrette "a durata" ricaricano quando l’effetto è finito
   s.busy = (s.busy || 0) + d;
@@ -2514,7 +2540,7 @@ function runTurret0(s, dt) {
 const FRENZY = { fill: [30, 25], dur: [8, 12], rate: 1.8, rateFast: 2, dmg: 1.35 };
 const frenzyDur = (p) => FRENZY.dur[has(p, "fdur") ? 1 : 0];
 // guardiano: cadenza alta e danno basso per colpo; portata totale; tutti i proiettili di una salva vanno sullo stesso bersaglio
-const PLAYER = { dmg: 7, interval: 0.15, range: 9999 };
+const PLAYER = { dmg: 3.5, interval: 0.15, range: 9999 };   // danno 3,5 dalla 1.43.0 (prima 7): le torrette sono essenziali (DESIGN.md § 16 “Torrette essenziali”) [Claude, provvisorio]
 // bocca del cannone del guardiano (braccio destro alzato), rispetto ai piedi: da qui partono i colpi; il clone la ha specchiata
 const GUN = { dx: 7, dy: -56 };
 function frenzyOn(p) { return (p.st.frenzyT || 0) > 0; }
@@ -3081,7 +3107,8 @@ function runCounters() { return { counterLeft, lowImmUsed, domeImmT, healLeft, r
 function writeRun() { try { localStorage.setItem(RUN_KEY, JSON.stringify(suspended)); } catch (e) {} }
 function saveRun() {
   suspended = { v: 1, app: APP_VERSION, lv: campLevel, mode, wave, cards: runCards.slice(), t2: turretsLv2, p2: runP2, dome: domeHp,
-    frz: { charge: player.st.charge || 0, frenzyT: player.st.frenzyT || 0 }, c: runCounters(), ab: AB, shield: domeShield, power: powerBonus, gift: giftPlan, xw: extraWaves };   // xw: ondate della Carta extra (1.22.0)   // gift: ondata ed esito del pacco regalo (1.21.0)
+    frz: { charge: player.st.charge || 0, frenzyT: player.st.frenzyT || 0 }, c: runCounters(), ab: AB, shield: domeShield, power: powerBonus, gift: giftPlan, xw: extraWaves,
+    born: Object.fromEntries(slots.filter(Boolean).map((t) => [t.id, t.born])) };   // born: ondata di entrata delle torrette (crescita, 1.43.0)   // xw: ondate della Carta extra (1.22.0)   // gift: ondata ed esito del pacco regalo (1.21.0)
   if (pw) Object.assign(suspended, { wave: planetResumeWave(), pt: planetType, mb: pw.mb, pq: pw.choices.slice() });   // Protezione planetaria: si riparte dall’ondata dopo l’ultima ripulita
   writeRun();
 }
@@ -3105,6 +3132,7 @@ function decodeCard(c) {
 }
 function resumeRun(r) {                          // dopo startRun: rigioca le carte e riparte dall’inizio dell’ondata salvata, in pausa
   for (const c of r.cards) { const opt = decodeCard(c); if (opt) applyOption(opt); }
+  for (const t of slots) if (t) t.born = r.born && Number.isInteger(r.born[t.id]) ? clamp(r.born[t.id], 1, N_WAVES) : 1;   // crescita delle torrette (1.43.0)
   domeHp = clamp(r.dome, 1, domeMax);
   if (r.frz) { player.st.charge = +r.frz.charge || 0; player.st.frenzyT = +r.frz.frenzyT || 0; }
   const c = r.c || {};
@@ -3139,17 +3167,18 @@ function startRun(m, resume) {
   player = makeShooter(PLAYER_DEF, W / 2, GROUND_Y - 30); player.targetX = W / 2; player.cd = 0.3; player.fanX = treeLv("player:fan"); player.frzL = treeLv("player:frenzy");
   runP2 = resume ? !!resume.p2 : !!GEAR.p2 && Math.random() < GEAR.p2;
   if (runP2) fromLv2(player);                                                                 // Modulo 29: guardiano dal livello 2
-  statDur = 1 + TREE_VAL.statDur * treeLv("types:status"); cardsBonus = 1 + TREE_VAL.cards * treeLv("barrier:cards");
+  statDur = 1 + TREE_VAL.statDur * treeLv("types:status") + GEAR.sdur; cardsBonus = 1 + TREE_VAL.cards * treeLv("barrier:cards");
   startAbilities(); startRangers();
   slots = [null, null, null, null];
   META.startTurrets.slice(0, 4).forEach((id, i) => { slots[i] = makeShooter(TURRETS[id], SLOT_X[i], GROUND_Y - 14); });
   if (turretsLv2) slots.forEach((s) => { if (s) fromLv2(s); });
+  slots.forEach((s) => { if (s) s.born = 1; });   // torrette di partenza: in campo dall’ondata 1 (crescita, 1.43.0)
   // torrette equipaggiate con lo sblocco permanente (DESIGN.md § 16): in campo dall’ondata 1; dalla 1.10.1 non consumano più scelte (decisione di Marco).
   sealGain = null; gearGain = null; majorGain = 0; miniMajor = false;
   for (const id of progress.loadout) {
     const f = slots.indexOf(null);
     if (f < 0 || !TURRETS[id] || slots.some((t) => t && t.id === id)) continue;
-    slots[f] = newTurret(id, f);
+    slots[f] = newTurret(id, f); slots[f].born = 1;   // in campo dall’ondata 1 (crescita, 1.43.0)
   }
   applyStart(player); markTop();                  // carta iniziale del guardiano (1.22.0)
   extraWaves = resume ? extraLoad(resume.xw) : extraRoll();   // Carta extra (1.22.0)
@@ -3711,7 +3740,7 @@ function tapPiece(r, lk) {
     if (plusOf(e) >= PLUS.max) { gearArm = null; gearMsg = "Già al massimo: +" + PLUS.max; return; }
     if (n < plusNeed(e)) { gearArm = null; gearMsg = "Per il +" + plusNeed(e) + " servono " + plusNeed(e) + " ancestrali non bloccati (ne hai " + n + ")"; return; }
     if (gearArm !== id) { gearArm = id; return; }
-    gearArm = null; fusePlus(gearSel); gearMsg = PIECES[gearSel].name + " ancestrale +" + plusOf(e) + ": " + STAT_TXT[PIECES[gearSel].stat] + " +" + fmt(pieceBase(gearSel, e)) + "%, " + slotsOf(e) + " slot"; return;
+    gearArm = null; fusePlus(gearSel); gearMsg = PIECES[gearSel].name + " ancestrale +" + plusOf(e) + ": " + pieceStatsTxt(gearSel, pieceBase(gearSel, e), true) + ", " + slotsOf(e) + " slot"; return;
   }
   if (gearMode === "fuse" && n < 5) { gearArm = null; return; }
   if (gearArm !== id) { gearArm = id; return; }                    // primo tocco: seleziona e mostra cosa cambia
@@ -3941,7 +3970,7 @@ resize();
    SALVATAGGIO: esporta e importa progressi e impostazioni
    File (JSON leggibile) oppure codice di testo "FD1:…" da copiare e incollare.
    ===================================================================== */
-const APP_VERSION = "1.42.1";
+const APP_VERSION = "1.43.0";
 const SAVE_GAME = "fortress-defense", SAVE_VERSION = 10, CODE_PREFIX = "FD1:";   // "fortress-defense" e "FD1:": nomi del primo nome del gioco, restano per i salvataggi già fatti (1.13.1)
 // versioni: 2: Sigilli, premi, nodi dell’albero, torrette equipaggiate · 3: equipaggiamento · 4: Sigilli maggiori · 5: blocchi (gear.lock, lk)
 // · 6: clearedEpic (livelli di Epica completati; dalle versioni precedenti si ricava dalle chiavi “e<N>” dei premi)

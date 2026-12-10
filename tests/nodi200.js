@@ -17,7 +17,7 @@ console.log("— Nodi e costi —");
   const fin = J(ev, "TREE_NODE['sky:final']"), cap = J(ev, "TREE_NODE['barrier:cap']"), barLast = ev("TREE.barrier[TREE.barrier.length - 1].id");
   const tot = J(ev, "[Object.values(TREE).flat().reduce((a, n) => a + n.costs.reduce((x, y) => x + y, 0), 0), Object.values(TREE).flat().reduce((a, n) => a + n.mcosts.reduce((x, y) => x + y, 0), 0)]");
   console.log("Specializzazione ultima in 12 rami:", last, "· costi", fin.costs.join("/"), "maggiori", fin.mcosts.join("/"), "· Tetto ultimo della barriera:", barLast, "costo", cap.costs.join(), "· albero intero", tot[0], "◆", tot[1], "✦",
-    ok(last && fin.costs.join() === "10,10,10,10,10" && fin.mcosts.every((x) => x === 0) && barLast === "barrier:cap" && cap.costs.join() === "15" && cap.max === 1 && tot[0] === 1907 && tot[1] === 188));
+    ok(last && fin.costs.join() === "10,10,10,10,10" && fin.mcosts.every((x) => x === 0) && barLast === "barrier:cap" && cap.costs.join() === "15" && cap.max === 1 && tot[0] === 1957 && tot[1] === 192));   // 1.43.0: + Danno maggiorato delle torrette (50 ◆, 4 ✦)
   const fx = J(ev, "[1, 2, 3, 4, 5].map((L) => TREE_NODE['player:final'].fx(L))").join(" · ");
   console.log("testi:", fx, "·", ev("TREE_NODE['barrier:cap'].fx(1)"), ok(/danno base \+16,7%/.test(fx) && /\+83,3%/.test(fx) && /65%/.test(ev("TREE_NODE['barrier:cap'].fx(1)"))));
 }

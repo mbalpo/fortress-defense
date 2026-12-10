@@ -3,6 +3,39 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.43.0 — Torrette essenziali
+
+- **Perché**: un amico (Standard 75, Epica 30) aveva speso tutto sul guardiano e trovava le torrette quasi inutili. Le misure gli davano ragione: con l’albero atteso il guardiano faceva
+  il 75-81% del danno e da solo vinceva più spesso che con le torrette. **Decisione di Marco**: le torrette sono essenziali; col guardiano da solo si superano solo i livelli bassi
+  (fino al 30). Le soglie di livello sull’albero (Fase 1) sono state misurate e messe da parte: non risolvevano. Pacchetto confermato da Marco, valori **[Claude] [provvisorio]**
+  (DESIGN.md § 16 “Torrette essenziali”, § 15, § 5):
+  1. **Danno del guardiano 3,5** (prima 7).
+  2. **Danno maggiorato del guardiano** (albero) a **0,1 per livello** invece di 0,4 (al 20 pila +75% invece di +225%). Niente rimborso: i livelli comprati restano.
+  3. Nodo nuovo **Danno maggiorato delle torrette** nella sezione Tipi (20 livelli, 50 ◆ e 4 ✦ in tutto): vale per tutte le torrette, conta il più alto tra questo e il nodo della torretta.
+     Albero intero: 1957 ◆ e 192 ✦ (prima 1907 e 188).
+  4. **Moduli 3, 9 e 12 generici**: valgono anche per il danno delle torrette.
+  5. **Pezzi con due statistiche**: arma + danno delle torrette, guanti + ricarica delle torrette, testa + durata degli stati, armatura e stivali + danno subito,
+     **nucleo** con i valori dell’Arma (6/10/15/21/28%) + ricarica delle torrette; tetto della ricarica dall’equipaggiamento −50%. Schermata dell’equipaggiamento e messaggio di fusione con le due statistiche.
+  6. **Moduli delle torrette 23-28 ×2**.
+  7. **Le torrette crescono**: +8% di danno per ogni ondata in campo (le torrette di partenza e quelle equipaggiate dall’ondata 1); salvato nella partita in sospeso (`born`).
+  8. **Ritaratura**: `WALL_ENEMY_HP[10]` 0,93 → 1,2 (muro del 10 dal 75% al 31%) e `FINAL_BOSS_K[80]` 1,3 → 0,8 (muro dell’80 dal 25% al 60%). Gli altri muri restano:
+     20 27% · 30 32% · dal 40 tutti sopra il 50%; Epica 55-92%. Protezione planetaria: livello 1 dal 27% al 20% (aperto), 5 e 10 invariati.
+- Schermata dell’equipaggiamento: la riga “Slot dei Moduli: … fino a 8 (+10).” usciva dal bordo destro (c’era già prima): ora si stringe.
+- Strumenti: `tests/tools/soglie.js` (nuovo: misure della Fase 1 e del pacchetto; le varianti sostituiscono il sorgente della 1.42.1), `tests/tools/curva.js` (la strategia compra anche il nodo nuovo).
+- Salvataggio: formato invariato. Le partite in sospeso della 1.42.1 si scartano come a ogni versione.
+
+**Test**: `npm test`: tutti verdi. Nuovo `tests/v143.js` (guardiano e nodo, nodo condiviso e massimo col nodo proprio, statistiche dei pezzi e testi, tetto della ricarica, Moduli ×2 e generici,
+crescita e “Continua”, schermata). Aggiornati per i valori nuovi: `v1143.js` (pila del guardiano +37,5%, ×1,75), `seals.js` (8 nodi nei Tipi), `v114.js` e `nodi200.js` (totali dell’albero),
+`equip.js` (statistiche, riduzione del danno, Modulo 10 con i pezzi che riducono il danno), `ancestrale.js` (torrette +168%, messaggio di fusione), `pacco.js` (vita del pacco col danno 3,5),
+`sonoro.js` (suono continuo di una torretta qualsiasi: col seme 4 il bot ora prende il Beam). `npm run screenshots` guardate (albero Tipi, equipaggiamento).
+Misure in DESIGN.md § 5 (120-360 partite per livello).
+
+Catalogo grafico: rigenerato → docs/catalogo-grafico.html (e catalogo HD-2D).
+
+Checklist: aggiornata (versione 94): nuovo gruppo “Torrette essenziali (1.43)” da provare; sei domande aperte (rimborso del nodo del guardiano, costi del nodo condiviso,
+rapporti dei pezzi e tetto della ricarica, crescita da mostrare, guardiano da solo al 180, Protezione planetaria livello 1); riferimenti aggiornati (pezzi, Moduli 3/9/12 e 23-28,
+totali dell’albero, nodo del guardiano, danno 3,5, muri 10 e 80, vita del pacco, valori di Claude).
+
 ## Netlify tolto (dopo la 1.42.1, senza nuova versione)
 
 - Tolto `netlify.toml` (pubblicava `app/` sul vecchio sito Netlify) e il paragrafo di `docs/DEPLOY.md` che lo teneva attivo finché il nuovo indirizzo non fosse provato:

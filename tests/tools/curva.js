@@ -37,9 +37,10 @@ const EPICA100 = process.env.EPICA100 === undefined ? 0.5 : +process.env.EPICA10
 const epicAt = (L) => Math.floor(EPICA * Math.max(0, L - 51));
 const sealsAt = (L) => Math.floor(PER * Math.max(0, L - 31) + (2 + 2 * EPICA100) * epicAt(L));
 const majorsAt = (L) => Math.floor(epicAt(L) * (1 - 0.9 ** 3) + Math.floor(epicAt(L) / 10));
-// strategia di spesa: costo del prossimo livello × peso; vince il più basso (pari: ordine dell'albero)
+// strategia di spesa: costo del prossimo livello × peso; vince il più basso (pari: ordine dell'albero); dalla 1.43.0 il Danno maggiorato delle torrette
+// (sezione Tipi) pesa come quello del guardiano, come nella misura del 10/12/2026 (tests/tools/soglie.js)
 const SPEND = `(() => {
-  const W = (n) => n.kind === "perm" || n.kind === "start" ? 99 : n.id === "types:all" || n.id === "player:std:dmg" || n.id === "barrier:cards" ? 1 : n.id === "barrier:hp" || n.id === "barrier:red" ? 1.3
+  const W = (n) => n.kind === "perm" || n.kind === "start" ? 99 : n.id === "types:all" || n.id === "player:std:dmg" || n.id === "types:std:dmg" || n.id === "barrier:cards" ? 1 : n.id === "barrier:hp" || n.id === "barrier:red" ? 1.3
     : n.id.startsWith("types:dmg") ? 2.5 : /:std:dmg$/.test(n.id) ? 4 : n.kind === "ability" ? (!n.req.length ? 3 : 99) : n.kind === "level" ? 6 : 3;
   // un Sigillo maggiore vale come 5 normali nella scelta (i bot non equipaggiano torrette: lo Sblocco permanente non serve; non scelgono la Carta iniziale, 1.22.0)
   for (;;) {

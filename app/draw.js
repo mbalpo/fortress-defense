@@ -1413,7 +1413,7 @@ function gearScreen() {
     txt(P.name, 48, y + 2, 14, "#e8eefc", "left", "800");
     const anc = e.r === 4, plus = plusOf(e);                   // 1.29.0: ancestrale+N, fisso (non si toglie), fino a 8 slot
     fitTxt(RARITY[e.r].name.toLowerCase() + (plus ? " +" + plus : ""), 48 + tw(P.name, 14, "800") + 8, y + 2, 160 - tw(P.name, 14, "800"), 12, rarColor(e.r), "left", "700");
-    txt(STAT_TXT[P.stat] + " +" + fmt(pieceBase(pc, e)) + "%", 48, y + 18, 11, "#9fb4d9", "left", "500");
+    fitTxt(pieceStatsTxt(pc, pieceBase(pc, e), true), 48, y + 18, 168, 11, "#9fb4d9", "left", "500");   // statistiche base (due dalla 1.43.0)
     const arm = gearArm === "u";
     lockButton(220, y - 8, 26, !!e.lk, tapLockEq);
     button(252, y - 8, 96, 26, anc ? "Fisso" : arm ? "Tocca ancora" : "Togli", tapUnequip, { size: 11, stroke: arm ? "#ffd166" : "#2c4272", color: anc ? "#5f7299" : arm ? "#ffd166" : "#9fb4d9" });
@@ -1433,8 +1433,8 @@ function gearScreen() {
     }
   } else {
     txt(P.name + " · nessun pezzo equipaggiato", 16, y + 2, 14, "#e8eefc", "left", "800");
-    txt("Statistica base: " + STAT_TXT[P.stat] + ".", 16, y + 20, 11, "#9fb4d9", "left", "500");
-    txt("Slot dei Moduli: da 1 (comune) a 5 (ancestrale), fino a 8 (+10).", 16, y + 36, 11, "#9fb4d9", "left", "500");
+    fitTxt("Statistiche base: " + pieceStats(pc, 0).map(([k]) => STAT_TXT[k]).join(" e ") + ".", 16, y + 20, 328, 11, "#9fb4d9", "left", "500");
+    fitTxt("Slot dei Moduli: da 1 (comune) a 5 (ancestrale), fino a 8 (+10).", 16, y + 36, 328, 11, "#9fb4d9", "left", "500");
     txt("Equipaggia un pezzo dall’inventario qui sotto.", 16, y + 52, 11, "#6f82ad", "left", "500");
   }
   // inventario del pezzo scelto
@@ -1614,7 +1614,7 @@ function guideCardLines(def, u) {
   const lockedNow = locked(who, u.id), inTree = (TREE_LOCKS[who] || []).includes(u.id);
   const lock = inTree ? (lockedNow ? "bloccata (albero)" : "sbloccata (albero)") : "";
   let extra = "";
-  if (u.cat === "std") { const k = stdKind(who, u.id); if (k) { const L = treeLv(who + ":std:" + u.id); extra = "Per pila: " + stdFx(k[0], k[1], L) + (L ? " (nodo dell’albero al " + L + ")" : ""); } }
+  if (u.cat === "std") { const k = stdKind(who, u.id); if (k) { const L = stdLvRaw(who, u.id); extra = "Per pila: " + stdFx(k[0], k[1], stdNodeLv(who, u.id, L)) + (L ? " (nodo dell’albero al " + L + ")" : ""); } }
   return { cat, lock, lockedNow, desc: [u.desc, extra].filter(Boolean) };
 }
 function guideCards() {
@@ -1631,7 +1631,7 @@ function guideCards() {
   let y = top + 14 - guideScroll;
   txt(def.name || "Guardiano", 16, y, 15, c, "left", "800");
   txt(TYPES[def.type].name, W - 16, y, 11, c, "right", "700"); y += 18;
-  const stat = guideSel === "player" ? "Danno " + PLAYER.dmg + " per colpo, una salva ogni " + fmt(PLAYER.interval) + " s, portata totale."
+  const stat = guideSel === "player" ? "Danno " + fmt(PLAYER.dmg) + " per colpo, una salva ogni " + fmt(PLAYER.interval) + " s, portata totale."
     : (def.blurb + ". Portata " + def.range + " px, ricarica " + fmt(def.reload) + " s.");
   wrap(stat, W - 32, 11).forEach((l) => { txt(l, 16, y, 11, "#9fb4d9", "left", "500"); y += 14; });
   y += 6;

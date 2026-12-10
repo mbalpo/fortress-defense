@@ -42,7 +42,7 @@ console.log("— Statistiche e slot —");
   const eq = {}; for (const pc of ["arma", "guanti", "testa", "armatura", "stivali", "nucleo"]) eq[pc] = { r: 4, m: [], p: 10 };
   const { ev } = fresh({ pcs: {}, mods: {}, eq });
   const s = J(ev, "gearStats(progress.gear)");
-  console.log("set +10: guardiano +" + r1(s.pdmg * 100) + "% · barriera +" + r1(s.hp * 100) + "% · torrette +" + r1(s.tdmg * 100) + "%", ok(r1(s.pdmg * 100) === 204 && r1(s.hp * 100) === 168 && r1(s.tdmg * 100) === 60));
+  console.log("set +10: guardiano +" + r1(s.pdmg * 100) + "% · barriera +" + r1(s.hp * 100) + "% · torrette +" + r1(s.tdmg * 100) + "%", ok(r1(s.pdmg * 100) === 204 && r1(s.hp * 100) === 168 && r1(s.tdmg * 100) === 168));   // 1.43.0: torrette = nucleo 84% (valori dell’Arma) + arma 84%
   const mods = {}; for (const fx of [4, 1, 2, 7, 17, 18, 19, 23, 24]) mods["arma:4:" + fx] = 1;
   const b = fresh({ pcs: {}, mods, eq: { arma: { r: 4, m: [], p: 10 } } });
   const res = [4, 1, 2, 7, 17, 18, 19, 23, 24].map((fx) => b.ev(`installMod('arma', 4, ${fx})`));
@@ -72,5 +72,5 @@ console.log("— Schermata —");
   ev("tapPiece(4)"); g.texts.length = 0; g.frame(); const t2 = g.texts.join("|"); ev("tapPiece(4)"); const m = ev("gearMsg"), p = ev("plusOf(progress.gear.eq.arma)");
   console.log("nome “ancestrale +3”:", /ancestrale \+3/.test(t1), "· tasto “Fisso”:", t1.includes("Fisso"), "· riga in Fondi:", /4 ancestrali → equipaggiato \+4/.test(t1), "· secondo tocco:", /Tocca di nuovo: 4 ancestrali → \+4/.test(t2),
     "· dopo:", p, m, "| errori JS:", g.errors.length ? g.errors[0] : "nessuno",
-    ok(/ancestrale \+3/.test(t1) && t1.includes("Fisso") && /4 ancestrali → equipaggiato \+4/.test(t1) && /Tocca di nuovo: 4 ancestrali → \+4/.test(t2) && p === 4 && /Arma ancestrale \+4: danno del guardiano \+50,4%, 6 slot/.test(m) && !g.errors.length));
+    ok(/ancestrale \+3/.test(t1) && t1.includes("Fisso") && /4 ancestrali → equipaggiato \+4/.test(t1) && /Tocca di nuovo: 4 ancestrali → \+4/.test(t2) && p === 4 && /Arma ancestrale \+4: guardiano \+50,4%, torrette \+50,4%, 6 slot/.test(m) && !g.errors.length));
 }

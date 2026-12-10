@@ -299,7 +299,7 @@ const hook = (h) => h.replace("requestAnimationFrame(frame);\n})();", "requestAn
     && /SOUND\.hold\("fiamme", ents\.some\(\(o\) => o\.fireField && !o\.dead\)\);/.test(GAME);
   const hiveShot = /this\.shots\+\+; this\.cd = 1\.0; sfx\("colpo\.hive"\);/.test(GAME);
   console.log("1.33.0 nel gioco: suoni continui accesi nella partita con i campioni:", heldG || "nessuno", "· collegati alle torrette occupate:", wired, "· colpo dei droni dell’Hive a ogni sparo:", hiveShot,
-    ok(/laser/.test(heldG) && wired && hiveShot));
+    ok(/\b(laser|beam|disr|wheel|tesla)\b/.test(heldG) && wired && hiveShot));   // dalla 1.43.0 (guardiano più debole, crescita delle torrette) il seme 4 sceglie il Beam invece del Laser: conta un suono continuo di torretta
   // (cupola ed esplosione grande sono raggruppate con un timer che qui scatta solo a partita finita: i tre eventi li controlla la prova del modulo)
   console.log("livello " + L + ", " + seeds.length + " semi, con e senza audio:", out.slice(0, seeds.length).map((o) => o.a + "/" + o.b).join(" "), "| stessi esiti e stesse carte:", out.every((o) => o.same), ok(out.every((o) => o.same)));
   // eventi chiesti dal gioco (suonati, scartati da soglie e voci o raggruppati: qui i fotogrammi corrono molto più del tempo reale)
