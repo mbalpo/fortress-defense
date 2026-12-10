@@ -52,7 +52,7 @@ console.log("— Statistiche e slot —");
     ok(res.slice(0, 8).every((x) => x === "ok") && res[8] === false && res5.slice(0, 7).every((x) => x === "ok") && res5[7] === false));
 }
 
-console.log("— Salvataggio versione 10 —");
+console.log("— Salvataggio versione 10 (esportato dalla 1.43.0 come 11) —");
 {
   const m8 = [[4, 4], [1, 4], [2, 4], [7, 4], [17, 4], [18, 4], [19, 4], [23, 4], [24, 4]];
   const { ev } = fresh({ pcs: {}, mods: {}, eq: { arma: { r: 4, m: m8, p: 10 }, guanti: { r: 4, m: [], p: 99 }, testa: { r: 2, m: [], p: 5 }, armatura: { r: 4, m: [10, 5, 11, 12, 13, 15, 16].map((fx) => [fx, 4]) } } });
@@ -62,7 +62,7 @@ console.log("— Salvataggio versione 10 —");
   const save = J(ev, "JSON.parse(JSON.stringify(makeSave()))"), back = J(ev, "parseSave(JSON.stringify(makeSave())).gear.eq.arma");
   const v9 = J(ev, `parseSave(JSON.stringify({ game: SAVE_GAME, version: 9, progress: { cleared: 100, gear: { pcs: {}, mods: {}, eq: { arma: { r: 4, m: [[1, 4]] } } } } })).gear.eq.arma`);
   console.log("esportato: versione", save.version, "| reimportato: +" + back.p, back.m.length, "Moduli | versione 9 senza +N:", JSON.stringify(v9),
-    ok(save.version === 10 && back.p === 10 && back.m.length === 8 && v9.r === 4 && v9.p === undefined && v9.m.length === 1));
+    ok(save.version === 11 && back.p === 10 && back.m.length === 8 && v9.r === 4 && v9.p === undefined && v9.m.length === 1));
 }
 
 console.log("— Schermata —");

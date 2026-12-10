@@ -919,7 +919,9 @@ function pauseBuild() {
   }
   list.forEach((s, i) => {
     const c = TYPES[s.def.type].color;
-    segs([[s.def.name, c, 13, "700"], ["   " + (s.done ? "★ al massimo" : "livello " + s.level + " · " + s.used + "/3"), s.done ? "#ffd166" : MUTED, 11, "600"]], 20, y + 4, 13);
+    const grow = Math.round((turretGrow(s) - 1) * 100);   // crescita delle torrette (1.43.0): +8% per ondata in campo
+    segs([[s.def.name, c, 13, "700"], ["   " + (s.done ? "★ al massimo" : "livello " + s.level + " · " + s.used + "/3"), s.done ? "#ffd166" : MUTED, 11, "600"],
+      [grow > 0 ? " · crescita +" + grow + "%" : "", "#7fe8a8", 11, "600"]], 20, y + 4, 13);
     y += 20;
     rows[i].forEach((l) => { txt(l, 20, y, size, "#b9c8e6", "left", "500"); y += size + 3; });
     y += 8;
@@ -1614,7 +1616,7 @@ function guideCardLines(def, u) {
   const lockedNow = locked(who, u.id), inTree = (TREE_LOCKS[who] || []).includes(u.id);
   const lock = inTree ? (lockedNow ? "bloccata (albero)" : "sbloccata (albero)") : "";
   let extra = "";
-  if (u.cat === "std") { const k = stdKind(who, u.id); if (k) { const L = stdLvRaw(who, u.id); extra = "Per pila: " + stdFx(k[0], k[1], stdNodeLv(who, u.id, L)) + (L ? " (nodo dell’albero al " + L + ")" : ""); } }
+  if (u.cat === "std") { const k = stdKind(who, u.id); if (k) { const L = stdLvRaw(who, u.id); extra = "Per pila: " + stdFx(k[0], k[1], stdNodeLv(who, u.id, L)) + (!L ? "" : who !== "player" && u.id === "dmg" && treeLv("types:std:dmg") ? " (albero: " + treeLv(who + ":std:dmg") + " + " + treeLv("types:std:dmg") + " condiviso)" : " (nodo dell’albero al " + L + ")"); } }
   return { cat, lock, lockedNow, desc: [u.desc, extra].filter(Boolean) };
 }
 function guideCards() {
@@ -1660,7 +1662,7 @@ function unlockScreen() {                       // avviso di sblocco sopra la sc
   dim(0.82);
   const n = unlockNotes.length, h = 96 + n * 22 + unlockNotes.reduce((a, u) => a + 30 + u.lines.length * 17, 0), y0 = Math.max(70, 330 - h / 2);
   rr(16, y0, 328, h, 10); ctx.fillStyle = "rgba(14,24,48,0.97)"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#ffd166"; ctx.stroke();
-  txt(n > 1 ? "Nuovi sblocchi" : "Nuovo sblocco", W / 2, y0 + 30, 20, "#ffd166", "center", "800");
+  txt(unlockNotes[0].head || (n > 1 ? "Nuovi sblocchi" : "Nuovo sblocco"), W / 2, y0 + 30, 20, "#ffd166", "center", "800");
   let y = y0 + 66;
   for (const u of unlockNotes) {
     txt(u.title, W / 2, y, 15, "#e8eefc", "center", "700"); y += 24;
@@ -1723,7 +1725,7 @@ function draw() {
     }
   }
   else drawMenuBack();
-  if (state === "menu" || state === "save") menuScreen();          // il pannello del salvataggio sta sopra al menu
+  if (state === "menu" || state === "save") { menuScreen(); if (state === "menu" && unlockNotes.length) unlockScreen(); }   // il pannello del salvataggio sta sopra al menu; avviso del rimborso (1.43.0)
   else if (state === "upgrade") upgradeScreen();
   else if (state === "won") { wonScreen(); if (unlockNotes.length) unlockScreen(); }
   else if (state === "lost") lostScreen();

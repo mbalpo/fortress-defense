@@ -662,8 +662,8 @@ function buildTree(who) {
 const TREE = Object.fromEntries(Object.keys(TREE_LOCKS).map((w) => [w, buildTree(w)]));
 TREE.types = [...TYPE_KEYS.map((t) => lvNode("types:dmg:" + t, "types", "Danno " + TYPES[t].name, 20, (L) => "danno +" + pctS(TREE_VAL.typeDmg * L), null, MAJ_EVERY5)),
   // Danno maggiorato delle torrette (1.43.0) [deciso] (Marco, 10/12/2026: in aggiunta ai nodi di ogni torretta): vale come il Danno maggiorato di ogni torretta,
-  // conta il più alto dei due (stdLvRaw); costi come quello del guardiano [Claude, provvisorio]
-  lvNode("types:std:dmg", "types", "Danno maggiorato delle torrette", 20, (L) => "carta Danno maggiorato ×" + fmt(1 + STD_BOOST.bonus * L) + ", tutte le torrette", null, MAJ_EVERY5),
+  // i livelli si sommano a quelli del nodo della torretta (stdLvRaw) [deciso] (Marco, 10/12/2026, prima contava il più alto); costi come quello del guardiano [deciso]
+  lvNode("types:std:dmg", "types", "Danno maggiorato delle torrette", 20, (L) => "carta Danno maggiorato +" + pctS(0.25 * STD_BOOST.bonus * L) + " per pila, tutte le torrette", null, MAJ_EVERY5),
   lvNode("types:all", "types", "Danno di tutte le torrette", 20, (L) => "danno +" + pctS(TREE_VAL.allDmg * L), null, MAJ_EVERY5),
   lvNode("types:status", "types", "Durata degli stati", 5, (L) => "durata +" + pctS(TREE_VAL.statDur * L), null, MAJ_EVERY5)];
 TREE.barrier = [lvNode("barrier:hp", "barrier", "Vita %", 20, (L) => "vita +" + pctS(TREE_VAL.hpPct * L), null, MAJ_ROOT),
@@ -908,7 +908,7 @@ const PROGRESS_KEY = "fortress-progress-v1";
 // majors = Sigilli maggiori da spendere (dalla 1.12.0: boss in Epica)
 // planet = Protezione planetaria (1.16.0): lv livelli completati per tipo, frags frammenti dei ranger, day partite del giorno { d: "AAAA-MM-GG", n }, eq ranger equipaggiati (1.17.0)
 // startCards = carta iniziale scelta per entità (1.22.0) { player: "dmg", sky: "burn1" }, valida solo con il nodo “Carta iniziale” comprato
-const progress = { cleared: 0, clearedEpic: 0, seen: [], seals: 0, majors: 0, claims: [], tree: {}, loadout: [], abilities: null, startCards: {}, gear: { pcs: {}, mods: {}, eq: {} }, planet: null };
+const progress = { cleared: 0, clearedEpic: 0, seen: [], seals: 0, majors: 0, claims: [], tree: {}, loadout: [], abilities: null, startCards: {}, gear: { pcs: {}, mods: {}, eq: {} }, planet: null, r143: true };
 function cleanPlanet(p) {                          // da dati qualsiasi; i salvataggi precedenti alla versione 7 partono da zero
   const q = p && p.planet && typeof p.planet === "object" ? p.planet : {}, lv = {}, frags = {};
   for (const t of PLANET.order) lv[t] = q.lv && Number.isFinite(q.lv[t]) ? clamp(Math.floor(q.lv[t]), 0, 9999) : 0;
@@ -944,7 +944,17 @@ function cleanSeals(p) {
     const def = who === "player" ? PLAYER_DEF : TURRETS[who], u = def && def.ups.find((v) => v.id === p.startCards[who]);
     if (u && tree[who + ":start"] && startKind(u)) startCards[who] = u.id;
   }
-  return { seals: p && Number.isFinite(p.seals) ? clamp(Math.floor(p.seals), 0, 1e6) : 0, majors: p && Number.isFinite(p.majors) ? clamp(Math.floor(p.majors), 0, 1e6) : 0, claims, tree, loadout, abilities, startCards };
+  // 1.43.0 “Torrette essenziali” [deciso, Marco]: il Danno maggiorato del guardiano vale un quarto; nei salvataggi di prima (senza r143) il nodo torna a zero
+  // e restituisce Sigilli e maggiori spesi, una volta sola. La Carta iniziale del guardiano, se comprata, resta.
+  let refund143 = null;
+  if (p && !p.r143 && tree["player:std:dmg"]) {
+    const n = TREE_NODE["player:std:dmg"], L = tree[n.id];
+    refund143 = { lv: L, seals: n.costs.slice(0, L).reduce((a, b) => a + b, 0), majors: n.mcosts.slice(0, L).reduce((a, b) => a + b, 0) };
+    delete tree[n.id];
+  }
+  const seals = (p && Number.isFinite(p.seals) ? clamp(Math.floor(p.seals), 0, 1e6) : 0) + (refund143 ? refund143.seals : 0);
+  const majors = (p && Number.isFinite(p.majors) ? clamp(Math.floor(p.majors), 0, 1e6) : 0) + (refund143 ? refund143.majors : 0);
+  return { seals, majors, claims, tree, loadout, abilities, startCards, r143: true, refund143 };
 }
 try {
   const p = JSON.parse(localStorage.getItem(PROGRESS_KEY) || "null");
@@ -955,6 +965,7 @@ try {
   progress.gear = cleanGear(p);
   progress.planet = cleanPlanet(p);
 } catch (e) { /* storage non disponibile: si riparte da zero */ }
+const refundNote = (r) => r ? { title: "Danno maggiorato del guardiano", head: "Albero dei Sigilli", lines: ["Dalla 1.43 vale un quarto: il nodo (livello " + r.lv + ")", "torna a zero e ti restituisce " + r.seals + " ◆ e " + r.majors + " ✦.", "Spendili dove vuoi, anche sulle torrette."] } : null;
 function saveProgress() { try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress)); } catch (e) {} }
 // livello più alto selezionabile: Standard fino a “completati + 1”, Epica fino a “Epica completati + 1” (1.14.2)
 const maxSelectable = (m) => Math.min((m === "epic" ? progress.clearedEpic : progress.cleared) + 1, CAMPAIGN.maxLevel);
@@ -976,6 +987,8 @@ const UNLOCKS = [
 ];
 let unlockNotes = [];
 const closeUnlocks = () => { unlockNotes = []; };
+if (progress.refund143) { unlockNotes = [refundNote(progress.refund143)]; delete progress.refund143; saveProgress(); }   // avviso del rimborso 1.43.0 nel menu
+delete progress.refund143;
 const epicUnlocked = () => progress.cleared >= CAMPAIGN.epicUnlock;
 /* ---------- PROTEZIONE PLANETARIA: apertura, giorno, limite, frammenti ---------- */
 const planetOpen = () => progress.cleared >= PLANET.unlock;
@@ -1360,7 +1373,7 @@ const has = (s, id) => (s.up[id] || 0) > 0;
 // carte standard potenziate dall’albero: s.sb = livello del nodo per carta (preso in makeShooter, fisso per la partita)
 const SB = (s, id) => (s.sb && s.sb[id]) || 0;
 // livello del nodo che vale per la carta: per il Danno maggiorato delle torrette il più alto tra il nodo della torretta e quello condiviso (1.43.0); stdTreeLv è quello efficace
-const stdLvRaw = (who, id) => who !== "player" && id === "dmg" ? Math.max(treeLv(who + ":std:dmg"), treeLv("types:std:dmg")) : treeLv(who + ":std:" + id);
+const stdLvRaw = (who, id) => who !== "player" && id === "dmg" ? treeLv(who + ":std:dmg") + treeLv("types:std:dmg") : treeLv(who + ":std:" + id);   // 1.43.0: nodo della torretta + nodo condiviso
 const stdTreeLv = (who, id) => stdNodeLv(who, id, stdLvRaw(who, id));
 const stdB = (s, id, v) => v * (1 + STD_BOOST.bonus * SB(s, id));                  // bonus in % per pila
 const stdR = (s, id, f) => 1 - (1 - f) * (1 + STD_BOOST.reduce * SB(s, id));       // fattore della ricarica per pila
@@ -3940,6 +3953,8 @@ window.addEventListener("keydown", (e) => {
   else if (state === "upgrade" && rewards && (k === "enter" || k === " " || k === "1")) pick(0);
   else if (state === "upgrade" && (k === "1" || k === "2" || k === "3" || k === "4")) pick(+k - 1);
   else if (state === "upgrade" && k === "r") refreshCards();
+  else if (state === "menu" && unlockNotes.length && (k === "enter" || k === " " || k === "escape")) closeUnlocks();   // avviso del rimborso (1.43.0)
+  else if (state === "menu" && unlockNotes.length) return;
   else if (state === "menu" && (k === "enter" || k === " ")) startOrArm("standard");
   else if (state === "menu" && k === "e") { if (epicUnlocked()) startOrArm("epic"); }
   else if (state === "menu" && k === "c" && suspended) continueRun();
@@ -3971,17 +3986,18 @@ resize();
    File (JSON leggibile) oppure codice di testo "FD1:…" da copiare e incollare.
    ===================================================================== */
 const APP_VERSION = "1.43.0";
-const SAVE_GAME = "fortress-defense", SAVE_VERSION = 10, CODE_PREFIX = "FD1:";   // "fortress-defense" e "FD1:": nomi del primo nome del gioco, restano per i salvataggi già fatti (1.13.1)
+const SAVE_GAME = "fortress-defense", SAVE_VERSION = 11, CODE_PREFIX = "FD1:";   // "fortress-defense" e "FD1:": nomi del primo nome del gioco, restano per i salvataggi già fatti (1.13.1)
 // versioni: 2: Sigilli, premi, nodi dell’albero, torrette equipaggiate · 3: equipaggiamento · 4: Sigilli maggiori · 5: blocchi (gear.lock, lk)
 // · 6: clearedEpic (livelli di Epica completati; dalle versioni precedenti si ricava dalle chiavi “e<N>” dei premi)
 // · 7: planet (Protezione planetaria: livelli per tipo, frammenti dei ranger, partite del giorno); dalle versioni precedenti si parte da zero
 // · 8: planet.eq (ranger equipaggiati); dalla versione 7 nessun ranger equipaggiato
 // · 9: startCards (carta iniziale per entità, 1.22.0); dalle versioni precedenti nessuna carta scelta
 // · 10: gear.eq.<pezzo>.p (ancestrale+N, 1.29.0) e fino a 8 Moduli installati; dalle versioni precedenti nessun +N
+// · 11: r143 (1.43.0): il Danno maggiorato del guardiano è già stato rimborsato; dalle versioni precedenti si rimborsa all’importazione
 const $id = (id) => document.getElementById(id);
 function makeSave() {
   return { game: SAVE_GAME, version: SAVE_VERSION, appVersion: APP_VERSION, exportedAt: new Date().toISOString(),
-    progress: { cleared: progress.cleared, clearedEpic: progress.clearedEpic, seen: [...progress.seen], seals: progress.seals, majors: progress.majors, claims: [...progress.claims], tree: { ...progress.tree }, loadout: [...progress.loadout], abilities: progress.abilities && { ...progress.abilities }, startCards: { ...progress.startCards }, gear: JSON.parse(JSON.stringify(progress.gear)), planet: JSON.parse(JSON.stringify(progress.planet)) },
+    progress: { cleared: progress.cleared, clearedEpic: progress.clearedEpic, seen: [...progress.seen], seals: progress.seals, majors: progress.majors, claims: [...progress.claims], tree: { ...progress.tree }, loadout: [...progress.loadout], abilities: progress.abilities && { ...progress.abilities }, startCards: { ...progress.startCards }, gear: JSON.parse(JSON.stringify(progress.gear)), planet: JSON.parse(JSON.stringify(progress.planet)), r143: true },
     settings: { targeting: settings.targeting } };
 }
 const makeCode = () => CODE_PREFIX + btoa(unescape(encodeURIComponent(JSON.stringify(makeSave()))));
@@ -4012,7 +4028,8 @@ function parseSave(text) {                      // controlla tutto prima di tocc
 }
 function applySave(d) {
   progress.cleared = d.cleared; progress.clearedEpic = d.clearedEpic; progress.seen = d.seen;
-  progress.seals = d.seals; progress.majors = d.majors; progress.claims = d.claims; progress.tree = d.tree; progress.loadout = d.loadout; progress.abilities = d.abilities; progress.startCards = d.startCards; progress.gear = d.gear; progress.planet = d.planet;
+  progress.seals = d.seals; progress.majors = d.majors; progress.claims = d.claims; progress.tree = d.tree; progress.loadout = d.loadout; progress.abilities = d.abilities; progress.startCards = d.startCards; progress.gear = d.gear; progress.planet = d.planet; progress.r143 = true;
+  if (d.refund143) unlockNotes = [refundNote(d.refund143)];   // salvataggio di prima della 1.43.0: rimborso del Danno maggiorato del guardiano
   settings.targeting = d.targeting;            // un eventuale "aim" dei file vecchi è ignorato
   saveProgress(); saveSettings(); selLevel = maxSelectable(); selEpic = maxSelectable("epic");
   clearRun();                                    // con un salvataggio importato la partita in sospeso non vale più

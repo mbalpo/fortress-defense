@@ -6,7 +6,12 @@ const SRC = require("./src").gameHtml(process.env.GAME_FILE);
 
 function seeded(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 
-function makeGame({ seed = 1, patch = (h) => h, cleared = 50, level = 10, settings = null, seen = null, storage = null } = {}) {
+// legacy: progressi “di prima della 1.43.0” (senza r143): il gioco rimborserebbe il Danno maggiorato del guardiano. Senza legacy i progressi passati
+// in storage ricevono r143 = true, come quelli salvati dalla 1.43.0 in poi, così albero ed esiti di test e misure non cambiano.
+function makeGame({ seed = 1, patch = (h) => h, cleared = 50, level = 10, settings = null, seen = null, storage = null, legacy = false } = {}) {
+  if (storage && !legacy && storage["fortress-progress-v1"]) {
+    try { const o = JSON.parse(storage["fortress-progress-v1"]); if (o && typeof o === "object" && !("r143" in o)) storage = Object.assign({}, storage, { "fortress-progress-v1": JSON.stringify(Object.assign(o, { r143: true })) }); } catch (e) {}
+  }
   const texts = []; let rafCb = null; const errors = [];
   const ctxProxy = new Proxy({}, {
     get(_, p) { if (p === "fillText") return (s) => texts.push(String(s)); return () => ctxProxy; },

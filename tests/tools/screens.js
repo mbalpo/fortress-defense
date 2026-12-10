@@ -8,7 +8,7 @@ function game({ progress, settings, src }) {
   let rafCb = null, t = 0; const texts = [];
   const dom = new JSDOM(src || SRC, { runScripts: "dangerously", pretendToBeVisual: true, url: "http://localhost/",
     beforeParse(w) {
-      w.localStorage.setItem("fortress-progress-v1", JSON.stringify(progress || { cleared: 0, seen: [] }));
+      w.localStorage.setItem("fortress-progress-v1", JSON.stringify(Object.assign({ r143: true }, progress || { cleared: 0, seen: [] })));   // r143: niente rimborso 1.43.0 (salvo le schermate che lo chiedono)
       if (settings) w.localStorage.setItem("fortress-proto-v1", JSON.stringify(settings));
       w.requestAnimationFrame = (cb) => { rafCb = cb; return 1; }; w.Math.random = seeded(7);
       const orig = w.HTMLCanvasElement.prototype.getContext;
@@ -347,4 +347,11 @@ window.__x = { player: () => player, slots: () => slots, makeShooter, TURRETS, S
   e("treeTab = 'barrier'; barrierTab = 'nodes'"); g.frame(); g.save("127-albero-barriera-200.png");
   const b = game({ progress: { cleared: 199, seen: ALL_SEEN }, src }), eb = b.w.__ev;
   eb("setSel('standard', 200); startRun('standard'); winLevel()"); b.frame(2); b.save("128-avviso-200.png");
+}
+{ // 1.43.0 “Torrette essenziali”: avviso del rimborso del Danno maggiorato del guardiano (progressi di prima, senza r143) e crescita delle torrette nella pausa
+  const src = SRC.replace("requestAnimationFrame(frame);\n})();", "requestAnimationFrame(frame);\nwindow.__ev = (c) => eval(c);\n})();");
+  const a = game({ progress: { cleared: 80, seen: ALL_SEEN, seals: 3, majors: 1, tree: { "player:std:dmg": 12 }, r143: false }, src });
+  a.frame(2); a.save("129-rimborso-guardiano.png");
+  const g = game({ progress: { cleared: 80, seen: ALL_SEEN, tree: { "sky:perm": 1, "laser:perm": 1 }, loadout: ["sky", "laser"] }, src }), e = g.w.__ev;
+  e("selLevel = 80; startRun('standard'); applyOption({ kind: 'new', id: 'rail' }); startWave(9); pauseGame(); pauseTab = 'build'"); g.frame(); g.save("130-pausa-crescita.png");
 }

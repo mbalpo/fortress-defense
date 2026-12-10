@@ -55,7 +55,7 @@ function harness() {
   const cfg = window.__CFG || {};
   const mem = (init) => { const m = new Map(Object.entries(init)); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); },
     removeItem: (k) => { m.delete(k); }, clear: () => m.clear(), key: (i) => [...m.keys()][i] || null, get length() { return m.size; } }; };
-  const store = { "fortress-progress-v1": JSON.stringify(cfg.progress || { cleared: 23, seen: [] }) };
+  const store = { "fortress-progress-v1": JSON.stringify(Object.assign({ r143: true }, cfg.progress || { cleared: 23, seen: [] })) };   // r143: niente rimborso 1.43.0
   if (cfg.settings) store["fortress-proto-v1"] = JSON.stringify(cfg.settings);
   try { Object.defineProperty(window, "localStorage", { configurable: true, value: mem(store) }); } catch (e) {}
   try { Object.defineProperty(window, "sessionStorage", { configurable: true, value: mem({}) }); } catch (e) {}

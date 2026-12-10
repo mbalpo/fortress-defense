@@ -236,7 +236,7 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
     vita del boss del 10 a 600 / 800: 72 / 69%, non basta) e `FINAL_BOSS_K[80]` 1,3 → **0,8** (1,0 42 · **0,8 59,2** · 0,6 72,5%; semi 61-120: 60,8%). Gli altri muri restano:
     dal 40 tutti sopra il 50%. Epica (diff. 50 · 80 · 100 · 150): 55,0 · 91,7 · 76,7 · 53,3%. L’Epica alla difficoltà 80 non cambia col `FINAL_BOSS_K[80]` (91,7% prima e dopo).
   - **Protezione planetaria** (`planet.js 1,5,10 12`, 120 partite per livello, 5 tipi; 1.42.1 → 1.43.0): livello 1 26,7 → **20,0%** · 5 30,0 → 31,7% · 10 50,8 → 53,3%.
-    Solo il livello 1 scende (ondata media più bassa: le torrette crescono, ma con le ondate sovrapposte all’inizio pesa il guardiano più debole). Nessun valore ritarato **[aperto]**.
+    Solo il livello 1 scende (ondata media più bassa: le torrette crescono, ma con le ondate sovrapposte all’inizio pesa il guardiano più debole). Nessun valore ritarato **[deciso]** (Marco).
 
 ## 6. Nemici, stati e interfaccia dei nemici
 
@@ -278,6 +278,8 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
   frammenti dei ranger, partite del giorno); le versioni 1-6 si importano con la Protezione planetaria da zero; tipi, ranger e date non validi vengono scartati. **[Claude]**
   Versione 8 (1.17.0): in più `progress.planet.eq` (ranger equipaggiati, al massimo 2 e un solo ranger di conversione); la versione 7 si importa senza ranger equipaggiati. **[Claude]**
   Versione 9 (1.22.0): in più `progress.startCards` (Carta iniziale per entità, § 16); le versioni precedenti si importano senza carte scelte. **[Claude]**
+  Versione 11 (1.43.0): in più `progress.r143` (Danno maggiorato del guardiano già rimborsato, § 16 “Torrette essenziali”); le versioni precedenti si importano
+  con il nodo `player:std:dmg` azzerato e Sigilli e maggiori restituiti, con l’avviso nel menu. Lo stesso vale per i progressi locali senza `r143`. **[deciso]** (Marco, 10/12/2026)
   Le versioni 1 e 2 si importano con l’inventario vuoto; pezzi, Moduli e installazioni non validi (tipi o effetti sconosciuti, doppioni, più Moduli degli slot) vengono scartati. **[Claude]**
   Se il formato cambia: alzare `SAVE_VERSION` e gestire la migrazione in `parseSave`. Non esporta la partita in sospeso (§ 2). L’import accetta anche file con `aim` (versioni precedenti) e lo ignora; la versione del formato non cambia. **[Claude]**
 - `localStorage`: `fortress-progress-v1` (livelli, nemici scoperti, Sigilli e albero, equipaggiamento; la chiave non cambia, i campi nuovi mancanti valgono zero), `fortress-proto-v1` (impostazioni).
@@ -707,7 +709,7 @@ altre impostazioni (il sonoro è al § 18) · bilanciamento tarato da un giocato
   **arma** → danno del guardiano e **danno delle torrette** (×1, stessi valori); **guanti** → danno del guardiano e **ricarica delle torrette** −(×0,75);
   **testa** → danno del guardiano e **durata degli stati** +(×1,4); **armatura e stivali** → vita della barriera e **danno subito** −(×0,35);
   **nucleo** → danno delle torrette con i **valori dell’Arma** (+6 / +10 / +15 / +21 / +28%, prima +4 / +7 / +11 / +15 / +20%) e **ricarica delle torrette** −(×0,5).
-  Anche le statistiche in più crescono con l’ancestrale+N (+20% a passo). Tetto della ricarica delle torrette dall’equipaggiamento: **−50%** **[Claude] [provvisorio]**.
+  Anche le statistiche in più crescono con l’ancestrale+N (+20% a passo). Tetto della ricarica delle torrette dall’equipaggiamento: **−50%**. Rapporti e tetto **[deciso]** (Marco, 10/12/2026).
   Con tutti i pezzi ancestrali: guardiano +68%, barriera +56% e danno subito −19,6%, torrette +56% e ricarica −29%, durata degli stati +28%, prima dei Moduli.
 - **Drop** **[deciso]**: a **ogni vittoria dal livello 30** in poi (il 30 compreso), anche rigiocando un livello già completato, in Standard ed Epica.
   Quantità per vittoria **[deciso]**: **2 pezzi e da 2 a 3 Moduli** (il terzo al 50% **[Claude]**); in Epica un Modulo in più **[Claude]**.
@@ -1261,16 +1263,22 @@ Regole di calcolo **[Claude] [da rivedere]**:
 - **Il pacchetto** **[deciso]** (Marco, “Sì, confermo”), valori **[Claude] [provvisorio]**:
   1. **Danno del guardiano 3,5** (prima 7).
   2. **Danno maggiorato del guardiano** (nodo dell’albero): **0,1 per livello** invece di 0,4 (al 20: pila +75% invece di +225%). Livelli, costi e testo invariati;
-     i Sigilli già spesi restano spesi: **nessun rimborso** (il nodo resta al suo livello, vale solo meno) **[Claude] [provvisorio]**.
-  3. **Danno maggiorato delle torrette** (sezione Tipi, nuovo nodo): come il nodo di ogni torretta (20 livelli, ×(1 + 0,4·L) sulla carta Danno maggiorato, costi
-     1-4 ◆ e 1 ✦ ai livelli 1, 6, 11, 16), vale per **tutte** le torrette; per ogni torretta conta il più alto tra il suo nodo e questo (non si sommano). Il guardiano no.
+     **Rimborso automatico** **[deciso]** (Marco, 10/12/2026): nei progressi di prima della 1.43.0 il nodo torna a zero e restituisce Sigilli e maggiori spesi, una volta sola
+     (al primo avvio o importando un salvataggio di versione ≤ 10), con un avviso nel menu (“Albero dei Sigilli · Danno maggiorato del guardiano”). La Carta iniziale del guardiano,
+     che lo richiede, resta comprata. Segno `r143` nei progressi; salvataggio versione 11 (§ 7).
+  3. **Danno maggiorato delle torrette** (sezione Tipi, nuovo nodo): 20 livelli, costi come il nodo di ogni torretta (1-4 ◆ e 1 ✦ ai livelli 1, 6, 11, 16) **[deciso]**,
+     vale per **tutte** le torrette. I suoi livelli **si sommano** a quelli del nodo della torretta **[deciso]** (Marco, 10/12/2026: due nodi che fanno la stessa cosa
+     non hanno senso se conta solo il più alto): carta Danno maggiorato +25% × (1 + 0,4 × (nodo della torretta + nodo condiviso)); con entrambi al 20, +425% per pila.
+     Testo del nodo: “carta Danno maggiorato +10% per pila” a livello. Il guardiano no.
   4. **Moduli 3, 9 e 12 generici**: valgono anche per il danno delle torrette (§ 15).
   5. **Pezzi con 2 statistiche di base** e **Nucleo con i valori dell’Arma** (§ 15).
   6. **Moduli delle torrette 23-28 ×2** (§ 15).
   7. **Le torrette crescono**: **+8% di danno per ogni ondata in campo** (dall’ondata in cui entrano: le torrette di partenza e quelle equipaggiate dall’ondata 1),
-     moltiplicato sul danno. Salvato nella partita in sospeso. **Non si vede** nell’interfaccia **[aperto]**.
+     moltiplicato sul danno. Salvato nella partita in sospeso. Si vede nella pausa, scheda “Torri e potenziamenti”, accanto al livello: “crescita +40%” **[deciso]**.
   8. **Ritaratura** della campagna sugli obiettivi del § 5 (sotto).
 - **Misure** (bot `curva.js`/`soglie.js`, albero ed equipaggiamento attesi con EQUIP=1,5, 120 partite per livello, semi 1-60 per bot): § 5, “Torrette essenziali”.
+- **Punti aperti decisi** (Marco, 10/12/2026): statistiche in più dei pezzi e tetto della ricarica (§ 15) restano come proposti **[deciso]**; il guardiano da solo al 180 (58% dei bot)
+  va bene così, perché con le torrette sono loro a fare il 63-75% del danno **[deciso]**; Protezione planetaria livello 1 (dal 27% al 20%) senza ritaratura **[deciso]**.
 
 ## 17. Ranger e Protezione planetaria (costruiti: 1.16.0-1.21.0)
 

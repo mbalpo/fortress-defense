@@ -28,13 +28,15 @@ console.log("— Danno maggiorato delle torrette (Tipi) —");
   const { ev } = fresh(100, { seals: 1000, majors: 100, tree: { "sky:std:dmg": 3 } });
   const n = J(ev, "TREE_NODE['types:std:dmg']");
   console.log("nodo:", n.name, "· sezione", n.who, "· livelli", n.max, "· costi", n.costs.join(""), "· maggiori", n.mcosts.join(""), "· testo al 10:", ev("TREE_NODE['types:std:dmg'].fx(10)"),
-    ok(n.who === "types" && n.max === 20 && n.costs.join("") === "11111222223333344444" && n.mcosts.join("") === "10000100001000010000" && ev("TREE_NODE['types:std:dmg'].fx(10)") === "carta Danno maggiorato ×5, tutte le torrette"));
+    ok(n.who === "types" && n.max === 20 && n.costs.join("") === "11111222223333344444" && n.mcosts.join("") === "10000100001000010000" && ev("TREE_NODE['types:std:dmg'].fx(10)") === "carta Danno maggiorato +100% per pila, tutte le torrette"));
   for (let i = 0; i < 10; i++) ev("buyNode(TREE_NODE['types:std:dmg'])");
   ev("startRun('standard')");
   const lv = J(ev, "[treeLv('types:std:dmg'), SB(newTurret('sky', 0), 'dmg'), SB(newTurret('laser', 1), 'dmg'), SB(player, 'dmg')]");
-  console.log("condiviso al", lv[0], "· Sky Guard (nodo proprio 3) →", lv[1], "· Laser (nodo proprio 0) →", lv[2], "· guardiano (non conta) →", lv[3], ok(lv[0] === 10 && lv[1] === 10 && lv[2] === 10 && lv[3] === 0));
+  // dalla decisione di Marco (10/12/2026) i livelli si sommano: Sky Guard 3 + 10
+  console.log("condiviso al", lv[0], "· Sky Guard (nodo proprio 3) →", lv[1], "· Laser (nodo proprio 0) →", lv[2], "· guardiano (non conta) →", lv[3], ok(lv[0] === 10 && lv[1] === 13 && lv[2] === 10 && lv[3] === 0));
   const own = fresh(100, { tree: { "sky:std:dmg": 15, "types:std:dmg": 10 } }); own.ev("startRun('standard')");
-  console.log("nodo proprio più alto (15 contro 10): vale", own.ev("SB(newTurret('sky', 0), 'dmg')"), ok(own.ev("SB(newTurret('sky', 0), 'dmg')") === 15));
+  const pile = own.ev("stdB(newTurret('sky', 0), 'dmg', 0.25)");
+  console.log("somma dei nodi (15 + 10): livello", own.ev("SB(newTurret('sky', 0), 'dmg')"), "→ pila +" + Math.round(pile * 100) + "%", ok(own.ev("SB(newTurret('sky', 0), 'dmg')") === 25 && Math.abs(pile - 2.75) < 1e-9));
 }
 
 console.log("— Pezzi e Moduli —");
@@ -84,4 +86,46 @@ console.log("— Schermata dell’equipaggiamento —");
   ev("gearPick('nucleo')"); g.texts.length = 0; g.frame(); const t2 = g.texts.join("|");
   console.log("guanti epici:", /guardiano \+11%, ricarica torrette −8,3%/.test(t), "· nucleo senza pezzo:", /Statistiche base: danno delle torrette e ricarica delle torrette\./.test(t2), "| errori JS:", g.errors.length ? g.errors[0] : "nessuno",
     ok(/guardiano \+11%, ricarica torrette −8,3%/.test(t) && /Statistiche base: danno delle torrette e ricarica delle torrette\./.test(t2) && !g.errors.length));
+}
+
+console.log("— Rimborso del Danno maggiorato del guardiano —");
+{
+  const old = { cleared: 80, seen: [], seals: 5, majors: 1, tree: { "player:std:dmg": 10, "player:start": 1, "sky:std:dmg": 4 } };
+  const g = makeGame({ patch, cleared: 80, level: 81, legacy: true, storage: { "fortress-progress-v1": JSON.stringify(old) } }); g.frame(); const ev = g.win.__ev;
+  g.texts.length = 0; g.frame(); const t = g.texts.join("|");
+  const st = J(ev, "[progress.seals, progress.majors, progress.tree['player:std:dmg'] || 0, progress.tree['player:start'], progress.tree['sky:std:dmg'], JSON.parse(localStorage.getItem('fortress-progress-v1')).r143]");
+  // livelli 1-10: costi 1×5 + 2×5 = 15 Sigilli, maggiori ai livelli 1 e 6 = 2
+  console.log("progressi di prima (nodo al 10): Sigilli 5 →", st[0], "· maggiori 1 →", st[1], "· nodo", st[2], "· Carta iniziale", st[3], "· Sky Guard", st[4], "· salvato r143", st[5], "· avviso:", /Albero dei Sigilli/.test(t) && /livello 10/.test(t) && /15 ◆ e 2 ✦/.test(t),
+    ok(st[0] === 20 && st[1] === 3 && st[2] === 0 && st[3] === 1 && st[4] === 4 && st[5] === true && /15 ◆ e 2 ✦/.test(t)));
+  ev("closeUnlocks()"); g.texts.length = 0; g.frame();
+  console.log("chiuso l’avviso: menu libero", !ev("unlockNotes.length") && ev("state") === "menu", ok(!ev("unlockNotes.length") && ev("state") === "menu"));
+  // riapertura con i progressi salvati: nessun secondo rimborso
+  ev("buyNode(TREE_NODE['player:std:dmg'])");
+  const again = makeGame({ patch, cleared: 80, level: 81, legacy: true, storage: { "fortress-progress-v1": ev("localStorage.getItem('fortress-progress-v1')") } }); again.frame();
+  const a2 = J(again.win.__ev, "[progress.seals, progress.tree['player:std:dmg'], unlockNotes.length]");
+  console.log("riaperto dopo aver ricomprato il livello 1: Sigilli", a2[0], "· nodo", a2[1], "· avvisi", a2[2], ok(a2[0] === 19 && a2[1] === 1 && a2[2] === 0));
+  // nuovo giocatore: niente da rimborsare, e il nodo comprato dopo resta
+  const nw = makeGame({ patch, cleared: 80, level: 81, legacy: true, storage: {} }); nw.frame();
+  const nev = nw.win.__ev; nev("progress.seals = 10; progress.majors = 2; buyNode(TREE_NODE['player:std:dmg'])");
+  const nw2 = makeGame({ patch, cleared: 80, level: 81, legacy: true, storage: { "fortress-progress-v1": nev("localStorage.getItem('fortress-progress-v1')") } }); nw2.frame();
+  console.log("nuovo giocatore che compra il nodo e riapre: nodo", nw2.win.__ev("progress.tree['player:std:dmg']"), ok(nw2.win.__ev("progress.tree['player:std:dmg']") === 1 && !nw2.win.__ev("unlockNotes.length")));
+  // importazione: salvataggio versione 10 (rimborso) e versione 11 (niente)
+  const imp = fresh(80);
+  const v10 = JSON.stringify({ game: "fortress-defense", version: 10, progress: { cleared: 90, seen: [], seals: 0, majors: 0, tree: { "player:std:dmg": 6 } } });
+  const d10 = J(imp.ev, "parseSave(" + JSON.stringify(v10) + ")");
+  imp.ev("applySave(parseSave(" + JSON.stringify(v10) + "))");
+  const exp = J(imp.ev, "makeSave()");
+  const v11 = JSON.stringify(Object.assign({}, exp, { progress: Object.assign({}, exp.progress, { tree: { "player:std:dmg": 6 } }) }));
+  const d11 = J(imp.ev, "parseSave(" + JSON.stringify(v11) + ")");
+  // livelli 1-6: 1×5 + 2 = 7 Sigilli, maggiori ai livelli 1 e 6 = 2
+  console.log("importato versione 10 (nodo al 6): Sigilli", d10.seals, "maggiori", d10.majors, "nodo", d10.tree["player:std:dmg"] || 0, "· avviso", imp.ev("unlockNotes.length"),
+    "| esportato: versione", exp.version, "r143", exp.progress.r143, "| versione 11: nodo", d11.tree["player:std:dmg"], "rimborso", d11.refund143,
+    ok(d10.seals === 7 && d10.majors === 2 && !d10.tree["player:std:dmg"] && imp.ev("unlockNotes.length") === 1 && exp.version === 11 && exp.progress.r143 === true && d11.tree["player:std:dmg"] === 6 && !d11.refund143));
+}
+
+console.log("— Crescita nella pausa —");
+{
+  const { g, ev } = fresh(100, { tree: { "sky:perm": 1 }, loadout: ["sky"] });
+  ev("startRun('standard'); startWave(6); pauseGame(); pauseTab = 'build'"); g.texts.length = 0; g.frame(); const t = g.texts.join("|");
+  console.log("pausa all’ondata 6, Sky Guard dall’ondata 1:", /crescita \+40%/.test(t), "· guardiano senza crescita:", !/Guardiano[^|]*crescita/.test(t), ok(/crescita \+40%/.test(t)));
 }
