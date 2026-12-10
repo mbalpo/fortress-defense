@@ -217,6 +217,7 @@ const DISR_DRONE = ["...k...", "..k5k..", ".k453k.", "k45332k", ".k322k.", "..k2
 // guardiano visto di spalle: cannone alzato a destra, mano sinistra che lo afferra, zaino con la luce
 // generata a strati (dal fondo: braccio sinistro, busto, gambe, testa, collo, braccio destro, cannone, mano): l’avambraccio sinistro passa
 // dietro la testa e ricompare con la mano sull’attacco del cannone; le due braccia hanno lo stesso spessore; il collo stacca la testa dalle spalle
+// (dalla 1.43.3 in gioco si usano GUARD_BODY e il braccio ridisegnato: il braccio sinistro passa davanti alla testa, 1.43.4)
 const GUARD_GRID = [
   "............gg..",
   "...........kGGk.",
@@ -267,7 +268,7 @@ function guardArmSprite(f, q) {                 // q = passi di 6° dalla vertic
   });
 }
 // braccio sinistro a pixel dalla spalla alla mano (gomito con elbow() di draw.js, 5,5 e 7,5 pixel della griglia); la mano va sull’attacco
-// del cannone finché ci arriva, poi si ferma tesa verso di lui. back: solo il braccio (dietro la testa), altrimenti solo la mano (davanti al cannone)
+// del cannone finché ci arriva, poi si ferma tesa verso di lui. back: solo il braccio, altrimenti solo la mano (dalla 1.43.4 tutti e due davanti alla testa)
 function guardLeftArm(x, th, d, pal, back) {
   const P = (gx, gy) => [x + d * (gx - 9.5) * PX, GROUND_Y + (gy - 30) * PX];
   const { u, v } = GUARD_HAND, [tx, ty] = P(GUARD_PIV.x + u * Math.cos(th) - v * Math.sin(th), GUARD_PIV.y + u * Math.sin(th) + v * Math.cos(th));
@@ -791,9 +792,9 @@ guardianShape = function guardianShape(x, mirror) {               // HD-2D: spri
   const f = frenzyOn(player), a = ctx.globalAlpha, d = mirror ? -1 : 1;
   if (!mirror) groundShadow(x + 3, GROUND_Y - 1, 13, 0.45 * a);
   const th = armAim(player) + Math.PI / 2, q = Math.round(th / GUARD_STEP);   // braccio verso la mira (1.43.3), a passi di 6°
-  guardLeftArm(x, q * GUARD_STEP, d, guardPal(f), true);
   blit(gridSprite("guardBody:" + (f ? 1 : 0), GUARD_BODY, guardPal(f)), x, GROUND_Y, 9.5, 30, mirror);
   blit(guardArmSprite(f, q), x, GROUND_Y, 21 - (GUARD_PIV.x - 9.5), 21 - (GUARD_PIV.y - 30), mirror);   // procSprite: contorno di 1 pixel attorno
+  guardLeftArm(x, q * GUARD_STEP, d, guardPal(f), true);    // braccio sinistro davanti alla testa, come nella classica (1.43.4, Marco)
   guardLeftArm(x, q * GUARD_STEP, d, guardPal(f), false);
   const glowC = f ? "#ffb347" : "#7fe8ff", m = muzzle({ x: 0, aim: armAim(player) });   // luce sulla bocca del cannone
   light(x + d * m.x, m.y + 1, 16 + 3 * Math.sin(clock * 9), glowC, 0.8 * a);

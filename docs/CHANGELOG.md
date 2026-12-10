@@ -3,6 +3,15 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.43.4 — Braccio sinistro davanti alla testa in HD-2D
+
+- **Decisione di Marco**: in HD-2D il braccio sinistro del guardiano (quello senza arma) passa davanti alla testa, come nella grafica classica.
+  Prima, nel disegno a pixel, passava dietro la testa (guardiano visto di spalle) e, col braccio che ora si muove, le due grafiche si comportavano diversamente.
+  Solo disegno (`guardianShape` in draw-hd2d.js: il braccio sinistro si disegna dopo il corpo e il braccio col cannone). DESIGN.md § 10 (Braccio del cannone).
+- Test: `npm test` tutti verdi.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (anche HD-2D).
+- Checklist: aggiornata (versione 99, prima 98): la voce del braccio dice che il braccio sinistro passa davanti alla testa anche in HD-2D.
+
 ## 1.43.3 — Il guardiano punta il cannone
 
 - **Richiesta di Marco**: il braccio del guardiano si muove nella direzione in cui spara e i colpi partono sempre dalla punta del cannone.
