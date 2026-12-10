@@ -275,7 +275,7 @@ const hook = (h) => h.replace("requestAnimationFrame(frame);\n})();", "requestAn
 }
 {
   // partita intera con il contesto finto: eventi emessi, sospensione in pausa e nelle carte; stesso esito senza audio
-  const seeds = [1, 2, 3], L = 30, out = [];
+  const seeds = [1, 2, 3, 4, 5, 6], L = 30, out = [];   // 6 semi dalla 1.42.1 (con 3, dopo il danno dell’Hive a 20, il boss arrivava in una partita sola)
   const req = {}, add = (S) => { for (const o of [S.stats.played, S.stats.dropped, S.stats.grouped]) for (const k in o) req[k] = (req[k] || 0) + o[k]; };
   for (const seed of seeds) {
     const a = play({ seed, cleared: L - 1, level: L, patch: (h) => hook(injectAC(h)) }, "smart");
@@ -291,8 +291,8 @@ const hook = (h) => h.replace("requestAnimationFrame(frame);\n})();", "requestAn
   const cn = play({ seed: 4, cleared: L - 1, level: L, patch: hook }, "smart");
   out.push({ seed: 4, same: cs.result === cn.result && cs.wave === cn.wave && cs.picks.join("|") === cn.picks.join("|"), a: cs.result[0] + cs.wave, b: cn.result[0] + cn.wave, err: cs.errors.concat(cn.errors) });
   const CS = cs.g.win.FORTRESS_SOUND, smp = Object.keys(CS.stats.sampled).sort().join(", ");
-  console.log("livello " + L + " con i campioni (seme 4): " + out[3].a + "/" + out[3].b, "· stesso esito e stesse carte:", out[3].same, "· eventi suonati con i file (solo della prova):", smp, "· file non riusciti:", Object.keys(CS.stats.failed).length,
-    ok(out[3].same && /guardiano/.test(smp) && smp.split(", ").every((n) => ALLS.includes(n)) && !Object.keys(CS.stats.failed).length));
+  console.log("livello " + L + " con i campioni (seme 4): " + out[seeds.length].a + "/" + out[seeds.length].b, "· stesso esito e stesse carte:", out[seeds.length].same, "· eventi suonati con i file (solo della prova):", smp, "· file non riusciti:", Object.keys(CS.stats.failed).length,
+    ok(out[seeds.length].same && /guardiano/.test(smp) && smp.split(", ").every((n) => ALLS.includes(n)) && !Object.keys(CS.stats.failed).length));
   // suoni continui nel gioco (1.33.0): accesi dalle torrette occupate (raggio o campo), chiamati dopo gli effetti a ogni fotogramma
   const heldG = Object.keys(CS.stats.held).sort().join(" "), upd = GAME.slice(GAME.indexOf("function update(dt)"), GAME.indexOf("function update(dt)") + 1500);
   const wired = /for \(const o of ents\) o\.update\(dt\);\n  holdSounds\(\);/.test(upd) && /const HOLD_SOUNDS = \["laser", "beam", "disr", "wheel", "tesla"\];/.test(GAME) && /s\.busy > 0/.test(GAME.slice(GAME.indexOf("function holdSounds"), GAME.indexOf("function holdSounds") + 300))
@@ -301,7 +301,7 @@ const hook = (h) => h.replace("requestAnimationFrame(frame);\n})();", "requestAn
   console.log("1.33.0 nel gioco: suoni continui accesi nella partita con i campioni:", heldG || "nessuno", "· collegati alle torrette occupate:", wired, "· colpo dei droni dell’Hive a ogni sparo:", hiveShot,
     ok(/laser/.test(heldG) && wired && hiveShot));
   // (cupola ed esplosione grande sono raggruppate con un timer che qui scatta solo a partita finita: i tre eventi li controlla la prova del modulo)
-  console.log("livello " + L + ", 3 semi, con e senza audio:", out.slice(0, 3).map((o) => o.a + "/" + o.b).join(" "), "| stessi esiti e stesse carte:", out.every((o) => o.same), ok(out.every((o) => o.same)));
+  console.log("livello " + L + ", " + seeds.length + " semi, con e senza audio:", out.slice(0, seeds.length).map((o) => o.a + "/" + o.b).join(" "), "| stessi esiti e stesse carte:", out.every((o) => o.same), ok(out.every((o) => o.same)));
   // eventi chiesti dal gioco (suonati, scartati da soglie e voci o raggruppati: qui i fotogrammi corrono molto più del tempo reale)
   const P = req, sh = Object.keys(P).filter((k) => k.startsWith("sparo.")).length;
   console.log("eventi chiesti: guardiano", P.guardiano || 0, "· torrette", sh, "tipi ·", P["sparo.rail"] || 0, "Railgun · cupola", P.cupola || 0, "· boss", P["boss.arrivo"] || 0, "· mini-boss", P["miniboss.arrivo"] || 0,

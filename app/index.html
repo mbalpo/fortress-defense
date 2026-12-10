@@ -2108,7 +2108,7 @@ function hiveWave(s, o, dmg, ang) {
 function hiveDrone(s, x, y, lvl, gen) {
   // nessun limite di tempo: il drone resta finché non ha sparato tutti i colpi (4 base, +2 per ogni "più colpi", max 10)
   const cap0 = 4 + stdC(s, "hits", 2) * N(s, "hits");
-  const dmg = 12 * dmgM(s) * Math.pow(stdM(s, "drone", 0.85), N(s, "drone"));
+  const dmg = 20 * dmgM(s) * Math.pow(stdM(s, "drone", 0.85), N(s, "drone"));   // danno base 20 (prima 12) con la ricarica da fine droni [deciso, Marco 10/12/2026]
   const list = (s.st.hive = (s.st.hive || []).filter((o) => !o.dead));
   // combo: Droni incendiari (scia della Firewheel), Droni a raggio (Beam: i colpi diventano colpi di un raggio Force che si amplifica),
   // Droni statici (Teslacoil: chi è a contatto subisce la sfera statica)
@@ -3941,7 +3941,7 @@ resize();
    SALVATAGGIO: esporta e importa progressi e impostazioni
    File (JSON leggibile) oppure codice di testo "FD1:…" da copiare e incollare.
    ===================================================================== */
-const APP_VERSION = "1.42.0";
+const APP_VERSION = "1.42.1";
 const SAVE_GAME = "fortress-defense", SAVE_VERSION = 10, CODE_PREFIX = "FD1:";   // "fortress-defense" e "FD1:": nomi del primo nome del gioco, restano per i salvataggi già fatti (1.13.1)
 // versioni: 2: Sigilli, premi, nodi dell’albero, torrette equipaggiate · 3: equipaggiamento · 4: Sigilli maggiori · 5: blocchi (gear.lock, lk)
 // · 6: clearedEpic (livelli di Epica completati; dalle versioni precedenti si ricava dalle chiavi “e<N>” dei premi)

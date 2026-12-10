@@ -3,6 +3,24 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.42.1 — Hive: danno base 20
+
+- **Decisione di Marco** (10/12/2026): per compensare la ricarica da fine droni il danno base del colpo dell’Hive passa da **12 a 20** (`hiveDrone`; vale anche per i droni di Sciame e delle combo, che usano la stessa funzione).
+  Scritto in DESIGN.md § 10 (valori dell’Hive) e § 5 come **[deciso]**; la voce di § 5 non è più “calibrazione da rifare”.
+- Misura che ha portato alla scelta (`tests/tools/hive-cal.js` con il danno sostituito, Hive dall’inizio, 120 partite per livello, stessi semi della 1.42.0):
+  danno 16 → 48,3% · 51,7% · 50,0%; **danno 20 → 51,7% · 52,5% · 56,7%** ai livelli 10 · 20 · 30 (1.41: 59,2% · 60,0% · 61,7%; 1.42.0: 28,3% · 35,0% · 45,8%).
+  Danno dell’Hive per partita con 20: 6431 · 9641 · 9927, praticamente quello della 1.41 (6261 · 9799 · 10028).
+- `APP_VERSION` e `sw.js` 1.42.1.
+
+**Test**: `npm test`: tutti verdi tranne `ranger20.js` (lo stesso problema legato alla data descritto nella 1.42.0, non toccato). Test aggiornati:
+`tests/combo.js` (Droni a raggio: il danno atteso parte da 20, non più da 12); `tests/sonoro.js`, partita intera al livello 30: **6 semi invece di 3**, stessa soglia (boss arrivato in almeno 2 partite).
+Con il danno nuovo le partite dei semi 1-3 cambiano (persa all’ondata 19, persa alla 9, vinta) e il boss arrivava una volta sola: non è un difetto del sonoro. Con 6 semi arriva 3 volte, e il controllo
+“stesso esito con e senza audio” vale su 6 partite. La partita con i campioni (seme 4) ora è `out[seeds.length]`.
+
+Catalogo grafico: rigenerato → docs/catalogo-grafico.html (e alternativo HD-2D): solo per l’hash e il sorgente incorporato; nessun disegno cambiato.
+
+Checklist: aggiornata (versione 93): la domanda sulla calibrazione dell’Hive diventa una voce da provare (danno base 20).
+
 ## 1.42.0 — Hive: ricarica da quando finisce, droni su tutto lo schermo, Evoluzione II dopo la I
 
 - **Decisioni di Marco** (06/12/2026), scritte in DESIGN.md come **[deciso]**:

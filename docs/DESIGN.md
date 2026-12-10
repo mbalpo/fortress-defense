@@ -212,12 +212,14 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
   livello 1 6,40 → 5,96 (−6,9%) · 5 7,84 → 7,48 (−4,6%) · 10 10,33 → 10,07 (−2,5%); per tipo quasi tutto tra −1% e −10%, tranne il physical (1,6 → 0,9 al livello 1, −29% al 5, −12% al 10:
   i bot muoiono presto con ondate sovrapposte non ripulite). Soglie dei ranger (T = 200): tempi ×1,07 al livello 1, ×1,05 al 5, ×1,03 al 10 (es. sbloccare un ranger al livello 1: circa 62 → 67 partite). Effetto piccolo: F non cambia **[deciso]** (Marco, 01/12/2026).
 
-- **Hive: calibrazione da rifare** **[da rivedere]** (1.42.0): con la ricarica da quando l’ultimo drone è sparito (§ 10, decisione del 06/12/2026) il ciclo dell’Hive si allunga.
+- **Hive: calibrazione dopo la ricarica da fine droni** (1.42.0): con la ricarica da quando l’ultimo drone è sparito (§ 10, decisione del 06/12/2026) il ciclo dell’Hive si allunga.
   Intervallo tra due lanci con un nemico fermo a metà schermo: **7,0 s → 11,5 s** di base, **7,0 → 17,5 s** con Più colpi ×3 (con o senza Evoluzione I e II), 11,6 s con Droni kamikaze.
   Partite intere con l’Hive equipaggiata dall’inizio (bot random + smart, 120 partite per livello, semi 1-60 per bot, stessi semi prima → dopo, pool libero, senza albero né equipaggiamento;
   `node tests/tools/hive-cal.js <livello> 30 <1 e 31>`): vittorie **10 59,2% → 28,3%** · **20 60,0% → 35,0%** · **30 61,7% → 45,8%** · 40 3,3% → 1,7% (senza equipaggiamento il 40 è quasi impossibile comunque);
   ondata media 19,7 → 18,5 · 19,6 → 18,4 · 19,2 → 18,0 · 12,8 → 9,9; danno dell’Hive per partita circa −40/−45% (10: 6261 → 3778, 20: 9799 → 5624, 30: 10028 → 5760).
-  L’Hive passa da torretta che alzava i muri al 60% a una che li lascia intorno al 30-45% (il riferimento senza Hive è il 30%, § 5 sopra). **Nessun numero ritoccato**: decide Marco.
+  L’Hive passa da torretta che alzava i muri al 60% a una che li lascia intorno al 30-45% (il riferimento senza Hive è il 30%, § 5 sopra).
+  **Danno base 12 → 20** **[deciso]** (Marco, 10/12/2026, 1.42.1), scelto tra due prove con gli stessi semi: danno 16 → vittorie 48,3% · 51,7% · 50,0%, danno dell’Hive 5233 · 8075 · 7754;
+  **danno 20 → 51,7% · 52,5% · 56,7%**, danno dell’Hive **6431 · 9641 · 9927** (10 · 20 · 30): il danno per partita torna quello della 1.41, le vittorie restano 3-8 punti sotto (il danno arriva a ondate).
 
 ## 6. Nemici, stati e interfaccia dei nemici
 
@@ -461,7 +463,7 @@ Accettati: tutti tranne quelli segnati **[da rivedere]**.
   di questa torre (scia e mini-droni); Fiamme roventi = danno del lanciafiamme +60% (anche mini-droni); Fiamma crescente = +10% per ogni nemico diverso
   toccato dal drone, fino a ×2 (vale per ogni drone, si riparte a ogni lancio); Raffreddamento = −5% della ricarica successiva per ogni nemico diverso
   colpito dal lancio, fino a −50% (ricarica 6,5 s → 3,25 s)  **[Claude]**
-- Hive: 3 droni base, 4 colpi base (+2 per pila), droni che sparano entro **62 px** (prima 125) **[deciso]** e si avvicinano fino a 45 px, onda 130 px circa ±35° (182 px con Onda ampia), evoluzione 1→2→4 proiettili. Sciame 35% = probabilità che a fine vita un drone ne lanci uno nuovo; resistenza 30% = probabilità che un drone, finiti i colpi, ne riceva altrettanti  **[Claude]**
+- Hive: danno base del colpo **20** (12 fino alla 1.42.0) **[deciso]** (Marco, 10/12/2026, per compensare la ricarica da fine droni; misura in § 5); 3 droni base, 4 colpi base (+2 per pila), droni che sparano entro **62 px** (prima 125) **[deciso]** e si avvicinano fino a 45 px, onda 130 px circa ±35° (182 px con Onda ampia), evoluzione 1→2→4 proiettili. Sciame 35% = probabilità che a fine vita un drone ne lanci uno nuovo; resistenza 30% = probabilità che un drone, finiti i colpi, ne riceva altrettanti  **[Claude]**
 - **Hive, evoluzioni** (1.12.2) **[deciso]** (Marco): dopo l’evoluzione al lv2 il drone spara ancora **almeno 2 colpi**, al lv3 **almeno 3** (se gliene restano di più, restano quelli). **Colpi visibili**: ogni proiettile vola in 0,14 s dal drone al nemico (il danno resta immediato), a ventaglio se sono più di uno; lv1 punto viola, lv2 rombo lilla più grande, lv3 stella rosa con alone **[Claude]** (aspetto).
 - Hive (revisione 2): i droni **non hanno una durata**, restano finché non hanno sparato tutti i colpi **[deciso]** (spariscono comunque a fine ondata);
   Colpi di forza = knockback di 8 px per colpo; Droni kamikaze = finiti i colpi il drone vola verso il nemico più vicino (260 px/s, al massimo 3 s)

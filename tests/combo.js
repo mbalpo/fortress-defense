@@ -395,7 +395,7 @@ for (const sup of [{ salvo1: 1 }, { salvo1: 1, salvo2: 1 }]) { // 15
 for (const lvl of [1, 2]) { // 17
   const k = setup(), [s] = T2(k, "hive", { kBeam: 1 }, "beam", { amp1: 1 }), E = k.mk(180, 300);
   const d = k.X.hiveDrone(s, 180, 350, lvl, 0); k.run(0.7); const ray = !!d.ray; k.run(3.4);
-  const b = src(k, "hive", E).map((x) => x.base / (12 * [1, 2][lvl - 1])), exp = [1, 1.7, 2, 2];
+  const b = src(k, "hive", E).map((x) => x.base / (20 * [1, 2][lvl - 1])), exp = [1, 1.7, 2, 2];
   line(17, "Droni a raggio lv" + lvl, "colpi del raggio:", b.length, "| danno ×" + b.map((v) => v.toFixed(2)).join(" ×"), "(un colpo × proiettili, +70% al secondo, max 200%) | raggio disegnato:", ray,
     ok(ray && b.length === 4 && b.every((v, i) => Math.abs(v - exp[i]) < 0.03)));
 }
