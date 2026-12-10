@@ -11,7 +11,7 @@ const block = (id) => { const a = m.indexOf("  " + id + ": { name:"); const b = 
 let runs = 0, bad = 0;
 for (const id of tIds) {
   const b = block(id);
-  const ups = [...b.matchAll(/([SCL])\("(\w+)"(?:, "(\w+)")?, (?:(\d+), )?"/g)].map(x => ({ t: x[1], id: x[2], chain: x[1]==="C"? x[3] : null, lv: x[1]==="S"? 0 : +x[4] }));
+  const ups = [...b.matchAll(/(?:\{ \.\.\.)?([SCL])\("(\w+)"(?:, "(\w+)")?, (?:(\d+), )?"/g)].map(x => ({ t: x[1], id: x[2], chain: x[1]==="C"? x[3] : null, lv: x[1]==="S"? 0 : +x[4] }));
   for (const u of ups) {
     const need = u.t === "C" ? ups.filter(v => v.t==="C" && v.chain===u.chain && v.lv<u.lv).map(v=>v.id).concat(u.id) : [u.id];
     const give = need.map(n => `s.up["${n}"]=${u.t==="S"?3:1};`).join("");
@@ -34,7 +34,7 @@ for (const id of tIds) {
 {
   const a = m.indexOf("const PLAYER_DEF"); const b = m.indexOf("]};", a);
   const blk = m.slice(a, b);
-  const ups = [...blk.matchAll(/([SCL])\("(\w+)"(?:, "(\w+)")?, (?:(\d+), )?"/g)].map(x => ({ t: x[1], id: x[2], chain: x[1]==="C"? x[3] : null, lv: x[1]==="S"? 0 : +x[4] }));
+  const ups = [...blk.matchAll(/(?:\{ \.\.\.)?([SCL])\("(\w+)"(?:, "(\w+)")?, (?:(\d+), )?"/g)].map(x => ({ t: x[1], id: x[2], chain: x[1]==="C"? x[3] : null, lv: x[1]==="S"? 0 : +x[4] }));
   for (const u of ups) {
     const need = u.t === "C" ? ups.filter(v => v.t==="C" && v.chain===u.chain && v.lv<u.lv).map(v=>v.id).concat(u.id) : [u.id];
     const give = need.map(n => `player.up["${n}"]=${u.t==="S"?3:1};`).join("");

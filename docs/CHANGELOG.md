@@ -3,6 +3,36 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.42.0 — Hive: ricarica da quando finisce, droni su tutto lo schermo, Evoluzione II dopo la I
+
+- **Decisioni di Marco** (06/12/2026), scritte in DESIGN.md come **[deciso]**:
+  - **Ricarica dell’Hive da quando finisce** (§ 10): i 7,0 s partono quando sparisce l’ultimo drone del lancio; finché ce n’è uno vivo la torretta è occupata,
+    come il Disruption Drone. Vivi anche durante il volo dei Droni kamikaze e i colpi extra di Resistenza. Nel codice: `hiveFire` segna i droni del lancio (`own`)
+    e chiama `busy(s, 1)` per ciascuno; `die()` rilascia con `busy(s, -1)` una sola volta (esce subito se il drone è già morto). A fine ondata della campagna `startWave` azzera già `busy` e i droni.
+  - **Droni “bonus”** (§ 10): i droni di Sciame e delle combo Laser + Hive e Railgun + Hive (`kDrone`) non tengono occupata la torretta.
+  - **Bersagli su tutto lo schermo** (§ 10). Cosa ho trovato: `hiveTarget` cercava già il nemico più vicino al drone entro 900 px (più della diagonale dello schermo, 734 px),
+    tra quelli sullo schermo (`living()`) e visibili (`canSee`); `HIVE_RANGE` (62 px) vale solo per sparare, e i droni si avvicinano fino a 45 px. Quindi i droni inseguivano già
+    i nemici lontani e restavano fermi senza nemici. Ho reso esplicito il limite (`HIVE_SEEK = Infinity`, anche per i kamikaze) senza cambiare il comportamento.
+    Resta com’era: con la regola “vita più alta” `hiveTarget` sceglie anche un invisibile, che i droni raggiungono ma non colpiscono (l’Hive non colpisce gli invisibili).
+  - **Evoluzione II solo dopo Evoluzione I** (§ 3, regola nuova: un level up può richiederne un altro della stessa entità): campo `richiede` del level up (`evo2` richiede `evo1`), controllato in `eligible`.
+    Prima Evoluzione II poteva uscire al lv2 anche senza la I, e allora non faceva nulla. Evoluzione III non esiste.
+- DESIGN.md: § 3 regola nuova; § 8 rigenerato (`npm run design-lists`: scheda Hive “ricarica 7,0 s da quando l’ultimo drone è sparito”, Evoluzione II “(richiede Evoluzione I)”; il generatore legge
+  le voci `{ ...L(…), richiede: … }` e la nota della ricarica); § 10 voce “Hive, ricarica e bersagli”; § 16 nota sulle carte bloccate che rimanda al § 3; § 5 calibrazione dell’Hive da rifare, con la misura.
+- **Misura** (solo numeri, nulla ritoccato): intervallo tra due lanci 7,0 s → 11,5 s di base, → 17,5 s con Più colpi ×3. Partite con l’Hive equipaggiata dall’inizio
+  (`node tests/tools/hive-cal.js`, nuovo; 120 partite per livello, stessi semi): vittorie 10 59,2% → 28,3% · 20 60,0% → 35,0% · 30 61,7% → 45,8% · 40 3,3% → 1,7%; danno dell’Hive per partita circa −40%.
+- `APP_VERSION` e `sw.js` 1.42.0. `tests/upg.js` legge anche le voci con `richiede`.
+
+**Test**: `npm test`: tutti verdi tranne `ranger20.js`, che fallisce anche senza queste modifiche ed è legato alla data: il giovedì il tipo del giorno è electric, i frammenti raddoppiano
+e la sconfitta dà 19 (9,65 × 2 arrotondato) invece dei 20 (2 × 10) attesi dal test. Non toccato. Nuovi controlli in `tests/hive.js`: ricarica che parte solo dopo l’ultimo drone (base, Droni kamikaze,
+Resistenza, Sciame: attesa 7,05 s a passi di 0,05 s, nessun lancio con droni del lancio vivi, `busy` sempre uguale ai droni del lancio vivi), droni di Sciame e della combo che non bloccano,
+nessun doppio rilascio (`die()` due volte, fine ondata), drone che raggiunge un nemico a 591 px e spara, drone fermo senza nemici sullo schermo, Evoluzione II assente senza la I e presente con
+(anche su 100 offerte casuali).
+
+Catalogo grafico: rigenerato → docs/catalogo-grafico.html (e alternativo HD-2D): solo per l’hash e il sorgente incorporato; nessun disegno cambiato.
+
+Checklist: aggiornata (versione 92): nuovo gruppo “Hive (1.42)” (ricarica da fine droni, droni che inseguono i nemici lontani, Evoluzione II solo dopo Evoluzione I);
+domanda sulla calibrazione dell’Hive; regola “un level up può richiederne un altro” nel riferimento; scheda Hive aggiornata (ricarica, Evoluzione II).
+
 ## 1.41.2 — Commento di planetCleared
 
 - Commento di `planetCleared` in `app/index.html` allineato a DESIGN.md: il conteggio delle ondate ripulite anche non consecutive è **[deciso]** (Marco, 01/12/2026), non più “[Claude]”.

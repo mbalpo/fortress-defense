@@ -72,6 +72,8 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
 - **Un level up per entità in ogni offerta**: nella stessa scelta di carte non compaiono due level up della stessa torretta (o del guardiano); level up di entità diverse possono uscire insieme. **[deciso]** (Marco) · estesa al guardiano **[Claude]**
 - **Standard**: massimo 3 pile per voce (per torre, non per partita). **[deciso]**
 - **Chain**: la voce di livello N richiede una voce di livello N−1 della stessa catena **e la torre al livello N**. **[deciso]**
+- **Level up che ne richiede un altro**: un level up può richiedere un altro level up della stessa entità e compare solo se quello è già stato preso.
+  Per ora vale solo per l’Hive: **Evoluzione II richiede Evoluzione I**. **[deciso]** (Marco, 06/12/2026) Nel codice: campo `richiede` del level up, controllato in `eligible`.
 - Obiettivo di contenuto per ogni torre e per il guardiano: **2 chain**, una da **1 voce lv1, 2 lv2, 1 lv3** e una da **1 lv1, 1 lv2, 1 lv3**;
   **2 level up a lv1 e a lv2** (lv3 almeno 1). **[deciso]** (rivisto: prima entrambe le chain avevano 2 voci lv2)
 - Comportamento base confermato: la **Sky Guard non brucia** senza potenziamenti (la bruciatura arriva dalla chain Bruciatura e dai level up);
@@ -209,6 +211,13 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
   Protezione planetaria `node tests/tools/planet.js 1,5,10 30` (60 partite per tipo e livello; i bot non usano “Anticipa”, quindi le due regole si confrontano sulle stesse partite; frammenti medi per partita senza ×2):
   livello 1 6,40 → 5,96 (−6,9%) · 5 7,84 → 7,48 (−4,6%) · 10 10,33 → 10,07 (−2,5%); per tipo quasi tutto tra −1% e −10%, tranne il physical (1,6 → 0,9 al livello 1, −29% al 5, −12% al 10:
   i bot muoiono presto con ondate sovrapposte non ripulite). Soglie dei ranger (T = 200): tempi ×1,07 al livello 1, ×1,05 al 5, ×1,03 al 10 (es. sbloccare un ranger al livello 1: circa 62 → 67 partite). Effetto piccolo: F non cambia **[deciso]** (Marco, 01/12/2026).
+
+- **Hive: calibrazione da rifare** **[da rivedere]** (1.42.0): con la ricarica da quando l’ultimo drone è sparito (§ 10, decisione del 06/12/2026) il ciclo dell’Hive si allunga.
+  Intervallo tra due lanci con un nemico fermo a metà schermo: **7,0 s → 11,5 s** di base, **7,0 → 17,5 s** con Più colpi ×3 (con o senza Evoluzione I e II), 11,6 s con Droni kamikaze.
+  Partite intere con l’Hive equipaggiata dall’inizio (bot random + smart, 120 partite per livello, semi 1-60 per bot, stessi semi prima → dopo, pool libero, senza albero né equipaggiamento;
+  `node tests/tools/hive-cal.js <livello> 30 <1 e 31>`): vittorie **10 59,2% → 28,3%** · **20 60,0% → 35,0%** · **30 61,7% → 45,8%** · 40 3,3% → 1,7% (senza equipaggiamento il 40 è quasi impossibile comunque);
+  ondata media 19,7 → 18,5 · 19,6 → 18,4 · 19,2 → 18,0 · 12,8 → 9,9; danno dell’Hive per partita circa −40/−45% (10: 6261 → 3778, 20: 9799 → 5624, 30: 10028 → 5760).
+  L’Hive passa da torretta che alzava i muri al 60% a una che li lascia intorno al 30-45% (il riferimento senza Hive è il 30%, § 5 sopra). **Nessun numero ritoccato**: decide Marco.
 
 ## 6. Nemici, stati e interfaccia dei nemici
 
@@ -352,11 +361,11 @@ Fire · Drone lanciafiamme che rimbalza. Portata 380 px, ricarica 6,5 s.
 
 ### Hive (`hive`)
 
-Force · Sciame di droni a ricerca. Portata 380 px, ricarica 7,0 s.
+Force · Sciame di droni a ricerca. Portata 380 px, ricarica 7,0 s da quando l’ultimo drone è sparito.
 - **Standard** (max 3 pile): Danno maggiorato (Danno +25%); +1 drone (+1 drone, danno −15%); Più colpi (I droni sparano 2 volte in più).
 - **Chain · Onda iniziale** — lv1 Onda iniziale: 1° colpo: onda d’urto in avanti al 90% · lv2 Onda ampia: L’onda arriva il 40% più lontano · lv2 Onda rallentante: L’onda rallenta del 50% per 2 s · lv3 Onda finale: Anche l’ultimo colpo è un’onda
 - **Chain · Sciame** — lv1 Sciame: 35%: a fine vita lancia un nuovo drone · lv2 Sciame II: Il nuovo drone può essere di lv 2 · lv3 Sciame III: Il nuovo drone può essere di lv 3
-- **Level up** — lv1 Evoluzione I: Dopo 3 colpi: +1 proiettile · lv1 Colpi di forza: I colpi spingono indietro di 8 px · lv2 Evoluzione II: Dopo altri 3 colpi: +2 proiettili · lv2 Droni kamikaze: Finiti i colpi, si lancia: esplosione ×2 · lv3 Resistenza: 30%: finiti i colpi, il drone ricarica
+- **Level up** — lv1 Evoluzione I: Dopo 3 colpi: +1 proiettile · lv1 Colpi di forza: I colpi spingono indietro di 8 px · lv2 Evoluzione II: Dopo altri 3 colpi: +2 proiettili (richiede Evoluzione I) · lv2 Droni kamikaze: Finiti i colpi, si lancia: esplosione ×2 · lv3 Resistenza: 30%: finiti i colpi, il drone ricarica
 - id nel codice: dmg, drone, hits, wave1, waveR, wave2, wave3, seed1, seed2, seed3, evo1, push, evo2, kami, stay
 - **Combo tra due torrette** (da principale al lv 2, contano come scelte di questa torretta): + Firewheel Drone (chain Scia di fuoco) → Droni incendiari: I droni lasciano una scia di fuoco · + Beam (chain Raggio amplificato) → Droni a raggio: I droni sparano un raggio che si amplifica · + Teslacoil (chain Sfera statica) → Droni statici: Chi tocca i droni subisce la sfera statica
 
@@ -457,6 +466,14 @@ Accettati: tutti tranne quelli segnati **[da rivedere]**.
 - Hive (revisione 2): i droni **non hanno una durata**, restano finché non hanno sparato tutti i colpi **[deciso]** (spariscono comunque a fine ondata);
   Colpi di forza = knockback di 8 px per colpo; Droni kamikaze = finiti i colpi il drone vola verso il nemico più vicino (260 px/s, al massimo 3 s)
   ed esplode in un raggio di 40 px al doppio del danno di un colpo; con Resistenza si tira prima Resistenza  **[Claude]**
+- **Hive, ricarica e bersagli** **[deciso]** (Marco, 06/12/2026):
+  1. **Ricarica da quando finisce**: la ricarica (7,0 s) non parte al lancio ma quando è sparito l’ultimo drone lanciato dalla torretta; finché ce n’è uno vivo
+     la torretta è occupata e non lancia di nuovo, come il Disruption Drone. Il drone è vivo anche durante il volo dei Droni kamikaze (al massimo 3 s) e durante i colpi extra di Resistenza.
+  2. **Droni “bonus”**: i droni nati da Sciame (nuovo drone a fine vita) e quelli delle combo (Laser + Hive, Railgun + Hive) non tengono occupata la torretta; contano solo i droni del lancio.
+  3. **Bersagli su tutto lo schermo**: per tutta l’ondata i droni si avvicinano a qualunque nemico vivo sullo schermo (non solo a quelli vicini al punto di lancio) e sparano entro 62 px;
+     si fermano solo se in tutto lo schermo non c’è nessun nemico (che possono vedere: l’Hive non colpisce gli invisibili). La ricarica dipende solo dai droni vivi (punto 1).
+  Nel codice: `busy(s, 1)` per ogni drone lanciato da `hiveFire` (`own`), `busy(s, -1)` una sola volta in `die()` (colpi finiti, kamikaze esploso, kamikaze senza bersagli);
+  a fine ondata (campagna) `startWave` azzera `busy` e i droni.
 - Railgun: perforazione base 3, divisione a ±20°, Slancio +15% per nemico  **[Claude]**
 - Railgun (revisione 2): esplosione base 30 px al 50% del danno del colpo; Carica esplosiva = +15% di danno per ogni perforazione ancora disponibile
   al momento dell’impatto; Deflagrazione = +10% di raggio per perforazione disponibile; Esplosioni a catena: il k-esimo colpito esplode con probabilità
@@ -970,7 +987,7 @@ Regole di calcolo **[Claude] [da rivedere]**:
 - **Carte bloccate** (non disponibili fino all’acquisto, dal livello 1; i livelli 1-30 si giocano con il pool libero, vedi § 5) **[Claude] [da rivedere]**.
   Criterio: si blocca la carta che aggiunge una meccanica o il salto di potenza maggiore; restano libere quelle numeriche.
   Level up lv1 **[deciso]** (Marco, 1.9.4; elenco proposto da Claude e accettato): stesso criterio, e non si blocca mai un lv1 da cui dipende un level up successivo
-  (Thunderbolt: Sfera sul campo serve a Sfere pungenti; Hive: Evoluzione I serve a Evoluzione II). Restano liberi 1 level up per livello, come per il guardiano.
+  (Thunderbolt: Sfera sul campo serve a Sfere pungenti; Hive: Evoluzione I serve a Evoluzione II, che senza Evoluzione I non esce: regola del § 3). Restano liberi 1 level up per livello, come per il guardiano.
   Nel codice: tabella `TREE_LOCKS` (anche il guardiano) e sblocchi in `META.unlocked`, per ora a mano; controllo in `tests/rev2.js` (pool libero) e `tests/combo.js` (combo bloccate). **[Claude]**
 
 | Torretta | Chain da 3 voci bloccata | lv2 bloccato dell’altra chain | Level up lv1 bloccato | Level up lv2 bloccato |

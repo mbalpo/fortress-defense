@@ -4,7 +4,8 @@ const fs = require("fs"), path = require("path");
 const src = fs.readFileSync(path.join(__dirname, "..", "..", "app", "index.html"), "utf8").match(/<script>([\s\S]*?)<\/script>/)[1];
 const TN = { force: "Force", energy: "Energy", electric: "Electric", fire: "Fire", physical: "Physical" };
 const block = (mk) => { const a = src.indexOf(mk); return src.slice(a, src.indexOf("]}", a)); };
-const parseUps = (b) => [...b.matchAll(/^\s+([SCL])\("(\w+)"(?:, "(\w+)")?, (?:(\d+), )?"([^"]+)", "([^"]+)"(?:, (true))?\)/gm)].map((x) => ({ t: x[1], id: x[2], chain: x[1] === "C" ? x[3] : null, lv: x[1] === "S" ? 0 : +x[4], name: x[5], desc: x[6], prov: !!x[7] }));
+// { ...L(…), richiede: "id" }: level up che ne richiede un altro (DESIGN.md § 3)
+const parseUps = (b) => [...b.matchAll(/^\s+(?:\{ \.\.\.)?([SCL])\("(\w+)"(?:, "(\w+)")?, (?:(\d+), )?"([^"]+)", "([^"]+)"(?:, (true))?\)(?:, richiede: "(\w+)" \})?/gm)].map((x) => ({ t: x[1], id: x[2], chain: x[1] === "C" ? x[3] : null, lv: x[1] === "S" ? 0 : +x[4], name: x[5], desc: x[6], prov: !!x[7], req: x[8] || null }));
 const out = [];
 function ups(list) {
   const std = list.filter((u) => u.t === "S"), chains = [], lu = list.filter((u) => u.t === "L").sort((a, b) => a.lv - b.lv);
@@ -12,7 +13,8 @@ function ups(list) {
   out.push("- **Standard** (max 3 pile): " + std.map((u) => `${u.name} (${u.desc})`).join("; ") + ".");
   chains.forEach((c) => { c.l.sort((a, b) => a.lv - b.lv); out.push(`- **Chain · ${c.l[0].name}** — ` + c.l.map((u) => `lv${u.lv} ${u.name}: ${u.desc}`).join(" · ")); });
   if (!chains.length) out.push("- **Chain**: nessuna.");
-  out.push("- **Level up** — " + (lu.length ? lu.map((u) => `lv${u.lv} ${u.name}: ${u.desc}${u.prov ? " *(provvisorio)*" : ""}`).join(" · ") : "nessuno."));
+  const nm = (id) => (list.find((v) => v.id === id) || { name: id }).name;
+  out.push("- **Level up** — " + (lu.length ? lu.map((u) => `lv${u.lv} ${u.name}: ${u.desc}${u.req ? ` (richiede ${nm(u.req)})` : ""}${u.prov ? " *(provvisorio)*" : ""}`).join(" · ") : "nessuno."));
   out.push(`- id nel codice: ${list.map((u) => u.id).join(", ")}`);
 }
 out.push("### Guardiano", "", "Physical. Spara da solo, cadenza alta senza ricarica, portata totale, tutti i proiettili di una salva sullo stesso bersaglio; mentre si tiene premuto spara in verticale e colpisce chi è nella sua colonna (anche il pacco regalo).");
@@ -24,12 +26,14 @@ const parseK = (b) => [...b.matchAll(/^\s+K\("(\w+)", "(\w+)", (\d+|"\w+"), (\d)
 const combos = parseK(block("const PLAYER_DEF")).map((x) =>
   `${TNAME[x[2]]} (${x[3].startsWith('"') ? "chain " + chainName(x[2], x[3].slice(1, -1)) : "torretta lv" + x[3]}${x[4] > 1 ? ", guardiano lv" + x[4] : ""}) → ${x[5]}: ${x[6]}`);
 out.push("- **Combo** (contano come scelte del guardiano): " + (combos.length ? combos.join(" · ") : "nessuna."), "");
+// ricarica che parte quando l’effetto è finito (scritta nella scheda della torretta)
+const RELOAD_NOTE = { hive: " da quando l’ultimo drone è sparito" };
 const tre = /^  (\w+): \{ name: "([^"]+)", type: "(\w+)", range: (\d+), reload: ([\d.]+), blurb: "([^"]+)", ups: \[/gm; let m;
 // combo tra due torrette (DESIGN.md § 3): K(id, secondaria, voce chain della secondaria, livello della principale, nome, descrizione)
 const pairCombos = (tid) => parseK(block("  " + tid + ": { name:")).map((x) =>
   `+ ${TNAME[x[2]]} (chain ${chainName(x[2], x[3].slice(1, -1))}) → ${x[5]}: ${x[6]}`);
 while ((m = tre.exec(src))) {
-  out.push(`### ${m[2]} (\`${m[1]}\`)`, "", `${TN[m[3]]} · ${m[6]}. Portata ${m[4]} px, ricarica ${m[5].replace(".", ",")} s.`); ups(parseUps(block("  " + m[1] + ": { name:")));
+  out.push(`### ${m[2]} (\`${m[1]}\`)`, "", `${TN[m[3]]} · ${m[6]}. Portata ${m[4]} px, ricarica ${m[5].replace(".", ",")} s${RELOAD_NOTE[m[1]] || ""}.`); ups(parseUps(block("  " + m[1] + ": { name:")));
   const pc = pairCombos(m[1]); out.push(`- **Combo tra due torrette** (da principale al lv 2, contano come scelte di questa torretta): ${pc.length ? pc.join(" · ") : "nessuna."}`, "");
 }
 out.push("### Nemici", "");

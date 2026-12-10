@@ -482,7 +482,7 @@ const TURRETS = {
     C("seed3", "seed", 3, "Sciame III", "Il nuovo drone può essere di lv 3"),
     L("evo1", 1, "Evoluzione I", "Dopo 3 colpi: +1 proiettile"),
     L("push", 1, "Colpi di forza", "I colpi spingono indietro di 8 px"),
-    L("evo2", 2, "Evoluzione II", "Dopo altri 3 colpi: +2 proiettili"),
+    { ...L("evo2", 2, "Evoluzione II", "Dopo altri 3 colpi: +2 proiettili"), richiede: "evo1" },   // esce solo con Evoluzione I (DESIGN.md § 3)
     L("kami", 2, "Droni kamikaze", "Finiti i colpi, si lancia: esplosione ×2"),
     L("stay", 3, "Resistenza", "30%: finiti i colpi, il drone ricarica"),
     K("kWheel", "wheel", "trail1", 2, "Droni incendiari", "I droni lasciano una scia di fuoco"),
@@ -2056,12 +2056,14 @@ function wheelDrone(s, x, y, a, o) {
 function hiveFire(s) {
   if (!living().some((e) => inReach(e, rangeOf(s)))) return false;
   const cnt = 3 + N(s, "drone");
-  for (let k = 0; k < cnt; k++) hiveDrone(s, s.x + (k - (cnt - 1) / 2) * 12, s.y - 12, 1, 0);
+  // ricarica da quando finisce [deciso, Marco 06/12/2026]: ogni drone del lancio tiene occupata la torretta finché non sparisce (die)
+  for (let k = 0; k < cnt; k++) { hiveDrone(s, s.x + (k - (cnt - 1) / 2) * 12, s.y - 12, 1, 0).own = true; busy(s, 1); }
   return true;
 }
 const HIVE_RANGE = 62;       // i droni sparano solo se un nemico è entro questa distanza
 const HIVE_STOP = 45;        // i droni si avvicinano al bersaglio fino a questa distanza
 const HIVE_HALF = 0.62;      // semi-apertura dell’onda (rad): un’onda d’urto in avanti
+const HIVE_SEEK = Infinity;  // i droni cercano bersagli su tutto lo schermo (living() = solo nemici sullo schermo) [deciso, Marco 06/12/2026]
 function hiveTarget(s, d) {
   // regola "vita più alta": tutti i droni puntano lo stesso nemico; altrimenti si distribuiscono
   if (settings.targeting === "highest") {
@@ -2069,7 +2071,7 @@ function hiveTarget(s, d) {
   }
   const taken = new Set();
   for (const o of s.st.hive || []) if (o !== d && !o.dead && o.t && !o.t.dead) taken.add(o.t);
-  return nearestTo(d.x, d.y, 900, taken) || nearestTo(d.x, d.y, 900);
+  return nearestTo(d.x, d.y, HIVE_SEEK, taken) || nearestTo(d.x, d.y, HIVE_SEEK);
 }
 // colpo del drone dell’Hive: vola in 0,14 s dal drone al nemico (il danno è già applicato); con più proiettili partono sfalsati a ventaglio
 function hiveShotFx(d, e, lvl, k, n) {
@@ -2113,7 +2115,7 @@ function hiveDrone(s, x, y, lvl, gen) {
   const kW = kOn(s, "kWheel"), kB = kOn(s, "kBeam"), kT = kOn(s, "kTesla");
   const bMax = kB ? (has(kB, "amp3") ? 4 : 2) : 1;
   const tDps = kT ? 12 * dmgM(kT) * (has(kT, "orbD") ? 1.6 : 1) * (has(kT, "orbDur") ? 1.75 : 1) : 0;
-  const d0 = spawnEnt({ x, y, lvl, gen, shots: 0, cap: cap0, cd: 0.6, t: null, rt: 0, stayed: false, kami: 0, dead: false,
+  const d0 = spawnEnt({ x, y, lvl, gen, own: false, shots: 0, cap: cap0, cd: 0.6, t: null, rt: 0, stayed: false, kami: 0, dead: false,
     amp: 1, ampE: null, ampT: 0, ray: null, trail: null, trailTry: 0, lx: x, ly: y, spark: false,
     fire() {
       const tg = this.t && edist(this.t, this.x, this.y) <= HIVE_RANGE ? this.t : nearestTo(this.x, this.y, HIVE_RANGE);
@@ -2146,7 +2148,9 @@ function hiveDrone(s, x, y, lvl, gen) {
       }
     },
     die() {
+      if (this.dead) return;                              // una sola volta: niente doppio rilascio della torretta
       this.dead = true; if (this.trail) this.trail.open = false;
+      if (this.own) busy(s, -1);                          // drone del lancio sparito: se era l’ultimo parte la ricarica (Sciame e combo non la tengono)
       if (this.gen === 0 && has(s, "seed1") && Math.random() < 0.35)
         hiveDrone(s, this.x, this.y, Math.min(this.lvl, has(s, "seed3") ? 3 : has(s, "seed2") ? 2 : 1), 1);
     },
@@ -2168,7 +2172,7 @@ function hiveDrone(s, x, y, lvl, gen) {
       }
       if (this.kami > 0) {                                // in volo verso il nemico più vicino (al massimo 3 s, poi esplode dov’è)
         this.kami -= dt;
-        if (!this.t || this.t.dead) this.t = nearestTo(this.x, this.y, 900);
+        if (!this.t || this.t.dead) this.t = nearestTo(this.x, this.y, HIVE_SEEK);
         if (!this.t) return this.die();
         const d = edist(this.t, this.x, this.y), mv = 260 * dt;
         if (d <= this.t.def.r + 6 + mv || this.kami <= 0) return this.boom();
@@ -2184,7 +2188,7 @@ function hiveDrone(s, x, y, lvl, gen) {
       if (this.cd <= 0) this.fire();
       if (this.shots >= this.cap) {
         if (has(s, "stay") && !this.stayed && Math.random() < 0.3) { this.stayed = true; this.cap = this.shots + cap0; }
-        else if (has(s, "kami")) { this.kami = 3; this.t = nearestTo(this.x, this.y, 900); }
+        else if (has(s, "kami")) { this.kami = 3; this.t = nearestTo(this.x, this.y, HIVE_SEEK); }
         else this.die();
       }
     },
@@ -2925,7 +2929,7 @@ function eligible(s) {
   if (s.done) return out;
   if (s.used >= 3) {      // serve un level up per procedere
     if (cap < 3 && s.level >= cap) return out;                       // livello successivo non ancora sbloccato
-    for (const u of ups) if (u.cat === "lu" && u.lv <= s.level && !has(s, u.id) && !locked(s.id, u.id)) out.push(u);
+    for (const u of ups) if (u.cat === "lu" && u.lv <= s.level && !has(s, u.id) && !locked(s.id, u.id) && (!u.richiede || has(s, u.richiede))) out.push(u);   // richiede: level up già preso (§ 3)
     return out;
   }
   for (const u of ups) {
@@ -3937,7 +3941,7 @@ resize();
    SALVATAGGIO: esporta e importa progressi e impostazioni
    File (JSON leggibile) oppure codice di testo "FD1:…" da copiare e incollare.
    ===================================================================== */
-const APP_VERSION = "1.41.2";
+const APP_VERSION = "1.42.0";
 const SAVE_GAME = "fortress-defense", SAVE_VERSION = 10, CODE_PREFIX = "FD1:";   // "fortress-defense" e "FD1:": nomi del primo nome del gioco, restano per i salvataggi già fatti (1.13.1)
 // versioni: 2: Sigilli, premi, nodi dell’albero, torrette equipaggiate · 3: equipaggiamento · 4: Sigilli maggiori · 5: blocchi (gear.lock, lk)
 // · 6: clearedEpic (livelli di Epica completati; dalle versioni precedenti si ricava dalle chiavi “e<N>” dei premi)
