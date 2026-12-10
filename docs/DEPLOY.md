@@ -18,9 +18,6 @@ INDIRIZZO
   resto del repository non finiscono sul sito. Il sito sta nel sottopercorso /fortress-defense/:
   in app/ tutti i percorsi devono restare relativi (niente che inizi con "/").
 
-  Il vecchio sito Netlify (netlify.toml, che pubblica app/) resta attivo finché il nuovo indirizzo
-  non è stato provato tutto sul telefono: salvataggio portato, PWA reinstallata, aggiornamento visto.
-
 PUBBLICARE (GitHub Actions, .github/workflows/pages.yml)
   1. Alza VERSION in app/sw.js e APP_VERSION in app/index.html, con lo stesso valore.
   2. npm test: tutti verdi (swtest.js controlla che i due numeri coincidano).

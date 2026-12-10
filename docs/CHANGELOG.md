@@ -3,6 +3,20 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## Netlify tolto (dopo la 1.42.1, senza nuova versione)
+
+- Tolto `netlify.toml` (pubblicava `app/` sul vecchio sito Netlify) e il paragrafo di `docs/DEPLOY.md` che lo teneva attivo finché il nuovo indirizzo non fosse provato:
+  il gioco si pubblica solo su GitHub Pages (https://mbalpo.github.io/fortress-defense/). Il gioco non cambia. Le menzioni di Netlify nelle voci vecchie del CHANGELOG restano come storia.
+  Se il sito Netlify è ancora collegato al repository, va staccato o cancellato dal pannello di Netlify: senza `netlify.toml` non sa più quale cartella pubblicare.
+- **Pubblicazione rilanciata**: le esecuzioni di “Pubblica su GitHub Pages” della 1.41.2 (01/12) e della 1.42.1 (10/12) erano fallite allo stesso modo
+  (pacchetto `app/` caricato, ma il passo `deploy-pages` non lo trovava: “No artifacts named github-pages”); il sito era fermo alla 1.41.1. Rilanciata a mano (`workflow_dispatch`).
+
+**Test**: nessuno (nessun file di `app/` cambiato).
+
+Catalogo grafico: non cambiato.
+
+Checklist: non cambiata.
+
 ## Test dei frammenti indipendente dalla data (dopo la 1.42.1, senza nuova versione)
 
 - **Decisione di Marco** (10/12/2026): nella Protezione planetaria i frammenti si arrotondano **dopo** il ×2 del tipo del giorno (9,65 → 10; nel tipo del giorno 19,3 → 19).
