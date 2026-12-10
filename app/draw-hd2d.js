@@ -1333,9 +1333,19 @@ Object.assign(FX, {
       ctx.globalAlpha = 1; light(p.x, p.y, r * 2.2, c, 0.6 * a);
     }
   },
-  guardBullet(o, charged, clone, fan, frag, tint) {   // guardiano · tracciante corto (il colpo caricato è più grande, con l’alone elettrico; tint = colore del tipo con le combo fuoco/force)
+  guardBullet(o, charged, clone, fan, frag, tint) {   // guardiano · tracciante corto (il colpo caricato è una sfera di plasma con la scia, chargedShot; tint = colore del tipo con le combo fuoco/force)
     const k = o.edges || o.domes ? 0.6 : 1;      // dopo un rimbalzo (bordi o cupola) il colpo è al 60%, per non affollare lo schermo (1.43.1, Marco)
-    if (charged) disc(o.x, o.y, 6, TYPES.electric.color, 0.35 * k);
+    if (charged) {                               // Colpo caricato (1.43.2): sfera di plasma a pixel che crepita, coda a pixel che si assottiglia, luce forte
+      const a = k * (clone ? 0.6 : 1), t = typeof clock === "number" ? clock : 0, t0 = Math.floor(t * 15), px = -o.vy, py = o.vx;
+      for (let d = 8; d < 28; d += PX) {
+        const f = 1 - d / 28, hw = Math.round(3.5 * f);
+        for (let j = -hw; j <= hw; j++) if (Math.abs(j) < hw * 0.6 || hash2(d + t0, j) > 0.4)
+          pxDot(o.x - o.vx * d + px * j * PX, o.y - o.vy * d + py * j * PX, Math.abs(j) < hw * 0.4 ? "#fff6b0" : "#ffd84a", a * (0.35 + 0.65 * f));
+      }
+      ctx.globalAlpha = a; pixelOrb(o.x, o.y, 5, "#ffd84a", t); ctx.globalAlpha = 1;
+      light(o.x, o.y, 34 * (1 + 0.1 * Math.sin(t * 28)), "#fff3a0", 0.9 * a);
+      return;
+    }
     ctx.globalAlpha = (clone ? 0.6 : 1) * k;
     ctx.strokeStyle = charged ? "#fff6b0" : tint || TYPES.physical.color; ctx.lineWidth = charged ? 3.4 : fan || frag ? 1.4 : 2.2; ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(o.x - o.vx * (charged ? 12 : 7), o.y - o.vy * (charged ? 12 : 7)); ctx.lineTo(o.x, o.y); ctx.stroke();

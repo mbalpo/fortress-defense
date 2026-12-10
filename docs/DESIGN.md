@@ -534,7 +534,9 @@ Accettati: tutti tranne quelli segnati **[da rivedere]**.
   Proiettili frammentati = 10% per proiettile (non Ventaglio), una volta per proiettile: due frammenti al 50% del danno verso i nemici più vicini
   non ancora colpiti (entro 200 px, altrimenti a ±20°), senza perforazione né rimbalzo;
   Colpo caricato = un proiettile in più ogni 40 salve, danno ×2 (×3 in tutto con Colpo pesante, scelta di Marco); eredita i “+1 rimbalzo” della
-  Teslacoil (senza il −15%), di nemico in nemico (dalla 1.14.4 il Rimbalzo del guardiano è sui bordi e vale anche per lui); disegnato più grande e giallo  **[da rivedere]**
+  Teslacoil (senza il −15%), di nemico in nemico (dalla 1.14.4 il Rimbalzo del guardiano è sui bordi e vale anche per lui); disegnato più grande e giallo  **[da rivedere]**;
+  dalla 1.43.2 **ben visibile**, come un colpo d’energia caricato (Marco, 10/12/2026): grossa sfera di plasma giallo allungata nel verso del moto, nucleo bianco, alone che pulsa e coda di luce che si assottiglia
+  (in HD-2D sfera a pixel che crepita, coda a pixel e luce forte) **[deciso]** · forma e misure **[Claude]**
 - Tiro premendo (dalla 1.24.1 di nuovo in colonna, § 2): i proiettili partono in verticale e proseguono fino al bordo dello schermo, colpendo chi è nella colonna; il mirino diventa giallo quando nella colonna c’è qualcosa da colpire (nella revisione 4 agganciava un nemico entro 45 px). Ventaglio e combo come in automatico (il Ventaglio si apre attorno alla direzione della salva). Il Clone speculare specchia la salva. **[deciso]** · colore del mirino **[Claude]**
 - **Rimbalzo del guardiano e del Clone (1.14.4)** **[deciso]** (Marco): come il raggio del Laser, un proiettile che tocca un bordo dello schermo (lati e alto) rimbalza indietro
   con la traiettoria riflessa (angolo di uscita uguale a quello di entrata, come `trace()`), senza limite di rimbalzi, e prosegue finché non esaurisce le perforazioni

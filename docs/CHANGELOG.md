@@ -3,6 +3,17 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.43.2 — Colpo caricato ben visibile
+
+- **Richiesta di Marco**: il Colpo caricato (combo Teslacoil del guardiano) più visibile, come un colpo d’energia caricato. Ora è una grossa sfera di plasma giallo
+  allungata nel verso del moto, con nucleo bianco, alone che pulsa e una coda di luce che si assottiglia (`chargedShot` in draw.js); in HD-2D sfera a pixel che crepita
+  (`pixelOrb`), coda a pixel e luce forte. Prima era un tratto giallo poco più grande degli altri con un alone elettrico. Dopo un rimbalzo resta al 60% (1.43.1).
+  Forma e misure **[Claude]**; solo disegno, nessuna regola cambiata. DESIGN.md § 10 (Colpo caricato).
+- Catalogo: tessera `guardBullet` più larga e alta, perché il Colpo caricato con la coda entri senza sovrapporsi agli altri colpi.
+- Test: `npm test` tutti verdi.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (anche HD-2D).
+- Checklist: aggiornata (versione 97, prima 96): voce nuova da provare nel gruppo “Guardiano e carte”.
+
 ## 1.43.1 — Proiettili rimbalzati più tenui
 
 - **Richiesta di Marco**: i proiettili del guardiano (e del Clone) dopo un rimbalzo, sui bordi dello schermo o sulla cupola, sono disegnati al **60% di opacità**,

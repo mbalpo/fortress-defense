@@ -15,6 +15,18 @@
 function FORTRESS_DRAW() {
 
 /* ---------- PRIMITIVE ---------- */
+// Colpo caricato del guardiano (1.43.2, Marco: “ben visibile”): grossa sfera di plasma allungata nel verso del moto, nucleo bianco, alone che pulsa
+// e una coda di luce che si assottiglia dietro; a = opacità (rimbalzo, Clone)
+function chargedShot(o, a) {
+  const t = typeof clock === "number" ? clock : 0, pu = 1 + 0.12 * Math.sin(t * 28);
+  disc(o.x, o.y, 14 * pu, "#ffd84a", 0.2 * a); disc(o.x, o.y, 10 * pu, "#fff3a0", 0.3 * a);
+  ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(Math.atan2(o.vy, o.vx)); ctx.globalAlpha = a;
+  const g = ctx.createLinearGradient(-26, 0, 0, 0); g.addColorStop(0, "rgba(255,216,74,0)"); g.addColorStop(1, "rgba(255,232,120,0.85)");
+  ctx.beginPath(); ctx.moveTo(0, -6.5); ctx.lineTo(-26, -1.2); ctx.lineTo(-26, 1.2); ctx.lineTo(0, 6.5); ctx.fillStyle = g; ctx.fill();
+  ctx.beginPath(); ctx.ellipse(0, 0, 9.5, 7, 0, 0, 6.2832); ctx.fillStyle = "#ffe14a"; ctx.fill();
+  ctx.beginPath(); ctx.ellipse(1.5, 0, 6, 4.2, 0, 0, 6.2832); ctx.fillStyle = "#fffbe6"; ctx.fill();
+  ctx.restore(); ctx.globalAlpha = 1;
+}
 function glow(x1, y1, x2, y2, color, w, a) {
   ctx.lineCap = "round"; ctx.strokeStyle = color;
   ctx.globalAlpha = 0.25 * a; ctx.lineWidth = w * 2.4; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
@@ -2064,9 +2076,9 @@ const FX = {
       ctx.globalAlpha = 1;
     }
   },
-  guardBullet(o, charged, clone, fan, frag, tint) {   // guardiano · tracciante corto (il colpo caricato è più grande, con l’alone elettrico; tint = colore del tipo con le combo fuoco/force)
+  guardBullet(o, charged, clone, fan, frag, tint) {   // guardiano · tracciante corto (il colpo caricato è una sfera di plasma con la scia, chargedShot; tint = colore del tipo con le combo fuoco/force)
     const k = o.edges || o.domes ? 0.6 : 1;      // dopo un rimbalzo (bordi o cupola) il colpo è al 60%, per non affollare lo schermo (1.43.1, Marco)
-    if (charged) disc(o.x, o.y, 6, TYPES.electric.color, 0.35 * k);
+    if (charged) return chargedShot(o, k * (clone ? 0.6 : 1));
     ctx.globalAlpha = (clone ? 0.6 : 1) * k;
     ctx.strokeStyle = charged ? "#fff6b0" : tint || TYPES.physical.color; ctx.lineWidth = charged ? 3.4 : fan || frag ? 1.4 : 2.2; ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(o.x - o.vx * (charged ? 12 : 7), o.y - o.vy * (charged ? 12 : 7)); ctx.lineTo(o.x, o.y); ctx.stroke();
