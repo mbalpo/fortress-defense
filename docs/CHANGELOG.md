@@ -3,6 +3,16 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.43.1 — Proiettili rimbalzati più tenui
+
+- **Richiesta di Marco**: i proiettili del guardiano (e del Clone) dopo un rimbalzo, sui bordi dello schermo o sulla cupola, sono disegnati al **60% di opacità**,
+  per non creare troppo caos sullo schermo. Vale anche per l’alone del Colpo caricato e, in HD-2D, per la luce del colpo; col Clone si somma alla sua trasparenza (36%).
+  Solo disegno (`FX.guardBullet` in draw.js e draw-hd2d.js), nessuna regola cambiata. DESIGN.md § 10 (Rimbalzo del guardiano).
+- Catalogo: nella tessera `guardBullet` un settimo colpo, già rimbalzato.
+- Test: `npm test` tutti verdi.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (anche HD-2D).
+- Checklist: aggiornata (versione 96, prima 95): voce nuova da provare nel gruppo “Guardiano e carte”.
+
 ## 1.43.0 — Torrette essenziali
 
 - **Perché**: un amico (Standard 75, Epica 30) aveva speso tutto sul guardiano e trovava le torrette quasi inutili. Le misure gli davano ragione: con l’albero atteso il guardiano faceva

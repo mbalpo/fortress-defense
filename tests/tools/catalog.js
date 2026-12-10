@@ -380,7 +380,7 @@ function tiles(M) {
     teslaBall: ["FX.teslaBall({ x: 0, y: 0, age: T });", [-18, -18, 36, 36], 4],
     vortex: ["FX.vortex({ x: 0, y: 0, spin: T * 4 }, 32);", [-36, -36, 72, 72], 2],
     portals: ["FX.portals({ t: 4 }, { x: -34, y: 0 }, 22, { x: 36, y: 0 });", [-60, -28, 120, 56], 2],
-    guardBullet: ["[[false, false, false, null], [false, false, true, null], [false, true, false, null], [true, false, false, null], [false, false, false, TYPES.fire.color], [false, false, false, TYPES.force.color]].forEach(([charged, clone, fan, tint], i) => FX.guardBullet({ x: -40 + i * 16, y: 6, vx: 0, vy: -1 }, charged, clone, fan, false, tint));", [-48, -16, 96, 32], 3],
+    guardBullet: ["[[false, false, false, null], [false, false, true, null], [false, true, false, null], [true, false, false, null], [false, false, false, TYPES.fire.color], [false, false, false, TYPES.force.color], [false, false, false, null, 1]].forEach(([charged, clone, fan, tint, edges], i) => FX.guardBullet({ x: -40 + i * 16, y: 6, vx: 0, vy: -1, edges }, charged, clone, fan, false, tint));", [-48, -16, 112, 32], 3],
     domeWave: ["const o = { t: 0.6 - (T % 1), side: Math.floor(T) % 2 ? 1 : -1 }; if (o.t > 0) FX.domeWave(o);", [0, 380, 360, 200], 1],
     domeGas: ["FX.domeGas(60 + 80 * ((T * 0.25) % 1), 1);", [0, 330, 360, 250], 1],
     domeAura: ["DRAW.drawDomeEdge(); FX.domeAura(['#e8eefc', '#ff8a3d', '#ffd166', '#3fe0a0'][Math.floor(T) % 4]);", [0, 440, 360, 140], 1],

@@ -1334,12 +1334,13 @@ Object.assign(FX, {
     }
   },
   guardBullet(o, charged, clone, fan, frag, tint) {   // guardiano · tracciante corto (il colpo caricato è più grande, con l’alone elettrico; tint = colore del tipo con le combo fuoco/force)
-    if (charged) disc(o.x, o.y, 6, TYPES.electric.color, 0.35);
-    ctx.globalAlpha = clone ? 0.6 : 1;
+    const k = o.edges || o.domes ? 0.6 : 1;      // dopo un rimbalzo (bordi o cupola) il colpo è al 60%, per non affollare lo schermo (1.43.1, Marco)
+    if (charged) disc(o.x, o.y, 6, TYPES.electric.color, 0.35 * k);
+    ctx.globalAlpha = (clone ? 0.6 : 1) * k;
     ctx.strokeStyle = charged ? "#fff6b0" : tint || TYPES.physical.color; ctx.lineWidth = charged ? 3.4 : fan || frag ? 1.4 : 2.2; ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(o.x - o.vx * (charged ? 12 : 7), o.y - o.vy * (charged ? 12 : 7)); ctx.lineTo(o.x, o.y); ctx.stroke();
     ctx.globalAlpha = 1;
-    if (!fan && !frag) light(o.x, o.y, charged ? 20 : 9, charged ? "#fff6b0" : tint || TYPES.physical.color, clone ? 0.25 : 0.45);   // HD-2D: ogni colpo illumina
+    if (!fan && !frag) light(o.x, o.y, charged ? 20 : 9, charged ? "#fff6b0" : tint || TYPES.physical.color, (clone ? 0.25 : 0.45) * k);   // HD-2D: ogni colpo illumina
   },
   domeWave(o) {                                  // barriera · Repulsiva: onda d’urto su metà cupola (o.side −1 sinistra, 1 destra); HD-2D: tre fasce di pixel
     const k = 1 - o.t / 0.6, a0 = o.side < 0 ? Math.PI : Math.PI * 1.5, a = clamp(o.t / 0.6, 0, 1);

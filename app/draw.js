@@ -2065,8 +2065,9 @@ const FX = {
     }
   },
   guardBullet(o, charged, clone, fan, frag, tint) {   // guardiano · tracciante corto (il colpo caricato è più grande, con l’alone elettrico; tint = colore del tipo con le combo fuoco/force)
-    if (charged) disc(o.x, o.y, 6, TYPES.electric.color, 0.35);
-    ctx.globalAlpha = clone ? 0.6 : 1;
+    const k = o.edges || o.domes ? 0.6 : 1;      // dopo un rimbalzo (bordi o cupola) il colpo è al 60%, per non affollare lo schermo (1.43.1, Marco)
+    if (charged) disc(o.x, o.y, 6, TYPES.electric.color, 0.35 * k);
+    ctx.globalAlpha = (clone ? 0.6 : 1) * k;
     ctx.strokeStyle = charged ? "#fff6b0" : tint || TYPES.physical.color; ctx.lineWidth = charged ? 3.4 : fan || frag ? 1.4 : 2.2; ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(o.x - o.vx * (charged ? 12 : 7), o.y - o.vy * (charged ? 12 : 7)); ctx.lineTo(o.x, o.y); ctx.stroke();
     ctx.globalAlpha = 1;
