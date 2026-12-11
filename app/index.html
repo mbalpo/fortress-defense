@@ -1467,7 +1467,7 @@ let FINAL_M = {};
 // ramo Tipi rivisto (1.44.0): quota della resistenza ignorata per tipo di danno (nodi “Resistenza <tipo>”), calcolata a inizio partita;
 // vale per i danni di torrette (anche nelle combo tra torrette), supporti e bruciature di torrette e supporti; non per guardiano (conversione compresa), barriera, contrattacco
 let TYPE_IGN = {};
-const typeIgnSrc = (e, src) => TURRETS[src] || src === "ranger" || src === "burn";   // torrette, supporti e tutte le bruciature, anche della Barriera ustionante (1.44.1, Marco)
+const typeIgnSrc = (e, src) => TURRETS[src] || src === "ranger" || src === "burn" || src === "dome" || src === "counter";   // torrette, supporti, tutte le bruciature (anche della Barriera ustionante, 1.44.1), Barriera riflettente (force) e contrattacco (physical, 1.44.2) (Marco)
 const finalOf = (who) => FINAL_M[who] || 1;
 function damage(e, base, type, quiet, src, ignore) {
   if (FINAL_M[src]) base *= FINAL_M[src];
@@ -4037,7 +4037,7 @@ resize();
    SALVATAGGIO: esporta e importa progressi e impostazioni
    File (JSON leggibile) oppure codice di testo "FD1:…" da copiare e incollare.
    ===================================================================== */
-const APP_VERSION = "1.44.1";
+const APP_VERSION = "1.44.2";
 const SAVE_GAME = "fortress-defense", SAVE_VERSION = 12, CODE_PREFIX = "FD1:";   // "fortress-defense" e "FD1:": nomi del primo nome del gioco, restano per i salvataggi già fatti (1.13.1)
 // versioni: 2: Sigilli, premi, nodi dell’albero, torrette equipaggiate · 3: equipaggiamento · 4: Sigilli maggiori · 5: blocchi (gear.lock, lk)
 // · 6: clearedEpic (livelli di Epica completati; dalle versioni precedenti si ricava dalle chiavi “e<N>” dei premi)

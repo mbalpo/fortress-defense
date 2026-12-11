@@ -3,6 +3,15 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.44.2 — Barriera riflettente e contrattacco nei nodi per tipo
+
+- **Decisione di Marco**: anche la **Barriera riflettente** (danno force) e il **contrattacco** del Modulo 10 (danno physical) ignorano la resistenza del tipo
+  con i nodi “Resistenza <tipo>”, come torrette, supporti e bruciature. Nel codice: sorgenti `dome` e `counter` in `typeIgnSrc`. Fuori restano guardiano (con la conversione) e le sfere del Riflesso maggiore (danno tra nemici; confermato da Marco).
+  DESIGN.md § 16 (“Costruito (1.44.0)”).
+- Test: `tests/v144.js` (contrattacco ×0,75 con Resistenza Physical al 10; Barriera riflettente ×0,55 con Resistenza Force al 2), schema in `run.js`. `npm test` tutti verdi.
+- Catalogo grafico: rigenerato da `npm test` → docs/catalogo-grafico.html (solo versione e impronta del sorgente, nessun disegno cambiato).
+- Checklist: aggiornata (versione 102, prima 101): letture di Claude con Barriera riflettente e contrattacco.
+
 ## 1.44.1 — Livello 140 ritarato, Addestramento dal 90, Barriera ustionante nei nodi per tipo
 
 - **Richiesta di Marco**: “Ritara il 140”. Con il Ramo Tipi rivisto i bot che comprano il ramo scendevano al 25,8% (con Atlante + Epsilon al 32,5%) e senza ranger perdevano

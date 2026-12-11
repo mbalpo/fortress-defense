@@ -162,7 +162,7 @@ const T = [
     /progressi di prima \(nodo al 10\).* ✓/, /chiuso l’avviso.* ✓/, /riaperto dopo .* ✓/, /nuovo giocatore che compra .* ✓/, /importato versione 10 .* ✓/, /pausa all’ondata 6.* ✓/]],
   ["v144.js", "1.44.0: ramo Tipi rivisto: resistenza ignorata (torrette, supporti, bruciature; non guardiano e conversione; debolezze invariate), Addestramento dei supporti dal 90, rimborso dei nodi per tipo, totali dell’albero",
     [/^nodo per tipo: Resistenza Physical .* ✓/m, /^Addestramento: .* ✓/m, /^totali: ramo Tipi 230 ◆ 23 ✦ · albero intero 1832 ◆ 186 ✦ ✓/m, /^60 completati: req · 89 completati: req .* ✓/m,
-    /^guscio physical, .* ✓/m, /^meteora fire, .* ✓/m, /^resistenza propria 40% .* ✓/m, /^danno delle torrette dai nodi per tipo: .* ✓/m, /^Prometeo al 10, .* ✓/m, /^Addestramento al 5: .* ✓/m,
+    /^guscio physical, .* ✓/m, /^meteora fire, .* ✓/m, /^asteroide force, .* ✓/m, /^resistenza propria 40% .* ✓/m, /^danno delle torrette dai nodi per tipo: .* ✓/m, /^Prometeo al 10, .* ✓/m, /^Addestramento al 5: .* ✓/m,
     /^progressi di prima \(Fire 20, Energy 3\).* ✓/m, /^riaperto dopo aver ricomprato Fire .* ✓/m, /^salvato dalla 1\.44\.0 .* ✓/m, /^importato versione 11 .* ✓/m, /^importato versione 10 .* ✓/m]],
   ["braccio.js", "1.43.3: braccio del guardiano verso il bersaglio (tetto, velocità, premendo dritto), colpi dalla bocca del cannone, Clone dalla bocca specchiata",
     [/bocca è GUN: .* ✓/, /senza nemici il braccio resta dritto: .* ✓/, /^in alto a destra .* ✓/m, /^in alto a sinistra .* ✓/m, /^quasi orizzontale .* ✓/m,

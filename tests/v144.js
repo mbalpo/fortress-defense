@@ -44,7 +44,7 @@ console.log("— Addestramento bloccato prima del 90 (dalla 1.44.1; la Protezion
 
 console.log("— Resistenza ignorata —");
 {
-  const { ev } = fresh(100, { tree: { "types:dmg:physical": 10, "types:dmg:fire": 4 } });
+  const { ev } = fresh(100, { tree: { "types:dmg:physical": 10, "types:dmg:fire": 4, "types:dmg:force": 2 } });
   ev("startRun('standard')");
   const tw = hitOn(ev, "shell", "damage(e, 100, 'physical', true, 'sky')"), rg = hitOn(ev, "shell", "damage(e, 100, 'physical', true, 'ranger')");
   const gd = hitOn(ev, "shell", "damage(e, 100, 'physical', true, 'player')"), wk = hitOn(ev, "shell", "damage(e, 100, 'energy', true, 'sky')"), nt = hitOn(ev, "shell", "damage(e, 100, 'fire', true, 'sky')");
@@ -53,7 +53,9 @@ console.log("— Resistenza ignorata —");
   const fb = hitOn(ev, "spitter", "burn(e, 3, 10); damage(e, 10, 'fire', true, 'burn')"), db = hitOn(ev, "spitter", "AB.burnT = 5; AB.burnDps = 10; domeHit(e); damage(e, 10, 'fire', true, 'burn')");
   const cb = hitOn(ev, "shell", "damage(e, 100, 'physical', true, 'rail')"), dome = hitOn(ev, "shell", "damage(e, 100, 'physical', true, 'counter')");
   console.log("meteora fire, Resistenza Fire al 4: bruciatura di una torretta", r3(fb), "(×0,6) · della Barriera ustionante", r3(db), "· combo tra torrette (Railgun) sul guscio", r3(cb), "· contrattacco", r3(dome),
-    ok(r3(fb) === 6 && r3(db) === 6 && r3(cb) === 75 && r3(dome) === 50));
+    ok(r3(fb) === 6 && r3(db) === 6 && r3(cb) === 75 && r3(dome) === 75));
+  const rf = hitOn(ev, "brute", "damage(e, 100, 'force', true, 'dome')");
+  console.log("asteroide force, Resistenza Force al 2: Barriera riflettente", r3(rf), "(×0,55)", ok(r3(rf) === 55));
   const pl = hitOn(ev, "shell", "damage(e, 100, 'physical', true, 'sky')", "e.def = Object.assign({}, e.def, { selfRes: 0.4 });");
   const more = hitOn(ev, "shell", "damage(e, 100, 'physical', true, 'laser', 0.8)"), less = hitOn(ev, "shell", "damage(e, 100, 'physical', true, 'laser', 0.2)"), all = hitOn(ev, "shell", "damage(e, 100, 'physical', true, 'laser', true)");
   console.log("resistenza propria 40% (Protezione planetaria) →", r3(pl), "(×0,8) · altro effetto 80%:", r3(more), "· 20%:", r3(less), "(vale il 50%) · tutta:", r3(all),

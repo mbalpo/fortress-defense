@@ -1326,8 +1326,8 @@ Regole di calcolo **[Claude] [da rivedere]**:
   - id invariati (`types:dmg:<tipo>`), nome “**Resistenza Fire**” ecc., testo “ignorata al 25%: ×0,63 invece di ×0,5”; Addestramento `types:train`, ultimo della sezione,
     testo “danno dei supporti +36%”, bloccato con “Dal livello 90 completato” (fino alla 1.44.0 “Dal livello 60 completato (ranger)”); intestazione della sezione “Sezione condivisa · torrette e supporti”.
   - Nel codice (`damage()`, `TYPE_IGN` calcolato a inizio partita): valgono i danni con sorgente una torretta (anche nelle combo tra torrette, dove conta la torretta che infligge il danno),
-    i supporti e tutte le bruciature, **comprese** quelle della Barriera ustionante **[deciso]** (Marco, 11/12/2026, 1.44.1; nella 1.44.0 erano escluse); non guardiano (conversione e combo del guardiano comprese),
-    Barriera riflettente, contrattacco, Riflesso maggiore.
+    i supporti e tutte le bruciature, **comprese** quelle della Barriera ustionante **[deciso]** (Marco, 11/12/2026, 1.44.1; nella 1.44.0 erano escluse), la **Barriera riflettente** (danno force)
+    e il **contrattacco** del Modulo 10 (danno physical) **[deciso]** (Marco, 11/12/2026, 1.44.2); non guardiano (conversione e combo del guardiano comprese) e sfere del Riflesso maggiore (danno tra nemici) **[deciso]** (Marco, 11/12/2026).
     Con un altro effetto che ignora una parte della resistenza (Atlante sul guardiano, Laser) vale la quota più alta, senza sommarsi.
   - Rimborso con i costi di allora (20 livelli possibili: 1-4 ◆ a livello, 1 ✦ ai livelli 1, 6, 11, 16); segno `r144` nei progressi, salvataggio **versione 12** (§ 7).
     Se il salvataggio è di prima della 1.43.0 i due avvisi (guardiano e Tipi) compaiono insieme nello stesso riquadro. Titolo dell’avviso “Ramo Tipi rivisto”.
