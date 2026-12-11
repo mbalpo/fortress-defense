@@ -1334,6 +1334,20 @@ Regole di calcolo **[Claude] [da rivedere]**:
     Se il salvataggio è di prima della 1.43.0 i due avvisi (guardiano e Tipi) compaiono insieme nello stesso riquadro. Titolo dell’avviso “Ramo Tipi rivisto”.
 - **Misure** (11/12/2026): § 5, “Ramo Tipi rivisto”.
 
+### Conversione dei Sigilli
+**[deciso]** (Marco, 11/12/2026).
+- Si apre solo con l’**albero intero al massimo** (tutti i nodi di guardiano, torrette, sezione per tipo, barriera e abilità: 1832 ◆ e 186 ✦).
+- Due conversioni: **pezzo** o **Modulo**. Prezzo: **5 ◆ oppure 1 ✦** per conversione. Conversioni **libere** (nessun tetto).
+- Esce sempre un oggetto **leggendario o ancestrale**: le probabilità sono quelle della tabella dei drop (§ 15) ristretta a queste due rarità
+  (per esempio riga 180-219: leggendario 14, ancestrale 4 → 77,8% e 22,2%; riga 380 e oltre: 33 e 14 → 70,2% e 29,8%).
+- Letture **[Claude] [da rivedere]**:
+  - la riga della tabella è quella della **difficoltà più alta completata** (Standard o Epica, in Epica difficoltà = livello + 30);
+  - il **tipo di pezzo** è a caso tra i 6, come nei drop; il Modulo prende un effetto dal pool del suo pezzo con i pesi, come nei drop;
+  - l’oggetto va nell’inventario dell’equipaggiamento (non bloccato); con una partita in sospeso la conversione è bloccata, come l’albero;
+  - schermata: quarta scheda “**Converti**” nell’albero dei Sigilli, visibile solo con l’albero completo; un tocco = una conversione; sotto, l’ultimo oggetto ottenuto.
+    Se si azzera una sezione la scheda sparisce finché l’albero non torna completo.
+- Nessun cambio del salvataggio (si usano ◆, ✦ e inventario di sempre).
+
 ## 17. Ranger e Protezione planetaria (costruiti: 1.16.0-1.21.0)
 
 ### Ranger

@@ -164,6 +164,8 @@ const T = [
     [/^nodo per tipo: Resistenza Physical .* ✓/m, /^Addestramento: .* ✓/m, /^totali: ramo Tipi 230 ◆ 23 ✦ · albero intero 1832 ◆ 186 ✦ ✓/m, /^60 completati: req · 89 completati: req .* ✓/m,
     /^guscio physical, .* ✓/m, /^meteora fire, .* ✓/m, /^asteroide force, .* ✓/m, /^resistenza propria 40% .* ✓/m, /^danno delle torrette dai nodi per tipo: .* ✓/m, /^Prometeo al 10, .* ✓/m, /^Addestramento al 5: .* ✓/m,
     /^progressi di prima \(Fire 20, Energy 3\).* ✓/m, /^riaperto dopo aver ricomprato Fire .* ✓/m, /^salvato dalla 1\.44\.0 .* ✓/m, /^importato versione 11 .* ✓/m, /^importato versione 10 .* ✓/m]],
+  ["v145.js", "1.45.0: conversione dei Sigilli (albero completo, 5 ◆ o 1 ✦, pezzo o Modulo leggendario o ancestrale, probabilità della tabella dei drop, scheda Converti)",
+    [/^manca un livello: .* ✓/m, /^pezzo con 5 ◆: .* ✓/m, /^con 7 ◆: .* ✓/m, /^200 completato: .* ✓/m, /^3000 conversioni .* ✓/m, /^testi: true true true true .* ✓/m, /^partita in sospeso: .* ✓/m]],
   ["braccio.js", "1.43.3: braccio del guardiano verso il bersaglio (tetto, velocità, premendo dritto), colpi dalla bocca del cannone, Clone dalla bocca specchiata",
     [/bocca è GUN: .* ✓/, /senza nemici il braccio resta dritto: .* ✓/, /^in alto a destra .* ✓/m, /^in alto a sinistra .* ✓/m, /^quasi orizzontale .* ✓/m,
      /premendo il braccio torna subito dritto: .* ✓/, /rotazione per fotogramma: .* ✓/, /colpi del clone \d+, partono dalla bocca specchiata: true.* ✓/]],

@@ -365,4 +365,9 @@ window.__x = { player: () => player, slots: () => slots, makeShooter, TURRETS, S
   c.w.__ev("openTree(); treeTab = 'turrets'; treeSel = 'types'"); c.frame(); c.save("133-albero-tipi-89.png");
   const d = game({ progress: { cleared: 140, seen: ALL_SEEN, seals: 40, majors: 4, tree: { "types:dmg:fire": 4, "types:dmg:physical": 10, "types:train": 6, "types:std:dmg": 5, "types:all": 3, "types:status": 2 } }, src });
   d.w.__ev("openTree(); treeTab = 'turrets'; treeSel = 'types'; tapNode(TREE_NODE['types:train'])"); d.frame(); d.save("134-albero-tipi-addestramento.png");
+  // 1.45.0: conversione dei Sigilli (albero intero al massimo)
+  const e = game({ progress: { cleared: 260, clearedEpic: 200, seen: ALL_SEEN, seals: 37, majors: 0 }, src });
+  e.w.__ev("Object.values(TREE_NODE).forEach((n) => { progress.tree[n.id] = n.max; }); openTree(); treeTab = 'barrier'"); e.frame(); e.save("135-albero-completo-schede.png");
+  e.w.__ev("treeTab = 'convert'"); e.frame(); e.save("136-converti.png");
+  e.w.__ev("progress.majors = 3; convertSeals('mods', 'majors')"); e.frame(); e.save("137-converti-modulo.png");
 }

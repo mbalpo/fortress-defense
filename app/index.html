@@ -1339,6 +1339,25 @@ function rollDrops(D, epic) {
   for (let i = 0; i < nm; i++) { const pc = pick(), r = rollRarity(D), fx = rollModFx(pc, r); bump(g.mods, modKey(pc, r, fx), 1); out.push({ kind: "mods", pc, r, fx }); }
   return out;
 }
+// Conversione dei Sigilli (1.45.0, DESIGN.md § 16) [deciso] (Marco, 11/12/2026): con l’albero intero al massimo 5 ◆ oppure 1 ✦ danno un pezzo o un Modulo,
+// leggendario o ancestrale, con le probabilità della tabella dei drop ristretta a quelle due rarità; conversioni libere
+const CONVERT = { seals: 5, majors: 1 };
+const treeFull = () => Object.values(TREE_NODE).every((n) => nodeLv(n) >= n.max);
+const convDiff = () => Math.max(diffOf(progress.cleared, false), progress.clearedEpic ? diffOf(progress.clearedEpic, true) : 0);   // [Claude] difficoltà più alta completata
+function convOdds() {                             // [leggendario, ancestrale], frazioni
+  const t = DROP_RARITY.reduce((a, [d, w]) => convDiff() >= d ? w : a, DROP_RARITY[0][1]), s = t[3] + t[4];
+  return s ? [t[3] / s, t[4] / s] : [1, 0];
+}
+let convLast = null;                              // ultimo oggetto ottenuto (schermata)
+function convertSeals(kind, cur) {                // kind: "pcs" | "mods"; cur: "seals" | "majors"; null se non si può
+  if (!treeFull() || runPending() || !CONVERT[cur] || progress[cur] < CONVERT[cur] || (kind !== "pcs" && kind !== "mods")) return null;
+  progress[cur] -= CONVERT[cur];
+  const g = progress.gear, pc = PIECE_IDS[Math.floor(Math.random() * PIECE_IDS.length)], r = Math.random() < convOdds()[1] ? 4 : 3;
+  let item;
+  if (kind === "pcs") { bump(g.pcs, pcKey(pc, r), 1); item = { kind, pc, r }; }
+  else { const fx = rollModFx(pc, r); bump(g.mods, modKey(pc, r, fx), 1); item = { kind, pc, r, fx }; }
+  convLast = item; saveProgress(); return item;
+}
 let gearGain = null;                              // oggetti presi nell’ultima vittoria (schermata di vittoria)
 // statistiche dell’equipaggiamento per la partita: frazioni (0,1 = 10%); i “+X% danni” del guardiano si sommano in pdmg (un solo bonus)
 const GEAR_CAP = { trate: 0.5 };                 // tetto della riduzione della ricarica delle torrette dai pezzi (1.43.0) [Claude, provvisorio]
@@ -3751,10 +3770,10 @@ function toMenu() {
 // schermata dell’albero: sezione (player | turrets | barrier), torretta scelta, nodo in attesa del secondo tocco
 let treeTab = "turrets", treeSel = "sky", treeArm = null, barrierTab = "nodes";   // treeSel: id della torretta o "types" (sezione condivisa)
 function openTree() { if (!treeOpen()) return; state = "tree"; treeArm = null; }
-const treeSection = () => treeTab;                // player | turrets | barrier
+const treeSection = () => treeTab;                // player | turrets | barrier | convert (1.45.0: solo con l’albero completo, niente da azzerare)
 function tapReset() {                            // “Azzera”: due tocchi, come “Abbandona”
   if (runPending()) return;
-  if (!sectionRefund(treeSection()).nodes) { treeArm = null; return; }
+  if (!SECTION_NODES[treeSection()] || !sectionRefund(treeSection()).nodes) { treeArm = null; return; }
   if (treeArm !== "reset") { treeArm = "reset"; return; }
   treeArm = null; resetSection(treeSection());
 }
@@ -4037,7 +4056,7 @@ resize();
    SALVATAGGIO: esporta e importa progressi e impostazioni
    File (JSON leggibile) oppure codice di testo "FD1:…" da copiare e incollare.
    ===================================================================== */
-const APP_VERSION = "1.44.2";
+const APP_VERSION = "1.45.0";
 const SAVE_GAME = "fortress-defense", SAVE_VERSION = 12, CODE_PREFIX = "FD1:";   // "fortress-defense" e "FD1:": nomi del primo nome del gioco, restano per i salvataggi già fatti (1.13.1)
 // versioni: 2: Sigilli, premi, nodi dell’albero, torrette equipaggiate · 3: equipaggiamento · 4: Sigilli maggiori · 5: blocchi (gear.lock, lk)
 // · 6: clearedEpic (livelli di Epica completati; dalle versioni precedenti si ricava dalle chiavi “e<N>” dei premi)

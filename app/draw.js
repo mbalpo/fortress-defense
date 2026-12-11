@@ -1243,20 +1243,23 @@ function treeScreen() {
   dim(0.92);
   button(8, 8, 62, 30, "‹ Menu", closeTree, { size: 12 });
   txt("ALBERO DEI SIGILLI", W / 2 + 6, 18, 16, "#e8eefc", "center", "800");
-  const rf = sectionRefund(treeSection()), armR = treeArm === "reset";
+  if (treeTab === "convert" && !treeFull()) treeTab = "turrets";   // scheda Converti solo con l’albero completo (1.45.0)
+  const conv = treeTab === "convert", rf = conv ? { seals: 0, majors: 0, nodes: 0 } : sectionRefund(treeSection()), armR = treeArm === "reset";
   if (runPending()) txt(SUSPENDED_MSG, W / 2 + 32, 36, 9, "#ffd166", "center", "600");   // sola lettura
   else if (armR) txt("Rimborso: " + rf.seals + " ◆ e " + rf.majors + " ✦ · tocca di nuovo “Azzera”", W / 2 + 22, 36, 10, "#ffd166", "center", "700");
   else txt("◆ " + progress.seals + (progress.seals === 1 ? " Sigillo" : " Sigilli") + " · ✦ " + progress.majors + (progress.majors === 1 ? " maggiore" : " maggiori") + " da spendere", W / 2 + 22, 36, 11, "#c9a2ff", "center", "700");
   if (!runPending() && rf.nodes)                 // azzeramento della sezione aperta: due tocchi
     button(292, 6, 60, 24, armR ? "Sicuro?" : "Azzera", tapReset, { size: 11, stroke: armR ? "#ffd166" : "#ff7a3d", color: armR ? "#ffd166" : "#e8eefc" });
-  TREE_TABS.forEach(([id, label], i) => {
+  const tabs = treeFull() ? [...TREE_TABS, ["convert", "Converti"]] : TREE_TABS, four = tabs.length > 3;   // 1.45.0: quarta scheda con l’albero completo
+  tabs.forEach(([id, label], i) => {
     const on = treeTab === id;
-    button(16 + i * 112, 50, 104, 30, label, () => { treeTab = id; treeArm = null; },
-      { size: 12, fill: on ? "rgba(201,162,255,0.18)" : "rgba(18,30,58,0.92)", stroke: on ? "#c9a2ff" : "#2c4272", color: on ? "#e8eefc" : "#9fb4d9" });
+    button(four ? 14 + i * 84 : 16 + i * 112, 50, four ? 78 : 104, 30, label, () => { treeTab = id; treeArm = null; },
+      { size: four ? 11 : 12, fill: on ? "rgba(201,162,255,0.18)" : "rgba(18,30,58,0.92)", stroke: on ? "#c9a2ff" : "#2c4272", color: on ? "#e8eefc" : "#9fb4d9" });
   });
   // righe alte 40 a passo 45; se non stanno nello schermo (10 nodi per torretta) il passo si stringe fino a far finire l’ultima a 636
   const rows = (list, y0) => { const step = Math.min(45, (636 - 40 - y0) / Math.max(1, list.length - 1)), h = Math.min(40, step - 3); list.forEach((n, i) => treeNodeRow(n, y0 + i * step, 0, 0, h)); };
-  if (treeTab === "player") {
+  if (conv) convertPanel();
+  else if (treeTab === "player") {
     txt("Guardiano · sblocchi e carte standard", 16, 98, 12, "#9fb4d9", "left", "700");
     rows(TREE.player, 112);
   } else if (treeTab === "turrets") {
@@ -1288,6 +1291,33 @@ function treeScreen() {
     } else treeAbilities();
   }
   if (treePick) startPicker(treePick);
+}
+// Conversione dei Sigilli (1.45.0, DESIGN.md § 16): due riquadri, Pezzo e Modulo, ognuno con “5 ◆” e “1 ✦”; sotto l’ultimo oggetto ottenuto
+function convertPanel() {
+  const [pl, pa] = convOdds(), busy = runPending();
+  fitTxt("Albero completo · Sigilli in equipaggiamento", 16, 100, 328, 12, "#c9a2ff", "left", "800");
+  fitTxt("Sempre leggendario o ancestrale: " + pctS(pl) + " e " + pctS(pa), 16, 120, 328, 11, "#e8eefc", "left", "600");
+  fitTxt("Probabilità dei drop della difficoltà " + convDiff() + ", tipo di pezzo a caso", 16, 136, 328, 10, "#9fb4d9", "left", "500");
+  [["pcs", "Pezzo", "Arma, guanti, testa, armatura, stivali o nucleo"], ["mods", "Modulo", "Con un effetto del suo pezzo, come nei drop"]].forEach(([kind, title, sub], i) => {
+    const y = 156 + i * 104;
+    rr(12, y, 336, 92, 10); ctx.fillStyle = "rgba(18,30,58,0.92)"; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = "#2c4272"; ctx.stroke();
+    txt(title + " leggendario o ancestrale", 24, y + 18, 13, "#e8eefc", "left", "800");
+    fitTxt(sub, 24, y + 36, 312, 10, "#9fb4d9", "left", "500");
+    [["seals", CONVERT.seals + " ◆", "#c9a2ff"], ["majors", CONVERT.majors + " ✦", "#ffd166"]].forEach(([cur, label, c], j) => {
+      const can = !busy && progress[cur] >= CONVERT[cur];
+      button(24 + j * 160, y + 48, 152, 34, "Spendi " + label, () => { if (can) convertSeals(kind, cur); },
+        { size: 13, stroke: can ? c : "#2c4272", color: can ? c : "#5f7299", fill: can ? "rgba(201,162,255,0.10)" : "rgba(18,30,58,0.92)" });
+    });
+  });
+  const it = convLast, y = 382;
+  if (busy) txt(SUSPENDED_MSG, W / 2, y, 10, "#ffd166", "center", "600");
+  else if (it) {
+    txt("Ottenuto", 16, y, 11, "#9fb4d9", "left", "700");
+    if (it.kind === "pcs") pieceIcon(it.pc, 30, y + 26, 22, rarColor(it.r)); else modIcon(it.pc, 30, y + 26, 18, rarColor(it.r));
+    fitTxt((it.kind === "pcs" ? PIECES[it.pc].name : "Modulo " + PIECES[it.pc].name.toLowerCase()) + " " + RARITY[it.r].name.toLowerCase(), 50, y + 20, 294, 13, rarColor(it.r), "left", "800");
+    if (it.kind === "mods") fitTxt(modText(it.fx, it.r), 50, y + 36, 294, 10, "#e8eefc", "left", "500");
+  }
+  txt("Pezzi e Moduli vanno nell’inventario dell’equipaggiamento.", W / 2, 448, 10, "#6f82ad", "center", "500");
 }
 // Carta iniziale (1.22.0): finestra sopra l’albero con le carte standard e le voci lv1 delle chain non bloccate; tocco = sceglie (di nuovo sulla scelta = nessuna carta)
 function startPicker(who) {

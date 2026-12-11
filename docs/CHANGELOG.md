@@ -3,6 +3,21 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.45.0 — Conversione dei Sigilli in equipaggiamento
+
+- **Decisione di Marco** (DESIGN.md § 16, “Conversione dei Sigilli”): con l’**albero intero al massimo** i Sigilli si convertono in equipaggiamento.
+  Due conversioni, **pezzo** o **Modulo**, a **5 ◆ oppure 1 ✦** l’una, libere; esce sempre un oggetto **leggendario o ancestrale**, con le probabilità della tabella dei drop
+  ristretta a queste due rarità (per esempio alla difficoltà 260: 73,3% e 26,7%).
+- Letture **[Claude]**: riga della tabella della difficoltà più alta completata (Standard o Epica + 30); tipo di pezzo a caso e effetto del Modulo dal pool del pezzo, come nei drop;
+  bloccata con una partita in sospeso; quarta scheda “**Converti**” nell’albero dei Sigilli, solo con l’albero completo (con 4 schede i pulsanti si stringono), un tocco = una conversione,
+  sotto “Ottenuto” con l’ultimo oggetto. Con “Azzera” di una sezione la scheda sparisce finché l’albero non torna completo. Salvataggio invariato.
+- Codice: `CONVERT`, `treeFull`, `convDiff`, `convOdds`, `convertSeals` in index.html; `convertPanel` e schede dell’albero in draw.js.
+- Test nuovo `tests/v145.js` (sblocco solo con l’albero completo; prezzi; pezzo e Modulo sempre leggendari o ancestrali, effetto nel pool; probabilità per difficoltà;
+  3000 conversioni vicine al 29,8% di ancestrali; tocchi sulla scheda; partita in sospeso; azzeramento). `npm test` tutti verdi.
+- Screenshot nuovi 135-137 (schede con l’albero completo, Converti, Modulo ottenuto), controllati; il titolo della scheda accorciato perché usciva dal bordo.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (anche HD-2D); scena nuova “Albero dei Sigilli · Converti”.
+- Checklist: aggiornata (versione 105, prima 103): gruppo nuovo “Conversione dei Sigilli (1.45)” da provare, letture di Claude, riferimento nella sezione dei Sigilli.
+
 ## 1.44.2 — Barriera riflettente e contrattacco nei nodi per tipo
 
 - **Decisione di Marco**: anche la **Barriera riflettente** (danno force) e il **contrattacco** del Modulo 10 (danno physical) ignorano la resistenza del tipo
