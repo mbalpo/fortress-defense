@@ -3,6 +3,17 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.45.1 — Rullo da slot machine nella conversione dei Sigilli
+
+- **Richiesta di Marco**: un effetto da slot machine per la scheda “Converti”, vista la casualità. Solo grafica: l’oggetto si estrae e si salva al tocco come nella 1.45.0
+  (chiudere l’app a metà giro non cambia niente); il rullo scorre per 1,6 s tra 15 oggetti finti rallentando e si ferma sull’oggetto ottenuto, con luci intorno alla cornice,
+  lampo all’arrivo e “ANCESTRALE!” per gli ancestrali. Un tocco durante il giro lo ferma subito, senza spendere. Valori e aspetto **[Claude]** (DESIGN.md § 16).
+  Stato del rullo (`convReel`, `convStart`, `convSpinning`, `CONV_SPIN`) in index.html, disegno (`convReelDraw`) in draw.js. Nessun suono nuovo.
+- Test: `tests/v145.js` (il tocco fa girare il rullo, 16 righe con l’oggetto vero per ultimo, spesa già fatta, tutte leggendarie o ancestrali; secondo tocco lo ferma senza spendere;
+  a fine giro “Ottenuto”). `npm test` tutti verdi. Screenshot nuovi 138 (rullo a metà giro) e 139 (ancestrale all’arrivo), controllati; rullo abbassato di 20 px per staccarlo dal riquadro del Modulo.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (anche HD-2D); scena nuova “Converti · rullo”.
+- Checklist: aggiornata (versione 106, prima 105): voce da provare sul rullo, letture di Claude.
+
 ## 1.45.0 — Conversione dei Sigilli in equipaggiamento
 
 - **Decisione di Marco** (DESIGN.md § 16, “Conversione dei Sigilli”): con l’**albero intero al massimo** i Sigilli si convertono in equipaggiamento.

@@ -1349,6 +1349,14 @@ function convOdds() {                             // [leggendario, ancestrale], 
   return s ? [t[3] / s, t[4] / s] : [1, 0];
 }
 let convLast = null;                              // ultimo oggetto ottenuto (schermata)
+// rullo da slot machine della schermata (1.45.1) [Claude]: solo aspetto; l’oggetto è già estratto e salvato. L’ultima riga della lista è l’oggetto ottenuto
+const CONV_SPIN = 1.6, CONV_ROWS = 16;
+let convReel = null;                              // { t0, list }
+function convStart() {
+  const [, pa] = convOdds(), fake = () => ({ kind: convLast.kind, pc: PIECE_IDS[Math.floor(Math.random() * PIECE_IDS.length)], r: Math.random() < pa ? 4 : 3 });
+  convReel = { t0: clock, list: [...Array.from({ length: CONV_ROWS - 1 }, fake), convLast] };
+}
+const convSpinning = () => !!convReel && clock - convReel.t0 < CONV_SPIN;
 function convertSeals(kind, cur) {                // kind: "pcs" | "mods"; cur: "seals" | "majors"; null se non si può
   if (!treeFull() || runPending() || !CONVERT[cur] || progress[cur] < CONVERT[cur] || (kind !== "pcs" && kind !== "mods")) return null;
   progress[cur] -= CONVERT[cur];
@@ -4056,7 +4064,7 @@ resize();
    SALVATAGGIO: esporta e importa progressi e impostazioni
    File (JSON leggibile) oppure codice di testo "FD1:…" da copiare e incollare.
    ===================================================================== */
-const APP_VERSION = "1.45.0";
+const APP_VERSION = "1.45.1";
 const SAVE_GAME = "fortress-defense", SAVE_VERSION = 12, CODE_PREFIX = "FD1:";   // "fortress-defense" e "FD1:": nomi del primo nome del gioco, restano per i salvataggi già fatti (1.13.1)
 // versioni: 2: Sigilli, premi, nodi dell’albero, torrette equipaggiate · 3: equipaggiamento · 4: Sigilli maggiori · 5: blocchi (gear.lock, lk)
 // · 6: clearedEpic (livelli di Epica completati; dalle versioni precedenti si ricava dalle chiavi “e<N>” dei premi)

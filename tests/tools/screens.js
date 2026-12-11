@@ -370,4 +370,6 @@ window.__x = { player: () => player, slots: () => slots, makeShooter, TURRETS, S
   e.w.__ev("Object.values(TREE_NODE).forEach((n) => { progress.tree[n.id] = n.max; }); openTree(); treeTab = 'barrier'"); e.frame(); e.save("135-albero-completo-schede.png");
   e.w.__ev("treeTab = 'convert'"); e.frame(); e.save("136-converti.png");
   e.w.__ev("progress.majors = 3; convertSeals('mods', 'majors')"); e.frame(); e.save("137-converti-modulo.png");
+  e.w.__ev("convertSeals('pcs', 'majors'); convStart(); convReel.t0 = clock - 0.6"); e.frame(); e.save("138-converti-rullo.png");   // 1.45.1: rullo a metà giro
+  e.w.__ev("convLast.r = 4; convReel.list[convReel.list.length - 1] = convLast; convReel.t0 = clock - CONV_SPIN - 0.1"); e.frame(); e.save("139-converti-ancestrale.png");
 }

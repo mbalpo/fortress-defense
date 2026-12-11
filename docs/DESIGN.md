@@ -1347,6 +1347,10 @@ Regole di calcolo **[Claude] [da rivedere]**:
   - schermata: quarta scheda “**Converti**” nell’albero dei Sigilli, visibile solo con l’albero completo; un tocco = una conversione; sotto, l’ultimo oggetto ottenuto.
     Se si azzera una sezione la scheda sparisce finché l’albero non torna completo.
 - Nessun cambio del salvataggio (si usano ◆, ✦ e inventario di sempre).
+- **Rullo da slot machine** (1.45.1, richiesta di Marco; aspetto **[Claude]**): l’oggetto si estrae e si salva al tocco, come prima; poi un rullo scorre per **1,6 s**
+  tra 15 oggetti finti (pezzo a caso, leggendario o ancestrale con le stesse probabilità) rallentando, e si ferma sull’oggetto vero. Luci gialle che corrono
+  intorno alla cornice durante il giro, poi del colore della rarità; lampo all’arrivo; “ANCESTRALE!” se è ancestrale. Un tocco durante il giro lo ferma subito, senza spendere.
+  Nessun suono nuovo.
 
 ## 17. Ranger e Protezione planetaria (costruiti: 1.16.0-1.21.0)
 

@@ -63,6 +63,13 @@ console.log("— Schermata: scheda Converti, tocchi, partita in sospeso, azzeram
   console.log("testi:", /Pezzo leggendario o ancestrale/.test(t), /Modulo leggendario o ancestrale/.test(t), /Spendi 5 ◆/.test(t), /Spendi 1 ✦/.test(t),
     "· tocco su 5 ◆ → ◆", after[0], after[1], "· tocco su 1 ✦ senza ✦ → ◆", after2[0], "✦", after2[1], "· “Ottenuto”", /Ottenuto/.test(t2),
     ok(/Pezzo leggendario o ancestrale/.test(t) && /Spendi 5 ◆/.test(t) && /Spendi 1 ✦/.test(t) && after[0] === 5 && after[1] === "pcs" && after2[0] === 5 && after2[1] === 0 && /Ottenuto/.test(t2)));
+  ev("progress.seals = 10; convReel = null"); g.tap(100, 221);
+  const spin = J(ev, "[convSpinning(), convReel.list.length, convReel.list[convReel.list.length - 1] === convLast, progress.seals, convReel.list.every((q) => q.r >= 3)]");
+  g.tap(100, 221); const stop = J(ev, "[convReel, progress.seals]");
+  ev("progress.seals = 10"); g.tap(100, 221); ev("convReel.t0 = clock - CONV_SPIN - 1"); g.texts.length = 0; g.frame(); const t3 = g.texts.join("|");
+  console.log("rullo: tocco → gira", spin[0], "·", spin[1], "righe, l’ultima è l’oggetto ottenuto", spin[2], "· già speso (◆ 10 →", spin[3] + ") · tutte leggendarie o ancestrali", spin[4],
+    "· secondo tocco durante il giro: fermo", stop[0] === null, "e nessuna spesa (◆", stop[1] + ") · finito: “Ottenuto”", /Ottenuto/.test(t3),
+    ok(spin[0] && spin[1] === 16 && spin[2] && spin[3] === 5 && spin[4] && stop[0] === null && stop[1] === 5 && /Ottenuto/.test(t3) && !/Estrazione/.test(t3)));
   ev("suspended = { v: 1 }"); const sp = ev("convertSeals('pcs', 'seals')"); ev("suspended = null");
   ev("resetSection('barrier')"); g.frame();
   console.log("partita in sospeso:", sp, "· dopo “Azzera” della barriera: albero completo", ev("treeFull()"), "· scheda", ev("treeTab"), "· conversione", ev("convertSeals('pcs', 'seals')"),

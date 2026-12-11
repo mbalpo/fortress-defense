@@ -1305,19 +1305,46 @@ function convertPanel() {
     fitTxt(sub, 24, y + 36, 312, 10, "#9fb4d9", "left", "500");
     [["seals", CONVERT.seals + " ◆", "#c9a2ff"], ["majors", CONVERT.majors + " ✦", "#ffd166"]].forEach(([cur, label, c], j) => {
       const can = !busy && progress[cur] >= CONVERT[cur];
-      button(24 + j * 160, y + 48, 152, 34, "Spendi " + label, () => { if (can) convertSeals(kind, cur); },
+      button(24 + j * 160, y + 48, 152, 34, "Spendi " + label, () => { if (convSpinning()) convReel = null; else if (can && convertSeals(kind, cur)) convStart(); },   // durante il giro un tocco lo ferma
         { size: 13, stroke: can ? c : "#2c4272", color: can ? c : "#5f7299", fill: can ? "rgba(201,162,255,0.10)" : "rgba(18,30,58,0.92)" });
     });
   });
-  const it = convLast, y = 382;
-  if (busy) txt(SUSPENDED_MSG, W / 2, y, 10, "#ffd166", "center", "600");
-  else if (it) {
-    txt("Ottenuto", 16, y, 11, "#9fb4d9", "left", "700");
-    if (it.kind === "pcs") pieceIcon(it.pc, 30, y + 26, 22, rarColor(it.r)); else modIcon(it.pc, 30, y + 26, 18, rarColor(it.r));
-    fitTxt((it.kind === "pcs" ? PIECES[it.pc].name : "Modulo " + PIECES[it.pc].name.toLowerCase()) + " " + RARITY[it.r].name.toLowerCase(), 50, y + 20, 294, 13, rarColor(it.r), "left", "800");
-    if (it.kind === "mods") fitTxt(modText(it.fx, it.r), 50, y + 36, 294, 10, "#e8eefc", "left", "500");
+  const it = convLast;
+  if (busy) txt(SUSPENDED_MSG, W / 2, 412, 10, "#ffd166", "center", "600");
+  else if (it) convReelDraw(it);
+  txt("Pezzi e Moduli vanno nell’inventario dell’equipaggiamento.", W / 2, 486, 10, "#6f82ad", "center", "500");
+}
+// Rullo da slot machine (1.45.1, richiesta di Marco) [Claude]: solo disegno. L’oggetto è già estratto e salvato al tocco; il rullo scorre per CONV_SPIN s
+// tra oggetti finti (pezzo e rarità a caso con le stesse probabilità) rallentando, e si ferma sull’oggetto vero; un tocco durante il giro lo ferma subito.
+// stato del rullo (convReel, convStart, convSpinning) in index.html, accanto a convLast
+const itemName = (it) => (it.kind === "pcs" ? PIECES[it.pc].name : "Modulo " + PIECES[it.pc].name.toLowerCase()) + " " + RARITY[it.r].name.toLowerCase();
+function convReelDraw(it) {
+  const X = 12, Y = 392, Wd = 336, Hh = 56, spin = convSpinning(), k = convReel ? Math.min(1, (clock - convReel.t0) / CONV_SPIN) : 1;
+  const done = !spin, flash = convReel && done ? Math.max(0, 1 - (clock - convReel.t0 - CONV_SPIN) / 0.6) : 0;   // lampo all’arrivo
+  // cornice con le luci che si accendono a turno durante il giro
+  rr(X, Y, Wd, Hh, 12); ctx.fillStyle = "rgba(10,16,32,0.96)"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = done ? rarColor(it.r) : "#ffd166"; ctx.stroke();
+  for (let i = 0; i < 14; i++) {
+    const lx = X + 14 + i * 24.5, on = spin ? (Math.floor(clock * 14) + i) % 3 === 0 : (i + Math.floor(clock * 3)) % 2 === 0;
+    for (const ly of [Y - 5, Y + Hh + 5]) disc(lx, ly, 2.4, on ? (done ? rarColor(it.r) : "#ffd166") : "#3a4a70");
   }
-  txt("Pezzi e Moduli vanno nell’inventario dell’equipaggiamento.", W / 2, 448, 10, "#6f82ad", "center", "500");
+  // il rullo: righe alte Hh, posizione con rallentamento (cubica), ritagliate dalla finestra
+  const list = convReel ? convReel.list : [it], pos = (1 - Math.pow(1 - k, 3)) * (list.length - 1);
+  ctx.save(); rr(X + 2, Y + 2, Wd - 4, Hh - 4, 10); ctx.clip();
+  for (let d = -1; d <= 1; d++) {
+    const i = Math.floor(pos) + d, q = list[i]; if (!q) continue;
+    const yy = Y + Hh / 2 + (i - pos) * Hh, c = rarColor(q.r);
+    if (q.kind === "pcs") pieceIcon(q.pc, X + 30, yy, 26, c); else modIcon(q.pc, X + 30, yy, 20, c);
+    const last = done && i === list.length - 1;
+    fitTxt(itemName(q), X + 54, yy - (last && q.kind === "mods" ? 7 : 0), Wd - 70, 14, c, "left", "800");
+    if (last && q.kind === "mods") fitTxt(modText(q.fx, q.r), X + 54, yy + 11, Wd - 70, 10, "#e8eefc", "left", "500");
+  }
+  ctx.restore();
+  if (spin) { ctx.fillStyle = "rgba(10,16,32,0.55)"; ctx.fillRect(X + 2, Y + 2, Wd - 4, 8); ctx.fillRect(X + 2, Y + Hh - 10, Wd - 4, 8); }   // sfumatura sopra e sotto
+  // indicatori ai lati, come una slot machine
+  for (const [x0, dir] of [[X - 1, 1], [X + Wd + 1, -1]]) poly([[x0, Y + Hh / 2 - 7], [x0 + 9 * dir, Y + Hh / 2], [x0, Y + Hh / 2 + 7]], "#ffd166");
+  txt(spin ? "Estrazione…" : "Ottenuto", 16, Y - 20, 11, spin ? "#ffd166" : "#9fb4d9", "left", "700");
+  if (done && it.r === 4) txt("ANCESTRALE!", 344, Y - 20, 12, rarColor(4), "right", "800");
+  if (flash > 0) { rr(X, Y, Wd, Hh, 12); ctx.lineWidth = 2 + 6 * flash; ctx.strokeStyle = rarColor(it.r); ctx.globalAlpha = flash; ctx.stroke(); ctx.globalAlpha = 1; }
 }
 // Carta iniziale (1.22.0): finestra sopra l’albero con le carte standard e le voci lv1 delle chain non bloccate; tocco = sceglie (di nuovo sulla scelta = nessuna carta)
 function startPicker(who) {
