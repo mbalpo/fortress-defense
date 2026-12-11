@@ -11,6 +11,7 @@ Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenera
 - Test: `tests/v144.js` (contrattacco ×0,75 con Resistenza Physical al 10; Barriera riflettente ×0,55 con Resistenza Force al 2), schema in `run.js`. `npm test` tutti verdi.
 - Catalogo grafico: rigenerato da `npm test` → docs/catalogo-grafico.html (solo versione e impronta del sorgente, nessun disegno cambiato).
 - Checklist: aggiornata (versione 102, prima 101): letture di Claude con Barriera riflettente e contrattacco.
+- Dopo la pubblicazione, solo documenti: Protezione planetaria livello 10 (47,5 → 33,3% con il Ramo Tipi rivisto) lasciata così **[deciso]** (Marco), scritto in DESIGN.md § 5. Test: nessuno (solo testo). Checklist: non cambiata (la voce da decidere era già stata tolta nella versione 101).
 
 ## 1.44.1 — Livello 140 ritarato, Addestramento dal 90, Barriera ustionante nei nodi per tipo
 

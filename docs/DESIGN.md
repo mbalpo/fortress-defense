@@ -244,6 +244,7 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
   - Campagna senza ranger: 40 73,3 → 73,3 · 60 50,8 → 50,8 · 80 53,3 → 54,2 · 100 53,3 → 48,3 · **140 35,8 → 25,8** · 180 75,0 → 80,0.
   - Con **Atlante + Epsilon** (supporto physical e conversione physical; livello 5 all’80, 10 al 140, 15 al 240): 80 60,0 → 61,7 · **140 53,3 → 32,5** · 240 88,3 → 96,7.
   - Protezione planetaria (`planet.js 1,5,10 12`, 5 tipi, 120 partite per livello): 1 30,8 → 30,8 · 5 30,0 → 26,7 · **10 47,5 → 33,3**.
+    Livello 10 di ogni continente (media dei 5), bot con albero ed equipaggiamento attesi al 105 della campagna, senza ranger. Nessuna ritaratura **[deciso]** (Marco, 11/12/2026: “va bene così com’è”).
   - Lettura: i nodi per tipo davano +6% di danno contro **tutti** i nemici; ora contano solo contro i nemici del proprio tipo. Al 140 e al livello 10 planetario il ramo rende meno
     (oltre il rumore di circa ±9 punti); al 180 e al 240 rende di più, perché costa meno e i ◆ vanno ad altri nodi. Nessun valore ritarato **[deciso]** (Marco, 11/12/2026: “Sì, Fase 2”).
     La calibrazione di riferimento (pesi di sempre) non cambia fino al 180.
