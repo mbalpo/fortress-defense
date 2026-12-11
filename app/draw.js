@@ -1268,7 +1268,7 @@ function treeScreen() {
       else { ctx.save(); ctx.beginPath(); ctx.rect(x + 2, y + 2, 48, 32); ctx.clip(); TURRET_ART[id](x + 26, y + 32, c); ctx.restore(); }
       txt(progress.loadout.includes(id) ? "in campo" : own + "/" + all, x + 26, y + 38, 9, progress.loadout.includes(id) ? "#c9a2ff" : own ? "#e8eefc" : "#6f82ad", "center", "700");
     });
-    if (treeSel === "types") { txt("Sezione condivisa · solo torrette", 16, 198, 13, "#c9a2ff", "left", "800"); rows(TREE.types, 212); }
+    if (treeSel === "types") { txt("Sezione condivisa · torrette e supporti", 16, 198, 13, "#c9a2ff", "left", "800"); rows(TREE.types, 212); }
     else {
       const d = TURRETS[treeSel];
       txt(d.name, 16, 198, 13, TYPES[d.type].color, "left", "800");

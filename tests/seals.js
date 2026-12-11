@@ -100,7 +100,7 @@ console.log("— Salvataggio versione 2 —");
   console.log("caricato: Sigilli", ev("progress.seals"), "| premi", ev("progress.claims.join()"), "| nodi", ev("Object.keys(progress.tree).join()"),
     ok(ev("progress.seals") === 5 && ev("progress.claims.join()") === "s31,s31p" && ev("Object.keys(progress.tree).join()") === "sky:burn1"));
   const save = JSON.parse(ev("JSON.stringify(makeSave())"));
-  console.log("esportato: versione", save.version, "| Sigilli", save.progress.seals, ok(save.version === 11 && save.progress.seals === 5 && save.progress.tree["sky:burn1"] === 1));
+  console.log("esportato: versione", save.version, "| Sigilli", save.progress.seals, ok(save.version === 12 && save.progress.seals === 5 && save.progress.tree["sky:burn1"] === 1));
   const v1 = JSON.stringify({ game: "fortress-defense", version: 1, progress: { cleared: 12, seen: [] }, settings: {} });
   const d1 = JSON.parse(ev(`JSON.stringify(parseSave(${JSON.stringify(v1)}))`));
   console.log("versione 1 importata: livelli", d1.cleared, "| Sigilli", d1.seals, "| nodi", Object.keys(d1.tree).length, ok(d1.cleared === 12 && d1.seals === 0 && !Object.keys(d1.tree).length));
@@ -114,7 +114,7 @@ console.log("— Fase 2: nodi a livelli —");
   const { ev } = fresh(40, { seals: 100, majors: 10 });
   console.log("nodi: Sky Guard", ev("TREE.sky.length"), "| guardiano", ev("TREE.player.length"), "| tipi", ev("TREE.types.length"), "| barriera", ev("TREE.barrier.length"),
     "| carte standard della Sky Guard:", ev("TREE.sky.filter((n) => n.kind === 'level').map((n) => n.id).join(' ')"),
-    ok(ev("TREE.sky.length") === 12 && ev("TREE.player.length") === 12 && ev("TREE.types.length") === 8 && ev("TREE.barrier.length") === 8));   // 1.22.0: Carta iniziale e Carta extra; 1.30.0: Specializzazione e Tetto della riduzione; 1.43.0: Danno maggiorato delle torrette (tipi)
+    ok(ev("TREE.sky.length") === 12 && ev("TREE.player.length") === 12 && ev("TREE.types.length") === 9 && ev("TREE.barrier.length") === 8));   // 1.44.0: Addestramento dei supporti (tipi); 1.22.0: Carta iniziale e Carta extra; 1.30.0: Specializzazione e Tetto della riduzione; 1.43.0: Danno maggiorato delle torrette (tipi)
   const costs = [], mc = []; for (let i = 0; i < 21; i++) { const before = ev("progress.seals"), mb = ev("progress.majors"); ev("buyNode(TREE_NODE['sky:std:dmg'])"); costs.push(before - ev("progress.seals")); mc.push(mb - ev("progress.majors")); }
   console.log("Danno maggiorato della Sky Guard, livelli 1-20 e oltre: costi", costs.join(""), "(totale " + costs.reduce((a, b) => a + b) + ") | maggiori", mc.join(""), "| stato", ev("nodeState(TREE_NODE['sky:std:dmg'])"),
     ok(costs.join("") === "111112222233333444440" && mc.join("") === "100001000010000100000" && ev("nodeState(TREE_NODE['sky:std:dmg'])") === "max"));
@@ -127,7 +127,7 @@ console.log("— Fase 2: nodi a livelli —");
     ok(ev("nodeState(TREE_NODE['player:fan'])") === "poor" && ev("nodeState(TREE_NODE['barrier:hp'])") === "ready"));
   console.log("livelli massimi: Danno maggiorato", ev("TREE_NODE['sky:std:dmg'].max"), "| +1 missile", ev("TREE_NODE['sky:std:msl'].max"), "| Danno Fire", ev("TREE_NODE['types:dmg:fire'].max"),
     "| tutte", ev("TREE_NODE['types:all'].max"), "| Vita %", ev("TREE_NODE['barrier:hp'].max"), "| Più carte", ev("TREE_NODE['barrier:cards'].max"),
-    ok(ev("[TREE_NODE['sky:std:dmg'].max, TREE_NODE['sky:std:msl'].max, TREE_NODE['types:dmg:fire'].max, TREE_NODE['types:all'].max, TREE_NODE['barrier:hp'].max, TREE_NODE['barrier:cards'].max].join()") === "20,5,20,20,20,5"));
+    ok(ev("[TREE_NODE['sky:std:dmg'].max, TREE_NODE['sky:std:msl'].max, TREE_NODE['types:dmg:fire'].max, TREE_NODE['types:all'].max, TREE_NODE['barrier:hp'].max, TREE_NODE['barrier:cards'].max].join()") === "20,5,10,20,20,5"));
   ev("buyNode(TREE_NODE['barrier:hp'])"); console.log("Riduzione danno senza maggiori:", ev("nodeState(TREE_NODE['barrier:red'])"), ok(ev("nodeState(TREE_NODE['barrier:red'])") === "poor"));
   ev("progress.majors = 1"); ev("buyNode(TREE_NODE['barrier:red'])");
   console.log("Riduzione danno oltre il livello di Vita %:", ev("nodeState(TREE_NODE['barrier:red'])"), "| dopo Vita % al 2:", (ev("buyNode(TREE_NODE['barrier:hp'])"), ev("nodeState(TREE_NODE['barrier:red'])")),
@@ -138,8 +138,8 @@ console.log("— Fase 2: nodi a livelli —");
   const set = (tree) => fresh(40, { tree }).ev;
   const e1 = set({ "sky:std:dmg": 5, "sky:std:msl": 3, "rail:std:pierce": 5, "rail:std:cd": 5, "hive:std:hits": 5, "tesla:std:bounce": 5, "types:dmg:fire": 2, "types:all": 1 });
   const v = (c) => +(+e1(c)).toFixed(4);
-  console.log("Sky Guard, 1 pila di Danno al livello 5 + Fire 2 + tutte 1: danno ×" + v("(() => { const s = makeShooter(TURRETS.sky, 0, 0); s.up.dmg = 1; return dmgM(s); })()"),
-    "(atteso 1,75 × 1,15 = " + (1.75 * 1.15).toFixed(4) + ")", ok(v("(() => { const s = makeShooter(TURRETS.sky, 0, 0); s.up.dmg = 1; return dmgM(s); })()") === +(1.75 * 1.15).toFixed(4)));
+  console.log("Sky Guard, 1 pila di Danno al livello 5 + Resistenza Fire 2 (niente danno dalla 1.44.0) + tutte 1: danno ×" + v("(() => { const s = makeShooter(TURRETS.sky, 0, 0); s.up.dmg = 1; return dmgM(s); })()"),
+    "(atteso 1,75 × 1,03 = " + (1.75 * 1.03).toFixed(4) + ")", ok(v("(() => { const s = makeShooter(TURRETS.sky, 0, 0); s.up.dmg = 1; return dmgM(s); })()") === +(1.75 * 1.03).toFixed(4)));
   console.log("+1 missile al livello 3: malus", v("stdM(makeShooter(TURRETS.sky, 0, 0), 'msl', 0.85)"), "| Teslacoil +1 rimbalzo al 5:", v("stdM(makeShooter(TURRETS.tesla, 0, 0), 'bounce', 0.85)"),
     ok(v("stdM(makeShooter(TURRETS.sky, 0, 0), 'msl', 0.85)") === 1 && v("stdM(makeShooter(TURRETS.tesla, 0, 0), 'bounce', 0.85)") === 1.1));
   console.log("Railgun al 5: perforazione per pila", v("stdC(makeShooter(TURRETS.rail, 0, 0), 'pierce', 1)"), "| ricarica per pila", v("stdR(makeShooter(TURRETS.rail, 0, 0), 'cd', 0.88)"),

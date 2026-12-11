@@ -237,6 +237,16 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
     dal 40 tutti sopra il 50%. Epica (diff. 50 · 80 · 100 · 150): 55,0 · 91,7 · 76,7 · 53,3%. L’Epica alla difficoltà 80 non cambia col `FINAL_BOSS_K[80]` (91,7% prima e dopo).
   - **Protezione planetaria** (`planet.js 1,5,10 12`, 120 partite per livello, 5 tipi; 1.42.1 → 1.43.0): livello 1 26,7 → **20,0%** · 5 30,0 → 31,7% · 10 50,8 → 53,3%.
     Solo il livello 1 scende (ondata media più bassa: le torrette crescono, ma con le ondate sovrapposte all’inizio pesa il guardiano più debole). Nessun valore ritarato **[deciso]** (Marco).
+- **Ramo Tipi rivisto (1.44.0, § 16)** **[Claude]** (misura del 11/12/2026, prima della costruzione: il ramo nuovo simulato con sostituzioni nel sorgente, `tests/tools/tipi-rivisto.js`;
+  `EQUIP=1.5 TIPI_W=1 node tests/tools/curva.js L 60 1 1.5`, 120 partite per livello, semi 1-60 per bot, stessi semi prima → dopo; percentuali di vittoria).
+  Con i pesi di spesa di sempre i bot non comprano i nodi per tipo prima del 180 circa (i ✦ vanno ad altri nodi) e prima e dopo sarebbero uguali: con `TIPI_W=1` i nodi per tipo
+  (e l’Addestramento, solo con un supporto equipaggiato) pesano come “Danno di tutte le torrette”, nelle due versioni. Al 40 e al 60 i bot non hanno ✦ per il ramo: numeri identici.
+  - Campagna senza ranger: 40 73,3 → 73,3 · 60 50,8 → 50,8 · 80 53,3 → 54,2 · 100 53,3 → 48,3 · **140 35,8 → 25,8** · 180 75,0 → 80,0.
+  - Con **Atlante + Epsilon** (supporto physical e conversione physical; livello 5 all’80, 10 al 140, 15 al 240): 80 60,0 → 61,7 · **140 53,3 → 32,5** · 240 88,3 → 96,7.
+  - Protezione planetaria (`planet.js 1,5,10 12`, 5 tipi, 120 partite per livello): 1 30,8 → 30,8 · 5 30,0 → 26,7 · **10 47,5 → 33,3**.
+  - Lettura: i nodi per tipo davano +6% di danno contro **tutti** i nemici; ora contano solo contro i nemici del proprio tipo. Al 140 e al livello 10 planetario il ramo rende meno
+    (oltre il rumore di circa ±9 punti); al 180 e al 240 rende di più, perché costa meno e i ◆ vanno ad altri nodi. Nessun valore ritarato **[deciso]** (Marco, 11/12/2026: “Sì, Fase 2”).
+    La calibrazione di riferimento (pesi di sempre) non cambia fino al 180.
 
 ## 6. Nemici, stati e interfaccia dei nemici
 
@@ -280,6 +290,8 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
   Versione 9 (1.22.0): in più `progress.startCards` (Carta iniziale per entità, § 16); le versioni precedenti si importano senza carte scelte. **[Claude]**
   Versione 11 (1.43.0): in più `progress.r143` (Danno maggiorato del guardiano già rimborsato, § 16 “Torrette essenziali”); le versioni precedenti si importano
   con il nodo `player:std:dmg` azzerato e Sigilli e maggiori restituiti, con l’avviso nel menu. Lo stesso vale per i progressi locali senza `r143`. **[deciso]** (Marco, 10/12/2026)
+  Versione 12 (1.44.0): in più `progress.r144` (nodi per tipo già rimborsati, § 16 “Ramo Tipi rivisto”); le versioni precedenti e i progressi locali senza `r144` si importano
+  con i nodi `types:dmg:<tipo>` azzerati e Sigilli e maggiori restituiti con i costi di prima, con l’avviso nel menu. **[deciso]** (Marco, 11/12/2026)
   Le versioni 1 e 2 si importano con l’inventario vuoto; pezzi, Moduli e installazioni non validi (tipi o effetti sconosciuti, doppioni, più Moduli degli slot) vengono scartati. **[Claude]**
   Se il formato cambia: alzare `SAVE_VERSION` e gestire la migrazione in `parseSave`. Non esporta la partita in sospeso (§ 2). L’import accetta anche file con `aim` (versioni precedenti) e lo ignora; la versione del formato non cambia. **[Claude]**
 - `localStorage`: `fortress-progress-v1` (livelli, nemici scoperti, Sigilli e albero, equipaggiamento; la chiave non cambia, i campi nuovi mancanti valgono zero), `fortress-proto-v1` (impostazioni).
@@ -913,7 +925,7 @@ Regole di calcolo **[Claude] [da rivedere]**:
 - % della vita massima (20): un tiro per salva, sul primo nemico colpito; al massimo il doppio del danno del guardiano (14 oggi).
 - Probabilità (22, 29, 30): si tira una volta a inizio battaglia (22 a ogni ondata); su pezzi diversi le probabilità si sommano fino al 100%.
 - **Fusione di un equip con Moduli inseriti**: i Moduli tornano in inventario. **[deciso]**
-- **Beneficiari**: equip e Moduli potenziano personaggio e barriera; le torrette beneficiano dei potenziamenti sbloccati con i Sigilli. Anche barriera e guardiano hanno un albero dei Sigilli (§ 16); i nodi “del tipo” valgono solo per le torrette. **[deciso]**
+- **Beneficiari**: equip e Moduli potenziano personaggio e barriera; le torrette beneficiano dei potenziamenti sbloccati con i Sigilli. Anche barriera e guardiano hanno un albero dei Sigilli (§ 16); i nodi “del tipo” valgono per torrette e supporti (dalla 1.44.0, § 16 “Ramo Tipi rivisto”). **[deciso]**
   Eccezione **[deciso]**: gli effetti dei Moduli 23-28 (danni delle torrette) e 30 (torrette dal lv2) valgono per le torrette.
 - **Vincoli di design**: nessun effetto dà scelte o carte in più da prendere (il budget di scelte del § 4 resta valido); i bonus dello stesso tipo si sommano; gli effetti sulla vita della barriera hanno un tetto per partita; i bonus al danno sono in percentuale. **[Claude]** (accettati da Marco)
   Eccezione **[deciso]**: sono ammessi gli effetti che cambiano quali carte compaiono o da che livello si parte (21 refresh, 22 quattro carte
@@ -974,6 +986,7 @@ Regole di calcolo **[Claude] [da rivedere]**:
     non sono gratis: **1 Sigillo**. Chi aveva già completato il 40 con un salvataggio precedente le tiene **[deciso]**.
   - **Carta iniziale** (1.22.0, guardiano e ogni torretta): **3 maggiori**, un livello. **Carta extra** (1.22.0, barriera): livello 1 **3 maggiori**, livelli 2-5 **1 maggiore + 1 Sigillo** ciascuno. **[deciso]** (Marco)
   - Nodi già comprati con i costi vecchi restano. Totale di maggiori per l’albero intero: guardiano 16, ogni torretta 12, sezione per tipo 25, barriera 15 (188 in tutto; fino alla 1.21.0 13, 9, 25, 8: 145).
+    Dalla 1.43.0 sezione per tipo 29 (192 in tutto); dalla 1.44.0 **23** (nodi per tipo a 10 livelli con 2 ✦, Addestramento 4 ✦): **186** in tutto (§ 16 “Ramo Tipi rivisto”).
 - **Flusso** **[deciso]**: i Sigilli cadono dal **livello 31** (nessuno prima). Standard: **1** per livello; Epica: **2** per livello (2 al primo completamento e 2 al premio della cupola al 100%, 4 in tutto), dal livello 1 di Epica. **[deciso]** (Marco; prima 3 e 3, **[da misurare]**)
   Si riscuotono al primo completamento. Non si riottengono completando di nuovo il livello, tranne **una sola volta per livello e modalità**, completandolo con la
   **barriera al 100% a fine livello** (la vita si misura alla fine: contano anche cure e Backup). Ogni livello e modalità paga quindi al massimo due volte.
@@ -1014,7 +1027,7 @@ Regole di calcolo **[Claude] [da rivedere]**:
   9. **Barriera impenetrabile**: ogni X secondi la barriera guadagna 1 immunità a un colpo; X scende con il livello, minimo 20 s.
 
 ### Torrette
-- **Sezione condivisa per tipo** **[deciso]**: danno del tipo, durata degli status, danno di tutte le torrette. Valgono **solo per le torrette** (il guardiano ha già il suo albero e l’equipaggiamento).
+- **Sezione condivisa per tipo** **[deciso]**: resistenza ignorata del tipo, durata degli status, danno di tutte le torrette, Danno maggiorato delle torrette (solo torrette; i nodi per tipo valgono anche per i supporti) e Addestramento dei supporti (dalla 1.44.0, “Ramo Tipi rivisto”). Il guardiano no (ha già il suo albero e l’equipaggiamento).
 - **Nodi per ogni torretta (11)** **[deciso]** (erano 9: il level up lv1 è stato aggiunto nella 1.9.4, la Carta iniziale nella 1.22.0, Marco):
   - sblocco della chain da 3 voci (3 nodi, in sequenza);
   - sblocco di uno dei due lv2 dell’altra chain (1);
@@ -1082,7 +1095,7 @@ Regole di calcolo **[Claude] [da rivedere]**:
 - **Guardiano**: Danno maggiorato come le torrette (20 livelli); +1 proiettile: solo riduzione del malus (3 livelli, zero al 3); Ventaglio ampliato: +1 proiettile secondario
   per livello (3 livelli, da 4 a 7, sempre entro ±0,6 rad). +1 perforazione resta senza nodo.
   Dalla 1.43.0 il Danno maggiorato del **guardiano** vale **0,1 per livello** invece di 0,4 (al 20: pila +75% invece di +225%); costi e livelli uguali (§ 16 “Torrette essenziali”).
-- **Sezione condivisa “Tipi”** (solo torrette): danno di un tipo +6% per livello (5 nodi, **fino al 20**: +120%), danno di tutte le torrette +3% (**fino al 20**: +60%), **durata degli stati +6%** (fino al 5)
+- **Sezione condivisa “Tipi”** (solo torrette): nodi per tipo dalla 1.44.0 come in “Ramo Tipi rivisto” (sotto), danno di tutte le torrette +3% (**fino al 20**: +60%), **durata degli stati +6%** (fino al 5)
   (un solo nodo globale: la domanda “per tipo o globale” resta aperta). La durata vale per gli stati delle torrette (rallentamento, bruciatura, indebolimento, paralisi,
   vulnerabilità, distruzione, scia combustibile) e quindi anche per le combo del guardiano che usano gli effetti delle torrette.
 - **Barriera** (5 livelli, Vita % fino al 20: +200%): Vita % +10% → Riduzione danno −3% → da qui Vita fissa +10, Riduzione cooldown abilità −5% (oggi vale solo per la repulsione segnaposto
@@ -1289,6 +1302,30 @@ Regole di calcolo **[Claude] [da rivedere]**:
 - **Punti aperti decisi** (Marco, 10/12/2026): statistiche in più dei pezzi e tetto della ricarica (§ 15) restano come proposti **[deciso]**; il guardiano da solo al 180 (58% dei bot)
   va bene così, perché con le torrette sono loro a fare il 63-75% del danno **[deciso]**; Protezione planetaria livello 1 (dal 27% al 20%) senza ritaratura **[deciso]**.
 
+### Ramo Tipi rivisto
+**[deciso]** (Marco, 11/12/2026, su proposta di Claude).
+- **Nodi per tipo** (5): non danno più danno. **Resistenza ignorata +5% a livello, 10 livelli** (fino al 50%: contro un nemico del proprio tipo il ×0,5 diventa ×0,75).
+  Le debolezze non cambiano. Valgono per **torrette e supporti**, **non** per i colpi del guardiano, compresa la quota convertita dai ranger.
+  Costo per nodo: 15 ◆ e 2 ✦ (1 ✦ ai livelli 1 e 6).
+- **Addestramento dei supporti** (nodo nuovo): +6% di danno a livello per Alfa, Omega, Sigma, Gamma ed Epsilon, 20 livelli (+120%); le conversioni no.
+  50 ◆ e 4 ✦ (1 ✦ ai livelli 1, 6, 11, 16). Si compra dal livello **60** di Standard completato.
+- Invariati: Danno maggiorato delle torrette, Danno di tutte le torrette, Durata degli stati.
+- **Rimborso automatico**: i livelli comprati nei nodi per tipo di prima tornano a zero e restituiscono i ◆ e ✦ spesi, una volta sola
+  (al primo avvio o importando un salvataggio precedente), con un avviso nel menu.
+- Totali: ramo Tipi 230 ◆ e 23 ✦ (prima 355 e 29); albero intero 1832 ◆ e 186 ✦ (verificati nel codice: `tests/v144.js`, `tests/nodi200.js`).
+- Dettagli **[Claude] [da rivedere]**: conta il **tipo del danno** inflitto, anche quando viene da una combo o da uno stato (bruciature);
+  con nemici che resistono tra il 25% e il 60% (Protezione planetaria) si ignora la stessa quota della loro resistenza;
+  se un altro effetto ignora tutta la resistenza vale quello, senza sommarsi.
+- **Costruito (1.44.0)** · letture e testi **[Claude] [da rivedere]**:
+  - id invariati (`types:dmg:<tipo>`), nome “**Resistenza Fire**” ecc., testo “ignorata al 25%: ×0,63 invece di ×0,5”; Addestramento `types:train`, ultimo della sezione,
+    testo “danno dei supporti +36%”, bloccato con “Dal livello 60 completato (ranger)”; intestazione della sezione “Sezione condivisa · torrette e supporti”.
+  - Nel codice (`damage()`, `TYPE_IGN` calcolato a inizio partita): valgono i danni con sorgente una torretta (anche nelle combo tra torrette, dove conta la torretta che infligge il danno),
+    i supporti e le bruciature, **tranne** quelle della Barriera ustionante (`burn(…, dome)`); non guardiano (conversione e combo del guardiano comprese), barriera, contrattacco, Riflesso maggiore.
+    Con un altro effetto che ignora una parte della resistenza (Atlante sul guardiano, Laser) vale la quota più alta, senza sommarsi.
+  - Rimborso con i costi di allora (20 livelli possibili: 1-4 ◆ a livello, 1 ✦ ai livelli 1, 6, 11, 16); segno `r144` nei progressi, salvataggio **versione 12** (§ 7).
+    Se il salvataggio è di prima della 1.43.0 i due avvisi (guardiano e Tipi) compaiono insieme nello stesso riquadro. Titolo dell’avviso “Ramo Tipi rivisto”.
+- **Misure** (11/12/2026): § 5, “Ramo Tipi rivisto”.
+
 ## 17. Ranger e Protezione planetaria (costruiti: 1.16.0-1.21.0)
 
 ### Ranger
@@ -1351,8 +1388,8 @@ Regole di calcolo **[Claude] [da rivedere]**:
 ### Nomi e supporti dei ranger
 **[deciso]** (Marco). **Per tutti i supporti**: l’effetto si ripete ogni **X secondi**, da **40 s al livello 1 a 20 s al livello 10**; dove non è indicato altro,
 i danni sono **del tipo del ranger** e **crescono con il livello**. **Corto raggio** = portata dell’Aeroblast senza potenziamenti, **260 px** **[deciso]** (Marco).
-**Bonus** **[deciso]** (Marco): i supporti prendono i bonus dei Moduli e, nell’albero dei Sigilli, solo i nodi del ramo Tipi **specifici del loro tipo** e la **durata degli stati**;
-non “di tutte le torrette”, perché i ranger non sono torrette. Dei Moduli contano **solo quelli per tipo di danno**, non il nucleo
+**Bonus** **[deciso]** (Marco): i supporti prendono i bonus dei Moduli e, nell’albero dei Sigilli, la **resistenza ignorata del loro tipo**, la **durata degli stati** e l’**Addestramento dei supporti**
+(dalla 1.44.0, § 16 “Ramo Tipi rivisto”; prima il danno del nodo del loro tipo); non “di tutte le torrette”, perché i ranger non sono torrette. Dei Moduli contano **solo quelli per tipo di danno**, non il nucleo
 né il Modulo 28 (danno delle torrette) **[deciso]** (Marco, su lettura di Claude). Danni di base **leggermente sotto le torrette non potenziate** **[deciso]** (Marco); il livello 10 può arrivare oltre il 200 della campagna.
 
 | Tipo | Supporto | Conversione |

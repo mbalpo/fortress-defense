@@ -78,9 +78,9 @@ for (const L of [1, 10]) {
       && r.gamma.bubbles === exp.bubbles && r.gamma.boom >= 1 && r.epsilon.missiles === exp.missiles && r.epsilon.dmg > 0 && (L === 1 || r.alfa.burn >= 1)));
 }
 {
-  const { g, ev } = fresh(["sigma"], 10, { tree: { "types:dmg:electric": 2 }, gear: { pcs: {}, mods: {}, eq: {} } });
-  g.key("Enter"); g.frame();
-  console.log("bonus dei supporti: nodo Tipi electric al 2 → ×" + ev("rangerBonus('electric')") + ", fire ×" + ev("rangerBonus('fire')"), ok(Math.abs(ev("rangerBonus('electric')") - 1.12) < 1e-9 && ev("rangerBonus('fire')") === 1));
+  const { g, ev } = fresh(["sigma"], 10, { tree: { "types:dmg:electric": 2, "types:train": 2 }, gear: { pcs: {}, mods: {}, eq: {} } });
+  g.key("Enter"); g.frame();   // 1.44.0: i nodi per tipo non danno più danno (resistenza ignorata, tests/v144.js); l’Addestramento sì, a tutti i supporti
+  console.log("bonus dei supporti: Addestramento al 2 (e Resistenza Electric al 2) → electric ×" + ev("rangerBonus('electric')") + ", fire ×" + ev("rangerBonus('fire')"), ok(Math.abs(ev("rangerBonus('electric')") - 1.12) < 1e-9 && Math.abs(ev("rangerBonus('fire')") - 1.12) < 1e-9));
 }
 
 console.log("— Salvataggio, schermata, HD-2D —");
@@ -90,7 +90,7 @@ console.log("— Salvataggio, schermata, HD-2D —");
   const bad = J(ev, `parseSave(JSON.stringify({ game: "fortress-defense", version: 8, progress: { cleared: 70, seen: [], planet: { eq: ["prometeo", "ceo", "alfa", "zzz"] } } })).planet.eq`);
   const v7 = J(ev, `parseSave(JSON.stringify({ game: "fortress-defense", version: 7, progress: { cleared: 70, seen: [], planet: { lv: { fire: 2 } } } })).planet`);
   console.log("esportato: versione", save.version, "| in campo", save.progress.planet.eq.join(","), "| non validi:", JSON.stringify(bad), "| versione 7: in campo", JSON.stringify(v7.eq), "livelli fire", v7.lv.fire,
-    ok(save.version === 11 && save.progress.planet.eq.join() === "gamma,atlante" && bad.join() === "prometeo,alfa" && v7.eq.length === 0 && v7.lv.fire === 2));
+    ok(save.version === 12 && save.progress.planet.eq.join() === "gamma,atlante" && bad.join() === "prometeo,alfa" && v7.eq.length === 0 && v7.lv.fire === 2));
   ev("openPlanet()"); g.frame(); ev("openRangers('planet')"); g.texts.length = 0; g.frame(); const T = [...g.texts];
   ev("tapRanger('omega')"); const sel = ev("rangerSel"); ev("tapRanger('omega')"); const msg = ev("rangerMsg");
   ev("closeRangers()");

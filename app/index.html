@@ -615,7 +615,7 @@ function stdFx(kind, v, L) {                    // effetto per pila della carta 
   const m = v * (1 - L / 3); return m > 1e-9 ? "danno −" + pctS(m) : m < -1e-9 ? "danno +" + pctS(-m) : "nessun malus";
 }
 // valori dei nodi della sezione per tipo e della barriera, per livello
-const TREE_VAL = { typeDmg: 0.06, allDmg: 0.03, statDur: 0.06, hpPct: 0.1, red: 0.03, hpFlat: 10, abCd: 0.05, ignore: 0.02, cards: 0.05 };
+const TREE_VAL = { typeIgn: 0.05, train: 0.06, allDmg: 0.03, statDur: 0.06, hpPct: 0.1, red: 0.03, hpFlat: 10, abCd: 0.05, ignore: 0.02, cards: 0.05 };
 const TREE_CAP = { red: 0.5, abCd: 0.6, red200: 0.65 };   // red200: tetto della riduzione con il nodo del 200 (1.30.0)      // tetti sul totale (META + albero + equipaggiamento): riduzione del danno (50% dalla 1.14.2, prima 40%) e del cooldown delle abilità
 // maj(L) = Sigilli maggiori per il livello L (oltre ai Sigilli normali levelCost(L)); senza maj nessun maggiore
 const lvNode = (id, who, name, max, fx, req, maj) => ({ id, who, kind: "level", name, max, costs: Array.from({ length: max }, (_, i) => levelCost(i + 1)),
@@ -660,12 +660,19 @@ function buildTree(who) {
   return nodes;
 }
 const TREE = Object.fromEntries(Object.keys(TREE_LOCKS).map((w) => [w, buildTree(w)]));
-TREE.types = [...TYPE_KEYS.map((t) => lvNode("types:dmg:" + t, "types", "Danno " + TYPES[t].name, 20, (L) => "danno +" + pctS(TREE_VAL.typeDmg * L), null, MAJ_EVERY5)),
+// Ramo Tipi rivisto (1.44.0) [deciso] (Marco, 11/12/2026): i nodi per tipo non danno più danno ma fanno ignorare la resistenza del tipo, +5% a livello fino al 50%
+// (×0,5 → ×0,75 contro i nemici del proprio tipo), a torrette e supporti, non al guardiano; 10 livelli, 15 ◆ e 2 ✦ (id invariati: "types:dmg:<tipo>")
+const typeIgnFx = (L) => "ignorata al " + Math.round(100 * TREE_VAL.typeIgn * L) + "%: ×" + String(Math.round(100 * (0.5 + 0.5 * TREE_VAL.typeIgn * L)) / 100).replace(".", ",") + " invece di ×0,5";
+TREE.types = [...TYPE_KEYS.map((t) => lvNode("types:dmg:" + t, "types", "Resistenza " + TYPES[t].name, 10, typeIgnFx, null, MAJ_EVERY5)),
   // Danno maggiorato delle torrette (1.43.0) [deciso] (Marco, 10/12/2026: in aggiunta ai nodi di ogni torretta): vale come il Danno maggiorato di ogni torretta,
   // i livelli si sommano a quelli del nodo della torretta (stdLvRaw) [deciso] (Marco, 10/12/2026, prima contava il più alto); costi come quello del guardiano [deciso]
-  lvNode("types:std:dmg", "types", "Danno maggiorato delle torrette", 20, (L) => "carta Danno maggiorato +" + pctS(0.25 * STD_BOOST.bonus * L) + " per pila, tutte le torrette", null, MAJ_EVERY5),
+  lvNode("types:std:dmg", "types", "Danno maggiorato delle torrette", 20, (L) => "carta Danno maggiorato +" + pctS(0.25 * STD_BOOST.bonus * L) + " per pila", null, MAJ_EVERY5),   // 1.44.0: senza “tutte le torrette” (lo dice il nome), il testo su due righe finiva sotto il costo
   lvNode("types:all", "types", "Danno di tutte le torrette", 20, (L) => "danno +" + pctS(TREE_VAL.allDmg * L), null, MAJ_EVERY5),
-  lvNode("types:status", "types", "Durata degli stati", 5, (L) => "durata +" + pctS(TREE_VAL.statDur * L), null, MAJ_EVERY5)];
+  lvNode("types:status", "types", "Durata degli stati", 5, (L) => "durata +" + pctS(TREE_VAL.statDur * L), null, MAJ_EVERY5),
+  // Addestramento dei supporti (1.44.0) [deciso] (Marco, 11/12/2026): +6% di danno a livello ad Alfa, Omega, Sigma, Gamma ed Epsilon (non alle conversioni),
+  // 20 livelli, 50 ◆ e 4 ✦, dal livello 60 di Standard completato (sblocco dei ranger)
+  Object.assign(lvNode("types:train", "types", "Addestramento dei supporti", 20, (L) => "danno dei supporti +" + pctS(TREE_VAL.train * L), null, MAJ_EVERY5),
+    { minLv: PLANET.unlock, reqMsg: "Dal livello " + PLANET.unlock + " completato (ranger)" })];
 TREE.barrier = [lvNode("barrier:hp", "barrier", "Vita %", 20, (L) => "vita +" + pctS(TREE_VAL.hpPct * L), null, MAJ_ROOT),
   lvNode("barrier:red", "barrier", "Riduzione danno", 5, (L) => "danno subito −" + pctS(TREE_VAL.red * L), ["barrier:hp"], MAJ_FIRST),
   lvNode("barrier:flat", "barrier", "Vita fissa", 5, (L) => "vita +" + TREE_VAL.hpFlat * L, ["barrier:red"], MAJ_FIRST),
@@ -908,7 +915,7 @@ const PROGRESS_KEY = "fortress-progress-v1";
 // majors = Sigilli maggiori da spendere (dalla 1.12.0: boss in Epica)
 // planet = Protezione planetaria (1.16.0): lv livelli completati per tipo, frags frammenti dei ranger, day partite del giorno { d: "AAAA-MM-GG", n }, eq ranger equipaggiati (1.17.0)
 // startCards = carta iniziale scelta per entità (1.22.0) { player: "dmg", sky: "burn1" }, valida solo con il nodo “Carta iniziale” comprato
-const progress = { cleared: 0, clearedEpic: 0, seen: [], seals: 0, majors: 0, claims: [], tree: {}, loadout: [], abilities: null, startCards: {}, gear: { pcs: {}, mods: {}, eq: {} }, planet: null, r143: true };
+const progress = { cleared: 0, clearedEpic: 0, seen: [], seals: 0, majors: 0, claims: [], tree: {}, loadout: [], abilities: null, startCards: {}, gear: { pcs: {}, mods: {}, eq: {} }, planet: null, r143: true, r144: true };
 function cleanPlanet(p) {                          // da dati qualsiasi; i salvataggi precedenti alla versione 7 partono da zero
   const q = p && p.planet && typeof p.planet === "object" ? p.planet : {}, lv = {}, frags = {};
   for (const t of PLANET.order) lv[t] = q.lv && Number.isFinite(q.lv[t]) ? clamp(Math.floor(q.lv[t]), 0, 9999) : 0;
@@ -952,9 +959,21 @@ function cleanSeals(p) {
     refund143 = { lv: L, seals: n.costs.slice(0, L).reduce((a, b) => a + b, 0), majors: n.mcosts.slice(0, L).reduce((a, b) => a + b, 0) };
     delete tree[n.id];
   }
-  const seals = (p && Number.isFinite(p.seals) ? clamp(Math.floor(p.seals), 0, 1e6) : 0) + (refund143 ? refund143.seals : 0);
-  const majors = (p && Number.isFinite(p.majors) ? clamp(Math.floor(p.majors), 0, 1e6) : 0) + (refund143 ? refund143.majors : 0);
-  return { seals, majors, claims, tree, loadout, abilities, startCards, r143: true, refund143 };
+  // 1.44.0 “Ramo Tipi rivisto” [deciso, Marco, 11/12/2026]: i nodi per tipo (prima danno +6% a livello, 20 livelli) tornano a zero e restituiscono
+  // Sigilli e maggiori spesi con i costi di allora (livelli dal salvataggio, prima del taglio al nuovo massimo), una volta sola (senza r144)
+  let refund144 = null;
+  if (p && !p.r144 && p.tree && typeof p.tree === "object") for (const t of TYPE_KEYS) {
+    const k = "types:dmg:" + t, L = Math.min(Math.floor(+p.tree[k]) || 0, 20);
+    if (L > 0) {
+      refund144 = refund144 || { lv: 0, nodes: 0, seals: 0, majors: 0 };
+      for (let i = 1; i <= L; i++) { refund144.seals += levelCost(i); refund144.majors += MAJ_EVERY5(i); }
+      refund144.lv += L; refund144.nodes++;
+    }
+    delete tree[k];
+  }
+  const seals = (p && Number.isFinite(p.seals) ? clamp(Math.floor(p.seals), 0, 1e6) : 0) + (refund143 ? refund143.seals : 0) + (refund144 ? refund144.seals : 0);
+  const majors = (p && Number.isFinite(p.majors) ? clamp(Math.floor(p.majors), 0, 1e6) : 0) + (refund143 ? refund143.majors : 0) + (refund144 ? refund144.majors : 0);
+  return { seals, majors, claims, tree, loadout, abilities, startCards, r143: true, r144: true, refund143, refund144 };
 }
 try {
   const p = JSON.parse(localStorage.getItem(PROGRESS_KEY) || "null");
@@ -966,6 +985,9 @@ try {
   progress.planet = cleanPlanet(p);
 } catch (e) { /* storage non disponibile: si riparte da zero */ }
 const refundNote = (r) => r ? { title: "Danno maggiorato del guardiano", head: "Albero dei Sigilli", lines: ["Dalla 1.43 vale un quarto: il nodo (livello " + r.lv + ")", "torna a zero e ti restituisce " + r.seals + " ◆ e " + r.majors + " ✦.", "Spendili dove vuoi, anche sulle torrette."] } : null;
+// rimborso del ramo Tipi rivisto (1.44.0): uno o due avvisi nello stesso riquadro, con quello della 1.43.0 se il salvataggio è di prima
+const refundNote144 = (r) => r ? { title: "Ramo Tipi rivisto", head: "Albero dei Sigilli", lines: ["Dalla 1.44 i nodi per tipo fanno ignorare la", "resistenza: tornano a zero e ti restituiscono", r.seals + " ◆ e " + r.majors + " ✦. Spendili dove vuoi."] } : null;
+const refundNotes = (d) => [refundNote(d.refund143), refundNote144(d.refund144)].filter(Boolean);
 function saveProgress() { try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress)); } catch (e) {} }
 // livello più alto selezionabile: Standard fino a “completati + 1”, Epica fino a “Epica completati + 1” (1.14.2)
 const maxSelectable = (m) => Math.min((m === "epic" ? progress.clearedEpic : progress.cleared) + 1, CAMPAIGN.maxLevel);
@@ -987,8 +1009,8 @@ const UNLOCKS = [
 ];
 let unlockNotes = [];
 const closeUnlocks = () => { unlockNotes = []; };
-if (progress.refund143) { unlockNotes = [refundNote(progress.refund143)]; delete progress.refund143; saveProgress(); }   // avviso del rimborso 1.43.0 nel menu
-delete progress.refund143;
+if (progress.refund143 || progress.refund144) { unlockNotes = refundNotes(progress); delete progress.refund143; delete progress.refund144; saveProgress(); }   // avvisi dei rimborsi 1.43.0 e 1.44.0 nel menu
+delete progress.refund143; delete progress.refund144;
 const epicUnlocked = () => progress.cleared >= CAMPAIGN.epicUnlock;
 /* ---------- PROTEZIONE PLANETARIA: apertura, giorno, limite, frammenti ---------- */
 const planetOpen = () => progress.cleared >= PLANET.unlock;
@@ -1400,9 +1422,9 @@ const cdOf = (s) => (TURRETS[s.id] ? 1 - GEAR.trate : 1) * s.def.reload * Math.p
 
 function makeShooter(def, x, y) {
   const sb = {}; for (const u of def.ups) if (u.cat === "std") sb[u.id] = stdTreeLv(def.id, u.id);
-  // tb: danno del tipo e di tutte le torrette dall’albero (solo torrette)
+  // tb: danno di tutte le torrette dall’albero (solo torrette; dalla 1.44.0 i nodi per tipo non danno più danno)
   // e dall’equipaggiamento: statistica base del nucleo, Moduli 23-28 (si sommano a quelli dell’albero)
-  const tb = def.id === "player" ? 1 : 1 + TREE_VAL.typeDmg * treeLv("types:dmg:" + def.type) + TREE_VAL.allDmg * treeLv("types:all") + GEAR.tdmg + (GEAR.type[def.type] || 0);
+  const tb = def.id === "player" ? 1 : 1 + TREE_VAL.allDmg * treeLv("types:all") + GEAR.tdmg + (GEAR.type[def.type] || 0);
   return { born: wave, id: def.id, def, x, y, up: {}, level: 1, used: 0, done: false, cd: 0.5, busy: 0, st: {}, sb, tb };
 }
 function busy(s, d) {           // le torrette "a durata" ricaricano quando l’effetto è finito
@@ -1417,7 +1439,8 @@ const debuffed = (e) => e.slowT > 0 || e.weakT > 0 || e.vulnT > 0 || e.burnT > 0
 let statDur = 1;                                // durata degli stati delle torrette (albero, sezione per tipo)
 const slow = (e, t) => { e.slowT = Math.max(e.slowT, t * statDur); };
 // resistenza agli stati (statRes, solo boss): riduce l’intensità; resistenza ai knockback (kbRes). I boss sono immuni a paralisi, attrazione e teletrasporto.
-const burn = (e, t, dps) => { e.burnT = Math.max(e.burnT, t * statDur); e.burnDps = Math.max(e.burnDps, dps * (1 - (e.statRes || 0))); };
+// dome: bruciatura della Barriera ustionante, che non prende la resistenza ignorata dei nodi per tipo (1.44.0); conta l’origine della bruciatura più forte
+const burn = (e, t, dps, dome) => { e.burnT = Math.max(e.burnT, t * statDur); const d = dps * (1 - (e.statRes || 0)); if (d >= e.burnDps) { e.burnDps = d; e.burnDome = !!dome; } };
 const weaken = (e, t, k) => { k = k || 0.35; e.weakK = e.weakT > 0 ? Math.max(e.weakK || 0.35, k) : k; e.weakT = Math.max(e.weakT, t * statDur); };   // k: −35% di base, Congelante di più
 const para = (e, t) => { if (e.boss) return; e.paraT = Math.max(e.paraT, t * statDur); };
 function vuln(e, t, type) {
@@ -1439,6 +1462,10 @@ function popup(e, v, mult, src) {
 // ignore = ignora le resistenze del nemico (Laser, Raggi penetranti); un numero da 0 a 1 = ne ignora quella quota (ranger Atlante, le debolezze non cambiano)
 // nodi finali (1.30.0): ogni danno di guardiano e torrette (sorgente = id dell’entità) × (1 + livello/6); le bruciature lo prendono all’applicazione
 let FINAL_M = {};
+// ramo Tipi rivisto (1.44.0): quota della resistenza ignorata per tipo di danno (nodi “Resistenza <tipo>”), calcolata a inizio partita;
+// vale per i danni di torrette (anche nelle combo tra torrette), supporti e bruciature di torrette e supporti; non per guardiano (conversione compresa), barriera, contrattacco
+let TYPE_IGN = {};
+const typeIgnSrc = (e, src) => TURRETS[src] || src === "ranger" || (src === "burn" && !e.burnDome);
 const finalOf = (who) => FINAL_M[who] || 1;
 function damage(e, base, type, quiet, src, ignore) {
   if (FINAL_M[src]) base *= FINAL_M[src];
@@ -1446,6 +1473,7 @@ function damage(e, base, type, quiet, src, ignore) {
   if (e.def.absorb && Math.random() < e.def.absorb) { if (!quiet) absorbFx(e); return; }   // disco volante: assorbe il colpo (1.19.0)
   let mult = e.def.selfRes != null && type === e.def.type ? 1 - e.def.selfRes : (e.res || RESIST[e.def.type])[type];   // nemici della Protezione planetaria: resistenza propria al loro tipo; Cristallo maggiore: profilo attivo
   if (e.adAcc) e.adAcc[type] = (e.adAcc[type] || 0) + base;           // Adattamento: danni contati prima delle resistenze
+  if (ignore !== true && TYPE_IGN[type] > (ignore || 0) && typeIgnSrc(e, src)) ignore = TYPE_IGN[type];   // se un altro effetto ignora di più vale quello, senza sommarsi
   if (ignore && mult < 1) mult = ignore === true ? 1 : mult + (1 - mult) * ignore;
   if (type === "fire" && e.fireVulnT > 0) mult *= 1.3;              // Scia combustibile (Firewheel)
   if (e.vulnT > 0 && (e.vulnType === "all" || e.vulnType === type)) mult *= 1 + 0.25 * (1 - (e.statRes || 0));
@@ -2661,8 +2689,9 @@ function guardHit(e, dmg, quiet) {
   if (k < 1) damage(e, dmg * (1 - k), "physical", quiet, "player", RG.ign);
   if (k > 0 && !e.dead) damage(e, dmg * k, c.type, quiet || k < 0.5, "player");
 }
-// bonus dei supporti: Moduli del loro tipo e, nell’albero, i nodi Tipi del loro tipo (la durata degli stati vale già in slow, burn…) [deciso]
-const rangerBonus = (t) => 1 + TREE_VAL.typeDmg * treeLv("types:dmg:" + t) + (GEAR.type[t] || 0);
+// bonus dei supporti: Moduli del loro tipo e, nell’albero, l’Addestramento dei supporti (1.44.0); la durata degli stati vale già in slow, burn…,
+// la resistenza ignorata del loro tipo in damage() [deciso]
+const rangerBonus = (t) => 1 + TREE_VAL.train * treeLv("types:train") + (GEAR.type[t] || 0);
 function rangerTick(dt) {
   for (const r of RG.list) {                        // posizione: ai lati del guardiano; se il lato esce dallo schermo, davanti a lui
     let tx = player.x + r.side * RANGER.side, ty = player.y - 10;
@@ -3195,7 +3224,8 @@ function startRun(m, resume) {
   pw = m === "planet" ? { next: 0, clr: [], mb: 0, choices: [], banner: 0, started: false, paid: false, call: 0, bossIn: false } : null; planetGain = null;
   enemies = []; ents = []; floaters = []; shells = []; gift = null; giftWait = -1; giftNote = null; giftPlan = null;
   GEAR = gearStats(progress.gear); gearRun();
-  FINAL_M = Object.fromEntries(Object.keys(TREE_LOCKS).map((w) => [w, 1 + FINAL.per * treeLv(w + ":final")]).filter(([, m]) => m > 1)); if (resume) turretsLv2 = !!resume.t2;
+  FINAL_M = Object.fromEntries(Object.keys(TREE_LOCKS).map((w) => [w, 1 + FINAL.per * treeLv(w + ":final")]).filter(([, m]) => m > 1));
+  TYPE_IGN = Object.fromEntries(TYPE_KEYS.map((t) => [t, TREE_VAL.typeIgn * treeLv("types:dmg:" + t)]).filter(([, k]) => k > 0)); if (resume) turretsLv2 = !!resume.t2;
   domeMax = Math.round(META.domeHp * (1 + TREE_VAL.hpPct * treeLv("barrier:hp") + GEAR.hp) + TREE_VAL.hpFlat * treeLv("barrier:flat")); domeHp = domeMax; domeFlash = 0; domeSince = 0;
   player = makeShooter(PLAYER_DEF, W / 2, GROUND_Y - 30); player.targetX = W / 2; player.cd = 0.3; player.fanX = treeLv("player:fan"); player.frzL = treeLv("player:frenzy");
   runP2 = resume ? !!resume.p2 : !!GEAR.p2 && Math.random() < GEAR.p2;
@@ -3583,7 +3613,7 @@ const abCdShow = () => 1 - Math.min(TREE_CAP.abCd, TREE_VAL.abCd * treeLv("barri
 function domeHit(e) {
   if (counterLeft > 0) { counterLeft--; if (player) damage(e, GEAR.counter * guardDmg(player), "physical", false, "counter"); }   // Modulo 10: contrattacco ai primi colpi (numeri ciano)
   let dmg = Math.max(1, e.dmg * (e.weakT > 0 ? 1 - (e.weakK || 0.35) * (1 - (e.statRes || 0)) : 1) * (1 - 0.1 * e.destrN * (1 - (e.statRes || 0))) * (1 - domeRed()));
-  if (AB.burnT > 0) burn(e, 3, AB.burnDps);                                     // Barriera ustionante: brucia chi colpisce
+  if (AB.burnT > 0) burn(e, 3, AB.burnDps, true);                                    // Barriera ustionante: brucia chi colpisce
   if (domeShield > 0) { domeShield--; ring(e.x, Math.min(e.y, GROUND_Y), 20, "#e8eefc", 0.35); return; }   // immunità (Impenetrabile, in futuro equipaggiamento)
   if (Math.random() < TREE_VAL.ignore * treeLv("barrier:ignore")) { ring(e.x, Math.min(e.y, GROUND_Y), 18, "#c9a2ff", 0.3); return; }   // colpo ignorato (albero)
   if (AB.reflectT > 0) damage(e, dmg * AB.reflectK, "force", false, "dome");    // Barriera riflettente
@@ -4005,8 +4035,8 @@ resize();
    SALVATAGGIO: esporta e importa progressi e impostazioni
    File (JSON leggibile) oppure codice di testo "FD1:…" da copiare e incollare.
    ===================================================================== */
-const APP_VERSION = "1.43.4";
-const SAVE_GAME = "fortress-defense", SAVE_VERSION = 11, CODE_PREFIX = "FD1:";   // "fortress-defense" e "FD1:": nomi del primo nome del gioco, restano per i salvataggi già fatti (1.13.1)
+const APP_VERSION = "1.44.0";
+const SAVE_GAME = "fortress-defense", SAVE_VERSION = 12, CODE_PREFIX = "FD1:";   // "fortress-defense" e "FD1:": nomi del primo nome del gioco, restano per i salvataggi già fatti (1.13.1)
 // versioni: 2: Sigilli, premi, nodi dell’albero, torrette equipaggiate · 3: equipaggiamento · 4: Sigilli maggiori · 5: blocchi (gear.lock, lk)
 // · 6: clearedEpic (livelli di Epica completati; dalle versioni precedenti si ricava dalle chiavi “e<N>” dei premi)
 // · 7: planet (Protezione planetaria: livelli per tipo, frammenti dei ranger, partite del giorno); dalle versioni precedenti si parte da zero
@@ -4014,10 +4044,11 @@ const SAVE_GAME = "fortress-defense", SAVE_VERSION = 11, CODE_PREFIX = "FD1:";  
 // · 9: startCards (carta iniziale per entità, 1.22.0); dalle versioni precedenti nessuna carta scelta
 // · 10: gear.eq.<pezzo>.p (ancestrale+N, 1.29.0) e fino a 8 Moduli installati; dalle versioni precedenti nessun +N
 // · 11: r143 (1.43.0): il Danno maggiorato del guardiano è già stato rimborsato; dalle versioni precedenti si rimborsa all’importazione
+// · 12: r144 (1.44.0): i nodi per tipo del ramo Tipi sono già stati rimborsati; dalle versioni precedenti si rimborsano all’importazione
 const $id = (id) => document.getElementById(id);
 function makeSave() {
   return { game: SAVE_GAME, version: SAVE_VERSION, appVersion: APP_VERSION, exportedAt: new Date().toISOString(),
-    progress: { cleared: progress.cleared, clearedEpic: progress.clearedEpic, seen: [...progress.seen], seals: progress.seals, majors: progress.majors, claims: [...progress.claims], tree: { ...progress.tree }, loadout: [...progress.loadout], abilities: progress.abilities && { ...progress.abilities }, startCards: { ...progress.startCards }, gear: JSON.parse(JSON.stringify(progress.gear)), planet: JSON.parse(JSON.stringify(progress.planet)), r143: true },
+    progress: { cleared: progress.cleared, clearedEpic: progress.clearedEpic, seen: [...progress.seen], seals: progress.seals, majors: progress.majors, claims: [...progress.claims], tree: { ...progress.tree }, loadout: [...progress.loadout], abilities: progress.abilities && { ...progress.abilities }, startCards: { ...progress.startCards }, gear: JSON.parse(JSON.stringify(progress.gear)), planet: JSON.parse(JSON.stringify(progress.planet)), r143: true, r144: true },
     settings: { targeting: settings.targeting } };
 }
 const makeCode = () => CODE_PREFIX + btoa(unescape(encodeURIComponent(JSON.stringify(makeSave()))));
@@ -4048,8 +4079,8 @@ function parseSave(text) {                      // controlla tutto prima di tocc
 }
 function applySave(d) {
   progress.cleared = d.cleared; progress.clearedEpic = d.clearedEpic; progress.seen = d.seen;
-  progress.seals = d.seals; progress.majors = d.majors; progress.claims = d.claims; progress.tree = d.tree; progress.loadout = d.loadout; progress.abilities = d.abilities; progress.startCards = d.startCards; progress.gear = d.gear; progress.planet = d.planet; progress.r143 = true;
-  if (d.refund143) unlockNotes = [refundNote(d.refund143)];   // salvataggio di prima della 1.43.0: rimborso del Danno maggiorato del guardiano
+  progress.seals = d.seals; progress.majors = d.majors; progress.claims = d.claims; progress.tree = d.tree; progress.loadout = d.loadout; progress.abilities = d.abilities; progress.startCards = d.startCards; progress.gear = d.gear; progress.planet = d.planet; progress.r143 = true; progress.r144 = true;
+  if (d.refund143 || d.refund144) unlockNotes = refundNotes(d);   // salvataggi di prima della 1.43.0 / 1.44.0: rimborsi del Danno maggiorato del guardiano e dei nodi per tipo
   settings.targeting = d.targeting;            // un eventuale "aim" dei file vecchi è ignorato
   saveProgress(); saveSettings(); selLevel = maxSelectable(); selEpic = maxSelectable("epic");
   clearRun();                                    // con un salvataggio importato la partita in sospeso non vale più

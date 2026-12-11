@@ -3,6 +3,33 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.44.0 — Ramo Tipi rivisto
+
+- **Decisione di Marco** (testo in DESIGN.md § 16, “Ramo Tipi rivisto”): i 5 nodi per tipo della sezione condivisa non danno più danno del tipo (+6% fino al 20),
+  ma fanno ignorare la resistenza del tipo: “Resistenza Fire”, “Resistenza Force”… 10 livelli, 5% a livello, fino al 50% (×0,5 → ×0,75), stesse chiavi di prima.
+  Valgono per torrette e supporti dei ranger, non per il guardiano né per la conversione; le debolezze ×1,5 non cambiano.
+  Nuovo nodo **Addestramento dei supporti** (ultimo della sezione, 20 livelli, +6% di danno a livello ai supporti, dal livello 60 completato, “Dal livello 60 completato (ranger)”).
+  Totali: sezione Tipi 230 ◆ e 23 ✦ (prima 355 e 29), albero intero 1832 e 186 (prima 1957 e 192).
+- Codice: `TYPE_IGN` calcolato a inizio partita, applicato in `damage()` per le fonti torretta, `ranger` e bruciature (non quelle della Barriera ustionante, `burnDome`);
+  se un altro effetto ignora di più vale quello, senza sommarsi; contro le resistenze proprie della Protezione planetaria si ignora la stessa quota (`mult + (1 − mult) × quota`).
+  `rangerBonus` usa l’Addestramento invece del nodo del tipo. Letture **[Claude]** riportate in DESIGN.md § 16 (“Costruito (1.44.0)”).
+- **Rimborso** (salvataggio versione 12, `SAVE_VERSION` 11 → 12): i livelli comprati nei vecchi nodi per tipo tornano in ◆ e ✦ con i costi di prima, una volta sola
+  (flag `r144`), anche importando un salvataggio vecchio; avviso nel menu “Ramo Tipi rivisto” (insieme a quello del guardiano 1.43 se il salvataggio è di prima).
+- Testi: intestazione della sezione “Sezione condivisa · torrette e supporti”; il nodo “Danno maggiorato delle torrette” dice solo “carta Danno maggiorato +X% per pila”
+  (“, tutte le torrette” finiva sotto l’etichetta del costo: difetto già presente, visto negli screenshot).
+- Misure (DESIGN.md § 5, stessi semi, 120 partite per livello, bot che comprano il ramo): campagna 40 = 73,3 → 73,3, 60 = 50,8 → 50,8, 80 = 53,3 → 54,2, 100 = 53,3 → 48,3,
+  **140 = 35,8 → 25,8**, 180 = 75,0 → 80,0; con Atlante + Epsilon 80 = 60,0 → 61,7, **140 = 53,3 → 32,5**, 240 = 88,3 → 96,7;
+  Protezione planetaria livello 1 = 30,8 → 30,8, 5 = 30,0 → 26,7, **10 = 47,5 → 33,3**. Da decidere se ritarare (voce nella checklist).
+- Strumenti: `TIPI_W` (peso dei nodi per tipo) e `TRAIN_W` in `tests/tools/curva.js`, `TIPI_W` in `tests/tools/planet.js`; `tests/tools/tipi-rivisto.js` (simulazione del ramo sulla 1.43.4,
+  ora non serve più). Screenshot nuovi 131-134 (rimborso, rimborsi insieme, albero al 59 e con l’Addestramento).
+- Test nuovo `tests/v144.js` (testi, costi e totali; Addestramento bloccato al 59 e libero al 60; resistenza ignorata per fonte; bruciature torretta e cupola; resistenze proprie;
+  massimo con altri effetti; conversione invariata; bonus dei supporti; rimborso esatto, una volta sola, da import v11; v12 senza rimborso; v10 con i due avvisi).
+  Aggiornati alla versione 12 e ai nuovi totali: ancestrale, equip, planet, rangers, seals, v122, v143, schermate, savetest, nodi200, v114, abilities, bot.
+- Test: `npm test` tutti verdi.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (anche HD-2D).
+- Checklist: aggiornata (versione 100, prima 99): gruppo nuovo “Ramo Tipi rivisto (1.44)” da provare, voce da decidere sulle misure, letture di Claude,
+  riferimenti aggiornati (sezione per tipo, totali 1832/186, bonus dei supporti, resistenze, fase 2), vecchie chiavi in `RENAMED`.
+
 ## 1.43.4 — Braccio sinistro davanti alla testa in HD-2D
 
 - **Decisione di Marco**: in HD-2D il braccio sinistro del guardiano (quello senza arma) passa davanti alla testa, come nella grafica classica.

@@ -8,7 +8,7 @@ function game({ progress, settings, src }) {
   let rafCb = null, t = 0; const texts = [];
   const dom = new JSDOM(src || SRC, { runScripts: "dangerously", pretendToBeVisual: true, url: "http://localhost/",
     beforeParse(w) {
-      w.localStorage.setItem("fortress-progress-v1", JSON.stringify(Object.assign({ r143: true }, progress || { cleared: 0, seen: [] })));   // r143: niente rimborso 1.43.0 (salvo le schermate che lo chiedono)
+      w.localStorage.setItem("fortress-progress-v1", JSON.stringify(Object.assign({ r143: true, r144: true }, progress || { cleared: 0, seen: [] })));   // r143 / r144: niente rimborsi 1.43.0 e 1.44.0 (salvo le schermate che li chiedono)
       if (settings) w.localStorage.setItem("fortress-proto-v1", JSON.stringify(settings));
       w.requestAnimationFrame = (cb) => { rafCb = cb; return 1; }; w.Math.random = seeded(7);
       const orig = w.HTMLCanvasElement.prototype.getContext;
@@ -354,4 +354,15 @@ window.__x = { player: () => player, slots: () => slots, makeShooter, TURRETS, S
   a.frame(2); a.save("129-rimborso-guardiano.png");
   const g = game({ progress: { cleared: 80, seen: ALL_SEEN, tree: { "sky:perm": 1, "laser:perm": 1 }, loadout: ["sky", "laser"] }, src }), e = g.w.__ev;
   e("selLevel = 80; startRun('standard'); applyOption({ kind: 'new', id: 'rail' }); startWave(9); pauseGame(); pauseTab = 'build'"); g.frame(); g.save("130-pausa-crescita.png");
+}
+{ // 1.44.0 “Ramo Tipi rivisto”: avvisi dei rimborsi (solo Tipi, e insieme a quello del guardiano), sezione Tipi con Resistenza e Addestramento (bloccato e comprato)
+  const src = SRC.replace("requestAnimationFrame(frame);\n})();", "requestAnimationFrame(frame);\nwindow.__ev = (c) => eval(c);\n})();");
+  const a = game({ progress: { cleared: 150, seen: ALL_SEEN, seals: 1, majors: 0, tree: { "types:dmg:fire": 20, "types:dmg:energy": 3 }, r144: false }, src });
+  a.frame(2); a.save("131-rimborso-tipi.png");
+  const b = game({ progress: { cleared: 120, seen: ALL_SEEN, seals: 0, majors: 0, tree: { "player:std:dmg": 12, "types:dmg:physical": 7 }, r143: false, r144: false }, src });
+  b.frame(2); b.save("132-rimborsi-insieme.png");
+  const c = game({ progress: { cleared: 59, seen: ALL_SEEN, seals: 40, majors: 4, tree: { "types:dmg:fire": 4, "types:dmg:physical": 10, "types:all": 3 } }, src });
+  c.w.__ev("openTree(); treeTab = 'turrets'; treeSel = 'types'"); c.frame(); c.save("133-albero-tipi-59.png");
+  const d = game({ progress: { cleared: 140, seen: ALL_SEEN, seals: 40, majors: 4, tree: { "types:dmg:fire": 4, "types:dmg:physical": 10, "types:train": 6, "types:std:dmg": 5, "types:all": 3, "types:status": 2 } }, src });
+  d.w.__ev("openTree(); treeTab = 'turrets'; treeSel = 'types'; tapNode(TREE_NODE['types:train'])"); d.frame(); d.save("134-albero-tipi-addestramento.png");
 }

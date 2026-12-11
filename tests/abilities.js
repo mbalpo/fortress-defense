@@ -137,8 +137,8 @@ console.log("— Offesa —");
   ev("slots[0] = makeShooter(TURRETS.sky, SLOT_X[0], GROUND_Y - 14)");
   const b0 = +ev("dmgM(slots[0])"), p0 = +ev("dmgM(player)"); ev("fireAbility(hasAb('power'))");
   const b1 = +ev("dmgM(slots[0])"), p1 = +ev("dmgM(player)");
-  console.log("Potenziante al 1: Sky Guard", b0.toFixed(2), "→", b1.toFixed(2), "(1,15 + 0,15: si somma) | guardiano", p0.toFixed(2), "→", p1.toFixed(2),
-    ok(Math.abs(b1 - 1.3) < 1e-9 && Math.abs(p1 - 1.15) < 1e-9));
+  console.log("Potenziante al 1: Sky Guard", b0.toFixed(2), "→", b1.toFixed(2), "(1,03 + 0,15: si somma) | guardiano", p0.toFixed(2), "→", p1.toFixed(2),
+    ok(Math.abs(b1 - 1.18) < 1e-9 && Math.abs(p1 - 1.15) < 1e-9));
   t.mk(180, 300); t.run(6.1); console.log("dopo 6 s:", (+ev("dmgM(player)")).toFixed(2), ok(+ev("dmgM(player)") === 1));
 }
 

@@ -62,7 +62,7 @@ console.log("— Salvataggio versione 10 (esportato dalla 1.43.0 come 11) —");
   const save = J(ev, "JSON.parse(JSON.stringify(makeSave()))"), back = J(ev, "parseSave(JSON.stringify(makeSave())).gear.eq.arma");
   const v9 = J(ev, `parseSave(JSON.stringify({ game: SAVE_GAME, version: 9, progress: { cleared: 100, gear: { pcs: {}, mods: {}, eq: { arma: { r: 4, m: [[1, 4]] } } } } })).gear.eq.arma`);
   console.log("esportato: versione", save.version, "| reimportato: +" + back.p, back.m.length, "Moduli | versione 9 senza +N:", JSON.stringify(v9),
-    ok(save.version === 11 && back.p === 10 && back.m.length === 8 && v9.r === 4 && v9.p === undefined && v9.m.length === 1));
+    ok(save.version === 12 && back.p === 10 && back.m.length === 8 && v9.r === 4 && v9.p === undefined && v9.m.length === 1));
 }
 
 console.log("— Schermata —");
