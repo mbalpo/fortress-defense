@@ -361,8 +361,8 @@ window.__x = { player: () => player, slots: () => slots, makeShooter, TURRETS, S
   a.frame(2); a.save("131-rimborso-tipi.png");
   const b = game({ progress: { cleared: 120, seen: ALL_SEEN, seals: 0, majors: 0, tree: { "player:std:dmg": 12, "types:dmg:physical": 7 }, r143: false, r144: false }, src });
   b.frame(2); b.save("132-rimborsi-insieme.png");
-  const c = game({ progress: { cleared: 59, seen: ALL_SEEN, seals: 40, majors: 4, tree: { "types:dmg:fire": 4, "types:dmg:physical": 10, "types:all": 3 } }, src });
-  c.w.__ev("openTree(); treeTab = 'turrets'; treeSel = 'types'"); c.frame(); c.save("133-albero-tipi-59.png");
+  const c = game({ progress: { cleared: 89, seen: ALL_SEEN, seals: 40, majors: 4, tree: { "types:dmg:fire": 4, "types:dmg:physical": 10, "types:all": 3 } }, src });
+  c.w.__ev("openTree(); treeTab = 'turrets'; treeSel = 'types'"); c.frame(); c.save("133-albero-tipi-89.png");
   const d = game({ progress: { cleared: 140, seen: ALL_SEEN, seals: 40, majors: 4, tree: { "types:dmg:fire": 4, "types:dmg:physical": 10, "types:train": 6, "types:std:dmg": 5, "types:all": 3, "types:status": 2 } }, src });
   d.w.__ev("openTree(); treeTab = 'turrets'; treeSel = 'types'; tapNode(TREE_NODE['types:train'])"); d.frame(); d.save("134-albero-tipi-addestramento.png");
 }

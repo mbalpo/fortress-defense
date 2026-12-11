@@ -31,15 +31,15 @@ console.log("— Nodi e testi —");
   console.log("totali: ramo Tipi", t[2], "◆", t[3], "✦ · albero intero", t[0], "◆", t[1], "✦", ok(t[2] === 230 && t[3] === 23 && t[0] === 1832 && t[1] === 186));
 }
 
-console.log("— Addestramento bloccato prima del 60 —");
+console.log("— Addestramento bloccato prima del 90 (dalla 1.44.1; la Protezione planetaria resta al 60) —");
 {
-  const a = fresh(59, { seals: 100, majors: 10 }), b = fresh(60, { seals: 100, majors: 10 });
-  const s59 = a.ev("nodeState(TREE_NODE['types:train'])"), s60 = b.ev("nodeState(TREE_NODE['types:train'])");
+  const z = fresh(60, { seals: 100, majors: 10 }), a = fresh(89, { seals: 100, majors: 10 }), b = fresh(90, { seals: 100, majors: 10 });
+  const s60 = z.ev("nodeState(TREE_NODE['types:train'])"), s89 = a.ev("nodeState(TREE_NODE['types:train'])"), s90 = b.ev("nodeState(TREE_NODE['types:train'])");
   a.ev("buyNode(TREE_NODE['types:train'])"); b.ev("buyNode(TREE_NODE['types:train'])");
   a.ev("treeTab = 'turrets'; treeSel = 'types'; openTree()"); a.g.texts.length = 0; a.g.frame(); const t = a.g.texts.join("|");
-  console.log("59 completati:", s59, "· comprato", a.ev("treeLv('types:train')"), "· scritta “Dal livello 60 completato”", /Dal livello 60 completato/.test(t), "| 60 completati:", s60, "· comprato", b.ev("treeLv('types:train')"),
+  console.log("60 completati:", s60, "· 89 completati:", s89, "· comprato", a.ev("treeLv('types:train')"), "· scritta “Dal livello 90 completato”", /Dal livello 90 completato/.test(t), "| 90 completati:", s90, "· comprato", b.ev("treeLv('types:train')"),
     "· intestazione", /torrette e supporti/.test(t),
-    ok(s59 === "req" && a.ev("treeLv('types:train')") === 0 && /Dal livello 60 completato/.test(t) && s60 === "ready" && b.ev("treeLv('types:train')") === 1));
+    ok(s60 === "req" && s89 === "req" && a.ev("treeLv('types:train')") === 0 && /Dal livello 90 completato/.test(t) && s90 === "ready" && b.ev("treeLv('types:train')") === 1));
 }
 
 console.log("— Resistenza ignorata —");
@@ -50,10 +50,10 @@ console.log("— Resistenza ignorata —");
   const gd = hitOn(ev, "shell", "damage(e, 100, 'physical', true, 'player')"), wk = hitOn(ev, "shell", "damage(e, 100, 'energy', true, 'sky')"), nt = hitOn(ev, "shell", "damage(e, 100, 'fire', true, 'sky')");
   console.log("guscio physical, Resistenza Physical al 10: torretta", r3(tw), "· supporto", r3(rg), "· guardiano", r3(gd), "· debolezza energy", r3(wk), "· fire (neutro)", r3(nt),
     ok(r3(tw) === 75 && r3(rg) === 75 && r3(gd) === 50 && r3(wk) === 150 && r3(nt) === 100));
-  const fb = hitOn(ev, "spitter", "burn(e, 3, 10); damage(e, 10, 'fire', true, 'burn')"), db = hitOn(ev, "spitter", "burn(e, 3, 10, true); damage(e, 10, 'fire', true, 'burn')");
+  const fb = hitOn(ev, "spitter", "burn(e, 3, 10); damage(e, 10, 'fire', true, 'burn')"), db = hitOn(ev, "spitter", "AB.burnT = 5; AB.burnDps = 10; domeHit(e); damage(e, 10, 'fire', true, 'burn')");
   const cb = hitOn(ev, "shell", "damage(e, 100, 'physical', true, 'rail')"), dome = hitOn(ev, "shell", "damage(e, 100, 'physical', true, 'counter')");
   console.log("meteora fire, Resistenza Fire al 4: bruciatura di una torretta", r3(fb), "(×0,6) · della Barriera ustionante", r3(db), "· combo tra torrette (Railgun) sul guscio", r3(cb), "· contrattacco", r3(dome),
-    ok(r3(fb) === 6 && r3(db) === 5 && r3(cb) === 75 && r3(dome) === 50));
+    ok(r3(fb) === 6 && r3(db) === 6 && r3(cb) === 75 && r3(dome) === 50));
   const pl = hitOn(ev, "shell", "damage(e, 100, 'physical', true, 'sky')", "e.def = Object.assign({}, e.def, { selfRes: 0.4 });");
   const more = hitOn(ev, "shell", "damage(e, 100, 'physical', true, 'laser', 0.8)"), less = hitOn(ev, "shell", "damage(e, 100, 'physical', true, 'laser', 0.2)"), all = hitOn(ev, "shell", "damage(e, 100, 'physical', true, 'laser', true)");
   console.log("resistenza propria 40% (Protezione planetaria) →", r3(pl), "(×0,8) · altro effetto 80%:", r3(more), "· 20%:", r3(less), "(vale il 50%) · tutta:", r3(all),

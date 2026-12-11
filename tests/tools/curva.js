@@ -20,8 +20,8 @@ const sub = (h, x, y) => { if (!h.includes(x)) throw new Error("manca " + x); re
 function extra(h) {
   if (PEND !== null) h = sub(h, "const EFF_SLOPE_200 = 0.8;", `const EFF_SLOPE_200 = ${PEND};`);
   if (MASSIMO === null) return h;
-  h = sub(h, "const rangerBonus = (t) => 1 + TREE_VAL.typeDmg * treeLv(\"types:dmg:\" + t) + (GEAR.type[t] || 0);",
-    "const rangerBonus = (t) => (1 + 0.15 * 19) / (1 + 0.15 * 9) * (1 + TREE_VAL.typeDmg * treeLv(\"types:dmg:\" + t) + (GEAR.type[t] || 0));");
+  h = sub(h, "const rangerBonus = (t) => 1 + TREE_VAL.train * treeLv(\"types:train\") + (GEAR.type[t] || 0);",
+    "const rangerBonus = (t) => (1 + 0.15 * 19) / (1 + 0.15 * 9) * (1 + TREE_VAL.train * treeLv(\"types:train\") + (GEAR.type[t] || 0));");
   return sub(h, "function guardHit(e, dmg, quiet) {", "function guardHit(e, dmg, quiet) { dmg *= 1.5;");
 }
 const patch = (h) => extra(reps.reduce((a, [x, y]) => { if (!a.includes(x)) throw new Error("manca " + x); return a.replace(x, y); }, h));

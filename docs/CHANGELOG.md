@@ -3,6 +3,22 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.44.1 — Livello 140 ritarato, Addestramento dal 90, Barriera ustionante nei nodi per tipo
+
+- **Richiesta di Marco**: “Ritara il 140”. Con il Ramo Tipi rivisto i bot che comprano il ramo scendevano al 25,8% (con Atlante + Epsilon al 32,5%) e senza ranger perdevano
+  intorno all’ondata 16, prima del boss. `WALL_ENEMY_HP[140]` **0,85** (vita dei nemici delle ondate) e `FINAL_BOSS_K[140]` **0,55** (vita del boss finale): **66,7%** senza ranger,
+  **58,3%** con Atlante + Epsilon (stessi semi, 120 partite; prove in DESIGN.md § 5); con i pesi di spesa di sempre il 140 sale al 95,0% (sopra il 70% va bene). Valori **[Claude]**.
+- **Decisione di Marco**: l’Addestramento dei supporti si compra dal livello **90** completato (`TRAIN_UNLOCK`; prima 60): al 60 si apre la Protezione planetaria,
+  ma il primo ranger arriva settimane dopo. Scritta del nodo bloccato “Dal livello 90 completato” (tolto “(ranger)”, **[Claude]**).
+- **Correzione di Marco**: anche le bruciature della **Barriera ustionante** ignorano la resistenza del tipo (nella 1.44.0 erano escluse, lettura di Claude sbagliata);
+  `burn()` torna com’era prima della 1.44.0. Restano fuori Barriera riflettente e contrattacco.
+- Strumenti: `curva.js` con `MASSIMO` usava ancora `TREE_VAL.typeDmg` (tolto nella 1.44.0) e si fermava con “manca”: ora usa l’Addestramento.
+- Test: `tests/v144.js` (Addestramento bloccato al 60 e all’89, libero al 90; bruciatura della Barriera ustionante ×0,6 con Resistenza Fire al 4), schema in `run.js`;
+  screenshot 133 ora con 89 livelli completati (`133-albero-tipi-89.png`). `npm test` tutti verdi; screenshot controllati.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (anche HD-2D); nessun disegno cambiato.
+- Checklist: aggiornata (versione 101, prima 100): voce dell’Addestramento al 90, voce nuova “Livello 140 ritarato”, tolta la voce da decidere sulle misure (decisa),
+  letture di Claude con la Barriera ustionante, riferimento della sezione per tipo aggiornato (vecchia chiave in `RENAMED`).
+
 ## 1.44.0 — Ramo Tipi rivisto
 
 - **Decisione di Marco** (testo in DESIGN.md § 16, “Ramo Tipi rivisto”): i 5 nodi per tipo della sezione condivisa non danno più danno del tipo (+6% fino al 20),

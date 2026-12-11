@@ -235,11 +235,12 @@ function miniDef(lv, n) {                   // mini-boss dell’ondata n: nave a
 const FINAL_BOSS_HP = { 10: 400, 20: 2250, 30: 1450 };
 // fattore per singolo muro (1.11.0): corregge i muri che con l’equipaggiamento atteso uscivano dalla fascia 50-70% [Claude, provvisorio]
 // 50: ×0,6 (1.14.0, Marco) con i maggiori della barriera, che al 50 non si hanno ancora (insieme a WALL_ENEMY_HP[50]); 80: ×0,8 (1.43.0, prima 1,3: il muro era al 25%)
-const FINAL_BOSS_K = { 40: 1.2, 50: 0.6, 60: 0.6, 80: 0.8, 90: 0.6, 100: 0.65, 120: 1.15, 130: 1.15, 170: 1.5, 190: 0.75 };
+// 140: ×0,55 con WALL_ENEMY_HP[140] 0,85 (1.44.1, Marco: “Ritara il 140” dopo il Ramo Tipi rivisto; bot che comprano il ramo 25,8 → 66,7%, con Atlante + Epsilon 32,5 → 58,3%)
+const FINAL_BOSS_K = { 40: 1.2, 50: 0.6, 60: 0.6, 80: 0.8, 90: 0.6, 100: 0.65, 120: 1.15, 140: 0.55, 130: 1.15, 170: 1.5, 190: 0.75 };
 const finalBossHp = (lv) => FINAL_BOSS_HP[lv] || FINAL_BOSS_HP[30] * (1 + 1.5 * Math.pow(Math.max(0, lv / 10 - 4), 0.35)) * (FINAL_BOSS_K[lv] || 1);
 // vita dei nemici normali nei livelli muro (oltre al boss): il 10 e il 50 (1.14.0, Marco), dove si muore anche prima del boss;
 // 10: 1,2 dalla 1.43.0 (prima 0,93: con le torrette che crescono il muro era salito al 75%) [Claude, provvisorio]
-const WALL_ENEMY_HP = { 10: 1.2, 50: 0.85 };
+const WALL_ENEMY_HP = { 10: 1.2, 50: 0.85, 140: 0.85 };
 const finalBossDef = (lv) => ({ type: TYPE_KEYS[(lv / 10) % 5], hp: finalBossHp(lv), speed: 14, r: 34, dmg: 8, boss: true, final: true, look: "mothership", kbRes: 0.85, statRes: 0.6 });   // vita che cresce con il livello
 const hasMiniBosses = () => mode === "epic" || mode === "planet" || campLevel >= CAMPAIGN.bossFrom;   // in Epica e nella Protezione planetaria fin dal livello 1
 const hasFinalBoss = () => mode !== "planet" && campLevel % CAMPAIGN.finalBossEvery === 0;   // Protezione planetaria: boss in ogni livello, dall’ondata 18 (planetWave)
@@ -662,6 +663,7 @@ function buildTree(who) {
 const TREE = Object.fromEntries(Object.keys(TREE_LOCKS).map((w) => [w, buildTree(w)]));
 // Ramo Tipi rivisto (1.44.0) [deciso] (Marco, 11/12/2026): i nodi per tipo non danno più danno ma fanno ignorare la resistenza del tipo, +5% a livello fino al 50%
 // (×0,5 → ×0,75 contro i nemici del proprio tipo), a torrette e supporti, non al guardiano; 10 livelli, 15 ◆ e 2 ✦ (id invariati: "types:dmg:<tipo>")
+const TRAIN_UNLOCK = 90;   // livello di Standard completato da cui si compra l’Addestramento dei supporti (1.44.1)
 const typeIgnFx = (L) => "ignorata al " + Math.round(100 * TREE_VAL.typeIgn * L) + "%: ×" + String(Math.round(100 * (0.5 + 0.5 * TREE_VAL.typeIgn * L)) / 100).replace(".", ",") + " invece di ×0,5";
 TREE.types = [...TYPE_KEYS.map((t) => lvNode("types:dmg:" + t, "types", "Resistenza " + TYPES[t].name, 10, typeIgnFx, null, MAJ_EVERY5)),
   // Danno maggiorato delle torrette (1.43.0) [deciso] (Marco, 10/12/2026: in aggiunta ai nodi di ogni torretta): vale come il Danno maggiorato di ogni torretta,
@@ -670,9 +672,9 @@ TREE.types = [...TYPE_KEYS.map((t) => lvNode("types:dmg:" + t, "types", "Resiste
   lvNode("types:all", "types", "Danno di tutte le torrette", 20, (L) => "danno +" + pctS(TREE_VAL.allDmg * L), null, MAJ_EVERY5),
   lvNode("types:status", "types", "Durata degli stati", 5, (L) => "durata +" + pctS(TREE_VAL.statDur * L), null, MAJ_EVERY5),
   // Addestramento dei supporti (1.44.0) [deciso] (Marco, 11/12/2026): +6% di danno a livello ad Alfa, Omega, Sigma, Gamma ed Epsilon (non alle conversioni),
-  // 20 livelli, 50 ◆ e 4 ✦, dal livello 60 di Standard completato (sblocco dei ranger)
+  // 20 livelli, 50 ◆ e 4 ✦, dal livello 90 di Standard completato (1.44.1, Marco: al 60 si apre la Protezione planetaria, ma il primo ranger arriva settimane dopo)
   Object.assign(lvNode("types:train", "types", "Addestramento dei supporti", 20, (L) => "danno dei supporti +" + pctS(TREE_VAL.train * L), null, MAJ_EVERY5),
-    { minLv: PLANET.unlock, reqMsg: "Dal livello " + PLANET.unlock + " completato (ranger)" })];
+    { minLv: TRAIN_UNLOCK, reqMsg: "Dal livello " + TRAIN_UNLOCK + " completato" })];
 TREE.barrier = [lvNode("barrier:hp", "barrier", "Vita %", 20, (L) => "vita +" + pctS(TREE_VAL.hpPct * L), null, MAJ_ROOT),
   lvNode("barrier:red", "barrier", "Riduzione danno", 5, (L) => "danno subito −" + pctS(TREE_VAL.red * L), ["barrier:hp"], MAJ_FIRST),
   lvNode("barrier:flat", "barrier", "Vita fissa", 5, (L) => "vita +" + TREE_VAL.hpFlat * L, ["barrier:red"], MAJ_FIRST),
@@ -1440,7 +1442,7 @@ let statDur = 1;                                // durata degli stati delle torr
 const slow = (e, t) => { e.slowT = Math.max(e.slowT, t * statDur); };
 // resistenza agli stati (statRes, solo boss): riduce l’intensità; resistenza ai knockback (kbRes). I boss sono immuni a paralisi, attrazione e teletrasporto.
 // dome: bruciatura della Barriera ustionante, che non prende la resistenza ignorata dei nodi per tipo (1.44.0); conta l’origine della bruciatura più forte
-const burn = (e, t, dps, dome) => { e.burnT = Math.max(e.burnT, t * statDur); const d = dps * (1 - (e.statRes || 0)); if (d >= e.burnDps) { e.burnDps = d; e.burnDome = !!dome; } };
+const burn = (e, t, dps) => { e.burnT = Math.max(e.burnT, t * statDur); e.burnDps = Math.max(e.burnDps, dps * (1 - (e.statRes || 0))); };
 const weaken = (e, t, k) => { k = k || 0.35; e.weakK = e.weakT > 0 ? Math.max(e.weakK || 0.35, k) : k; e.weakT = Math.max(e.weakT, t * statDur); };   // k: −35% di base, Congelante di più
 const para = (e, t) => { if (e.boss) return; e.paraT = Math.max(e.paraT, t * statDur); };
 function vuln(e, t, type) {
@@ -1465,7 +1467,7 @@ let FINAL_M = {};
 // ramo Tipi rivisto (1.44.0): quota della resistenza ignorata per tipo di danno (nodi “Resistenza <tipo>”), calcolata a inizio partita;
 // vale per i danni di torrette (anche nelle combo tra torrette), supporti e bruciature di torrette e supporti; non per guardiano (conversione compresa), barriera, contrattacco
 let TYPE_IGN = {};
-const typeIgnSrc = (e, src) => TURRETS[src] || src === "ranger" || (src === "burn" && !e.burnDome);
+const typeIgnSrc = (e, src) => TURRETS[src] || src === "ranger" || src === "burn";   // torrette, supporti e tutte le bruciature, anche della Barriera ustionante (1.44.1, Marco)
 const finalOf = (who) => FINAL_M[who] || 1;
 function damage(e, base, type, quiet, src, ignore) {
   if (FINAL_M[src]) base *= FINAL_M[src];
@@ -3613,7 +3615,7 @@ const abCdShow = () => 1 - Math.min(TREE_CAP.abCd, TREE_VAL.abCd * treeLv("barri
 function domeHit(e) {
   if (counterLeft > 0) { counterLeft--; if (player) damage(e, GEAR.counter * guardDmg(player), "physical", false, "counter"); }   // Modulo 10: contrattacco ai primi colpi (numeri ciano)
   let dmg = Math.max(1, e.dmg * (e.weakT > 0 ? 1 - (e.weakK || 0.35) * (1 - (e.statRes || 0)) : 1) * (1 - 0.1 * e.destrN * (1 - (e.statRes || 0))) * (1 - domeRed()));
-  if (AB.burnT > 0) burn(e, 3, AB.burnDps, true);                                    // Barriera ustionante: brucia chi colpisce
+  if (AB.burnT > 0) burn(e, 3, AB.burnDps);                                          // Barriera ustionante: brucia chi colpisce
   if (domeShield > 0) { domeShield--; ring(e.x, Math.min(e.y, GROUND_Y), 20, "#e8eefc", 0.35); return; }   // immunità (Impenetrabile, in futuro equipaggiamento)
   if (Math.random() < TREE_VAL.ignore * treeLv("barrier:ignore")) { ring(e.x, Math.min(e.y, GROUND_Y), 18, "#c9a2ff", 0.3); return; }   // colpo ignorato (albero)
   if (AB.reflectT > 0) damage(e, dmg * AB.reflectK, "force", false, "dome");    // Barriera riflettente
@@ -4035,7 +4037,7 @@ resize();
    SALVATAGGIO: esporta e importa progressi e impostazioni
    File (JSON leggibile) oppure codice di testo "FD1:…" da copiare e incollare.
    ===================================================================== */
-const APP_VERSION = "1.44.0";
+const APP_VERSION = "1.44.1";
 const SAVE_GAME = "fortress-defense", SAVE_VERSION = 12, CODE_PREFIX = "FD1:";   // "fortress-defense" e "FD1:": nomi del primo nome del gioco, restano per i salvataggi già fatti (1.13.1)
 // versioni: 2: Sigilli, premi, nodi dell’albero, torrette equipaggiate · 3: equipaggiamento · 4: Sigilli maggiori · 5: blocchi (gear.lock, lk)
 // · 6: clearedEpic (livelli di Epica completati; dalle versioni precedenti si ricava dalle chiavi “e<N>” dei premi)

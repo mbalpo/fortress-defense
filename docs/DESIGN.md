@@ -247,6 +247,11 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
   - Lettura: i nodi per tipo davano +6% di danno contro **tutti** i nemici; ora contano solo contro i nemici del proprio tipo. Al 140 e al livello 10 planetario il ramo rende meno
     (oltre il rumore di circa ±9 punti); al 180 e al 240 rende di più, perché costa meno e i ◆ vanno ad altri nodi. Nessun valore ritarato **[deciso]** (Marco, 11/12/2026: “Sì, Fase 2”).
     La calibrazione di riferimento (pesi di sempre) non cambia fino al 180.
+  - **Ritaratura del 140** (1.44.1) **[deciso]** (Marco, 11/12/2026: “Ritara il 140”; valori **[Claude]**): stessi bot e semi (`TIPI_W=1`, 120 partite).
+    Senza ranger i bot perdevano intorno all’ondata 16, prima del boss, quindi servono sia la vita dei nemici delle ondate sia quella del boss.
+    Prove (vita delle ondate `WALL_ENEMY_HP[140]` / boss `FINAL_BOSS_K[140]`; senza ranger · con Atlante + Epsilon al 10): 1 / 0,8 → 35,0 · 37,5 · 1 / 0,65 → 45,8 · 50,8 ·
+    0,85 / 0,8 → 50,8 · 38,3 · 0,85 / 0,65 → 60,8 · 49,2 · **0,85 / 0,55 → 66,7 · 58,3%** (scelto). Con i pesi di sempre (bot che non comprano il ramo) il 140 passa al 95,0%:
+    sopra il 70% va bene (§ 15).
 
 ## 6. Nemici, stati e interfaccia dei nemici
 
@@ -1308,19 +1313,21 @@ Regole di calcolo **[Claude] [da rivedere]**:
   Le debolezze non cambiano. Valgono per **torrette e supporti**, **non** per i colpi del guardiano, compresa la quota convertita dai ranger.
   Costo per nodo: 15 ◆ e 2 ✦ (1 ✦ ai livelli 1 e 6).
 - **Addestramento dei supporti** (nodo nuovo): +6% di danno a livello per Alfa, Omega, Sigma, Gamma ed Epsilon, 20 livelli (+120%); le conversioni no.
-  50 ◆ e 4 ✦ (1 ✦ ai livelli 1, 6, 11, 16). Si compra dal livello **60** di Standard completato.
+  50 ◆ e 4 ✦ (1 ✦ ai livelli 1, 6, 11, 16). Si compra dal livello **90** di Standard completato (1.44.1, Marco, 11/12/2026: al 60 si apre la Protezione planetaria,
+  ma il primo ranger arriva settimane dopo; fino alla 1.44.0 dal 60).
 - Invariati: Danno maggiorato delle torrette, Danno di tutte le torrette, Durata degli stati.
 - **Rimborso automatico**: i livelli comprati nei nodi per tipo di prima tornano a zero e restituiscono i ◆ e ✦ spesi, una volta sola
   (al primo avvio o importando un salvataggio precedente), con un avviso nel menu.
 - Totali: ramo Tipi 230 ◆ e 23 ✦ (prima 355 e 29); albero intero 1832 ◆ e 186 ✦ (verificati nel codice: `tests/v144.js`, `tests/nodi200.js`).
-- Dettagli **[Claude] [da rivedere]**: conta il **tipo del danno** inflitto, anche quando viene da una combo o da uno stato (bruciature);
+- Dettagli **[Claude] [da rivedere]**: conta il **tipo del danno** inflitto, anche quando viene da una combo o da uno stato (bruciature, anche della Barriera ustionante: **[deciso]**, Marco, 1.44.1);
   con nemici che resistono tra il 25% e il 60% (Protezione planetaria) si ignora la stessa quota della loro resistenza;
   se un altro effetto ignora tutta la resistenza vale quello, senza sommarsi.
 - **Costruito (1.44.0)** · letture e testi **[Claude] [da rivedere]**:
   - id invariati (`types:dmg:<tipo>`), nome “**Resistenza Fire**” ecc., testo “ignorata al 25%: ×0,63 invece di ×0,5”; Addestramento `types:train`, ultimo della sezione,
-    testo “danno dei supporti +36%”, bloccato con “Dal livello 60 completato (ranger)”; intestazione della sezione “Sezione condivisa · torrette e supporti”.
+    testo “danno dei supporti +36%”, bloccato con “Dal livello 90 completato” (fino alla 1.44.0 “Dal livello 60 completato (ranger)”); intestazione della sezione “Sezione condivisa · torrette e supporti”.
   - Nel codice (`damage()`, `TYPE_IGN` calcolato a inizio partita): valgono i danni con sorgente una torretta (anche nelle combo tra torrette, dove conta la torretta che infligge il danno),
-    i supporti e le bruciature, **tranne** quelle della Barriera ustionante (`burn(…, dome)`); non guardiano (conversione e combo del guardiano comprese), barriera, contrattacco, Riflesso maggiore.
+    i supporti e tutte le bruciature, **comprese** quelle della Barriera ustionante **[deciso]** (Marco, 11/12/2026, 1.44.1; nella 1.44.0 erano escluse); non guardiano (conversione e combo del guardiano comprese),
+    Barriera riflettente, contrattacco, Riflesso maggiore.
     Con un altro effetto che ignora una parte della resistenza (Atlante sul guardiano, Laser) vale la quota più alta, senza sommarsi.
   - Rimborso con i costi di allora (20 livelli possibili: 1-4 ◆ a livello, 1 ✦ ai livelli 1, 6, 11, 16); segno `r144` nei progressi, salvataggio **versione 12** (§ 7).
     Se il salvataggio è di prima della 1.43.0 i due avvisi (guardiano e Tipi) compaiono insieme nello stesso riquadro. Titolo dell’avviso “Ramo Tipi rivisto”.
