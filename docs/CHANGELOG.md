@@ -12,6 +12,7 @@ Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenera
 - Catalogo grafico: rigenerato da `npm test` → docs/catalogo-grafico.html (solo versione e impronta del sorgente, nessun disegno cambiato).
 - Checklist: aggiornata (versione 102, prima 101): letture di Claude con Barriera riflettente e contrattacco.
 - Dopo la pubblicazione, solo documenti: Protezione planetaria livello 10 (47,5 → 33,3% con il Ramo Tipi rivisto) lasciata così **[deciso]** (Marco), scritto in DESIGN.md § 5. Test: nessuno (solo testo). Checklist: non cambiata (la voce da decidere era già stata tolta nella versione 101).
+- Checklist: aggiornata (versione 103, prima 102): la voce di riferimento della sezione per tipo cita anche Barriera riflettente e contrattacco (vecchia chiave in `RENAMED`).
 
 ## 1.44.1 — Livello 140 ritarato, Addestramento dal 90, Barriera ustionante nei nodi per tipo
 
