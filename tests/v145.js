@@ -65,11 +65,20 @@ console.log("— Schermata: scheda Converti, tocchi, partita in sospeso, azzeram
     ok(/Pezzo leggendario o ancestrale/.test(t) && /Spendi 5 ◆/.test(t) && /Spendi 1 ✦/.test(t) && after[0] === 5 && after[1] === "pcs" && after2[0] === 5 && after2[1] === 0 && /Ottenuto/.test(t2)));
   ev("progress.seals = 10; convReel = null"); g.tap(100, 221);
   const spin = J(ev, "[convSpinning(), convReel.list.length, convReel.list[convReel.list.length - 1] === convLast, progress.seals, convReel.list.every((q) => q.r >= 3)]");
-  g.tap(100, 221); const stop = J(ev, "[convReel, progress.seals]");
+  g.tap(100, 221); const stop = J(ev, "[convSpinning(), progress.seals]");
   ev("progress.seals = 10"); g.tap(100, 221); ev("convReel.t0 = clock - CONV_SPIN - 1"); g.texts.length = 0; g.frame(); const t3 = g.texts.join("|");
   console.log("rullo: tocco → gira", spin[0], "·", spin[1], "righe, l’ultima è l’oggetto ottenuto", spin[2], "· già speso (◆ 10 →", spin[3] + ") · tutte leggendarie o ancestrali", spin[4],
-    "· secondo tocco durante il giro: fermo", stop[0] === null, "e nessuna spesa (◆", stop[1] + ") · finito: “Ottenuto”", /Ottenuto/.test(t3),
-    ok(spin[0] && spin[1] === 16 && spin[2] && spin[3] === 5 && spin[4] && stop[0] === null && stop[1] === 5 && /Ottenuto/.test(t3) && !/Estrazione/.test(t3)));
+    "· secondo tocco durante il giro: fermo", stop[0] === false, "e nessuna spesa (◆", stop[1] + ") · finito: “Ottenuto”", /Ottenuto/.test(t3),
+    ok(spin[0] && spin[1] === 16 && spin[2] && spin[3] === 5 && spin[4] && stop[0] === false && stop[1] === 5 && /Ottenuto/.test(t3) && !/Estrazione/.test(t3)));
+  // suoni (1.45.2): colpi di rullante mentre gira, “ta dan” all’arrivo (peso 2 se ancestrale), sonoro acceso nell’albero solo intorno al rullo
+  ev("window.__snd = []; SOUND.play = (n, w) => { window.__snd.push(n + ':' + (w || 1)); return true; }");
+  ev("progress.seals = 10; convReel = null"); const quiet = ev("convSound()"); g.tap(100, 221);
+  ev("convReel.t0 = clock - 0.8; convBeat()"); const mid = J(ev, "window.__snd.slice()");
+  ev("convLast.r = 4; convReel.t0 = clock - CONV_SPIN - 0.01; convBeat(); convBeat()"); const end = J(ev, "window.__snd.slice()");
+  const loud = ev("convSound()"); ev("convReel.t0 = clock - CONV_SPIN - 2"); const aft = ev("convSound()");
+  const rolls = mid.filter((x) => x.startsWith("converti.rullo")).length, tad = end.filter((x) => x.startsWith("converti.tadan"));
+  console.log("suoni: a 0,8 s", rolls, "colpi di rullante (attesi 15) · crescendo", mid[0], "→", mid[mid.length - 1], "· all’arrivo", tad.join(), "(una volta) · sonoro acceso: prima", quiet, "durante", loud, "dopo", aft,
+    ok(rolls === 15 && mid[0] === "converti.rullo:1" && mid[mid.length - 1] === "converti.rullo:2" && tad.length === 1 && tad[0] === "converti.tadan:2" && quiet === false && loud === true && aft === false));
   ev("suspended = { v: 1 }"); const sp = ev("convertSeals('pcs', 'seals')"); ev("suspended = null");
   ev("resetSection('barrier')"); g.frame();
   console.log("partita in sospeso:", sp, "· dopo “Azzera” della barriera: albero completo", ev("treeFull()"), "· scheda", ev("treeTab"), "· conversione", ev("convertSeals('pcs', 'seals')"),

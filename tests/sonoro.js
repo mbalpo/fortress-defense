@@ -48,7 +48,7 @@ const EXPECT = ["guardiano", "sparo.sky", "sparo.wheel", "sparo.laser", "sparo.b
   "esplosione.piccola", "esplosione.grande", "bolla.scoppia", "cupola", "pacco.arrivo", "pacco.premio", "miniboss.arrivo", "boss.arrivo",
   "maggiore.scissione", "maggiore.adattamento", "maggiore.incremento", "maggiore.invisibile", "maggiore.visibile", "maggiore.raggio.avviso", "maggiore.raggio", "maggiore.deviazione",
   "gigante.intercettori", "gigante.intercetta", "gigante.alati", "gigante.assorbe", "gigante.raggio.avviso", "gigante.raggio", "gigante.scissione",
-  "colpo.hive", "pacco.perso"];   // colpi dei droni dell’Hive (1.33.0) e pacco perso (1.36.0): solo con i campioni
+  "colpo.hive", "pacco.perso", "converti.rullo", "converti.tadan"];   // conversione dei Sigilli (1.45.2)   // colpi dei droni dell’Hive (1.33.0) e pacco perso (1.36.0): solo con i campioni
 {
   const sb = loadModule(false), S = sb.FORTRESS_SOUND;
   const same = EXPECT.length === S.EVENTS.length && EXPECT.every((n) => S.EVENTS.includes(n));
@@ -136,7 +136,8 @@ const ALLS = ALL3.concat(["colpo.hive", "sparo.sky", "sparo.wheel", "miniboss.ar
   {
     // sintetico identico alla 1.25.1: firma degli strati di tutti gli eventi (pesi 1-3) e traccia dei nodi Web Audio di un giro di eventi
     const sb = loadModule(false), S = sb.FORTRESS_SOUND, parts = [];
-    for (const n of S.EVENTS.filter((x) => !S.def(x).only)) { const d = S.def(n); for (const w of [1, 2, 3]) { let x = 7; const r = () => (x = (x * 48271) % 2147483647) / 2147483647;
+    const NEW = ["converti.rullo", "converti.tadan"];   // eventi nati dopo la 1.25.1 (1.45.2): fuori dalla firma, che controlla che i suoni di allora non cambino
+    for (const n of S.EVENTS.filter((x) => !S.def(x).only && !NEW.includes(x))) { const d = S.def(n); for (const w of [1, 2, 3]) { let x = 7; const r = () => (x = (x * 48271) % 2147483647) / 2147483647;
       parts.push(n + "|" + w + "|" + JSON.stringify([d.cat, d.max, d.prio, d.gain, d.gap, d.group, d.vary, d.family, d.level ? d.level(w) : 1, d.make(w, r)])); } }
     const fnv = (str) => { let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16); };
     const sig = fnv(parts.join("\n"));
@@ -144,7 +145,7 @@ const ALLS = ALL3.concat(["colpo.hive", "sparo.sky", "sparo.wheel", "miniboss.ar
     let t = 0; const q = [], sb2 = loadModule(true), fl = [];
     const S2 = sb2.FORTRESS_SOUND_CREATE({ AudioContext: sb2.AudioContext, now: () => t, setTimer: (fn, ms) => q.push({ at: t + ms, fn }), fetch: fakeFetch(fl) });
     S2.unlock(); S2.setActive(true); sb2.__trace = [];
-    for (const n of S2.EVENTS) for (const w of [1, 2, 3]) { t += 5000; S2.play(n, w); t += 200; q.sort((a, b) => a.at - b.at); while (q.length && q[0].at <= t) q.shift().fn(); }
+    for (const n of S2.EVENTS.filter((x) => !NEW.includes(x))) for (const w of [1, 2, 3]) { t += 5000; S2.play(n, w); t += 200; q.sort((a, b) => a.at - b.at); while (q.length && q[0].at <= t) q.shift().fn(); }
     const tsig = fnv(sb2.__trace.join("\n"));
     console.log("sintetici: firma degli strati", sig, "(1.25.1: da469a69) · traccia Web Audio", tsig, "(1.25.1: " + TRACE_1251 + ") · file chiesti", fl.length, "· suoni con campioni", Object.keys(S2.stats.sampled).length,
       ok(sig === "da469a69" && tsig === TRACE_1251 && !fl.length && !Object.keys(S2.stats.sampled).length));

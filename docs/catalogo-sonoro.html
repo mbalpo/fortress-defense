@@ -61,9 +61,11 @@ const GROUPS = [
   ["Ingressi di mini-boss e boss", (n) => n.endsWith(".arrivo") && !n.startsWith("pacco")],
   ["Abilità dei mini-boss maggiori", (n) => n.startsWith("maggiore.")],
   ["Abilità dei boss giganti", (n) => n.startsWith("gigante.")],
+  ["Conversione dei Sigilli", (n) => n.startsWith("converti.")],
 ];
 const NOTE = { "guardiano": "clic con colpo grave sotto", "esplosione.piccola": "schiocco, corpo saturato", "esplosione.grande": "con coda di detriti",
-  "bolla.scoppia": "bolle di Gamma", "miniboss.arrivo": "rombo in crescendo, circa 2 s", "boss.arrivo": "rombo lungo, circa 4,5 s" };
+  "bolla.scoppia": "bolle di Gamma", "miniboss.arrivo": "rombo in crescendo, circa 2 s", "boss.arrivo": "rombo lungo, circa 4,5 s",
+  "converti.rullo": "un colpo di rullante (il gioco lo ripete ogni 55 ms)", "converti.tadan": "“ta dan!” all’arrivo (peso 2: ancestrale)" };
 const FAM = { fire: "fuoco: fwoomp e crepitio", electric: "elettricità: ronzio e scoppiettii", energy: "energia", force: "forza", physical: "fisico" };
 function label(n) {
   if (n.startsWith("sparo.")) { const id = n.slice(6); return [NAMES[id] || id, FAM[S.def(n).family] || ""]; }

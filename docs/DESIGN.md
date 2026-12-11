@@ -1984,3 +1984,10 @@ Il corto raggio si misura **dal ranger** (non dal centro in basso come per le to
     Il tasto “Campioni” / “Sintetici” accanto al cursore del volume resta, e i sintetici restano com’erano (traccia identica alla 1.25.1). Il modulo da solo (catalogo sonoro, test) parte ancora da `"sintetici"` finché il gioco non gli passa il campo.
 - **Fuori dal perimetro** (non deciso): musica, morte dei nemici, frenesia, vittoria e sconfitta, sibilo di avvicinamento del kamikaze.
   - **Interfaccia (menu, carte, avvisi)** **[deciso]** (Marco, 27/11/2026): niente suoni di interfaccia, almeno per il momento; non entra nemmeno nella prova dei campioni.
+- **Conversione dei Sigilli** (1.45.2) **[deciso]** (Marco, 11/12/2026: “rullo di tamburi” mentre il rullo gira e “ta dan!” alla rivelazione): prima eccezione alla regola
+  “niente suoni di interfaccia”, solo per il rullo della scheda Converti (§ 16). Timbri e tempi **[Claude] [da rivedere]**, solo sintetici (nessun campione):
+  - `converti.rullo`: un colpo di rullante (rumore a banda intorno ai 2 kHz e un tonfo breve); il gioco lo chiama ogni **55 ms** finché il rullo gira (circa 29 colpi in 1,6 s),
+    in crescendo con tre gradini di volume (peso 1-3 dal momento del colpo). Un tocco che ferma il rullo ferma anche i colpi.
+  - `converti.tadan`: “ta” breve (sol e do, 0,12 s) e “dan” lungo (accordo di do maggiore, 0,75 s) con ottoni finti (dente di sega filtrato) e un piatto; con un **ancestrale**
+    (peso 2) uno scintillio acuto in più. Suona una volta all’arrivo.
+  - Il sonoro, sospeso fuori dalla partita, resta acceso nella schermata dell’albero dal tocco fino a 1,2 s dopo l’arrivo (`convSound`). Eventi del modulo: 37 → **39**.

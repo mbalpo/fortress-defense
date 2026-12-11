@@ -88,6 +88,17 @@
   ev("pacco.perso", { cat: "pacco", prio: 4, gain: 0.4, gap: 500, only: "campioni", make: () => [] });
   ev("pacco.premio", { cat: "pacco", prio: 4, gain: 0.42, gap: 500,
     make: () => [660, 880, 1100, 1320].map((f, i) => L("triangle", f, f, 0.26, 0.5, { at: i * 0.07 })).concat([L("sine", 2640, 2640, 0.4, 0.12, { at: 0.21 })]) });
+  // conversione dei Sigilli (1.45.2, Marco: “rullo di tamburi” mentre il rullo gira e “ta dan!” all’arrivo) [Claude]: fuori dalla partita, nella scheda Converti dell’albero.
+  // converti.rullo = un colpo di rullante (rumore a banda e un tonfo breve); il gioco lo chiama ogni 55 ms finché il rullo gira, peso 1-3 = crescendo.
+  // converti.tadan = “ta” breve e “dan” lungo (accordo di do maggiore, ottoni finti: dente di sega filtrato) con un piatto; peso 2 (ancestrale) = scintillio acuto in più
+  ev("converti.rullo", { cat: "converti", max: 2, prio: 4, gain: 0.3, gap: 30, vary: 0.05,
+    make: () => [L("noise", 2400, 1700, 0.05, 0.9, { flt: ["bandpass", 0, 1.1], a: 0.001 }), L("triangle", 190, 140, 0.04, 0.35, { a: 0.001 })],
+    level: (w) => [0.55, 0.8, 1][w - 1] || 0.55 });
+  const brass = (f, at, d, g) => [L("sawtooth", f, f, d, g, { at, a: 0.012, flt: ["lowpass", 2600, 0.8] }), L("triangle", f, f, d, g * 0.6, { at, a: 0.01 })];
+  ev("converti.tadan", { cat: "converti.fine", max: 1, prio: 4, gain: 0.34, gap: 300,
+    make: (w) => [...brass(392, 0, 0.12, 0.35), ...brass(523, 0, 0.12, 0.3),
+      ...[523, 659, 784, 1046].flatMap((f) => brass(f, 0.17, 0.75, 0.28)), L("noise", 6000, 4000, 0.7, 0.35, { at: 0.17, flt: ["highpass", 0, 0.7], a: 0.002 })]
+      .concat(w >= 2 ? [2093, 2637, 3136, 4186].map((f, i) => L("sine", f, f, 0.35, 0.16, { at: 0.3 + i * 0.07 })) : []) });
   // ingressi (1.25.1): niente note né ritmo da notifica; rombo di rumore filtrato in crescendo (il filtro si apre) e un colpo profondo alla fine
   // mini-boss circa 2 s; boss circa 4,5 s, con un sottofondo grave che scivola e un fruscio che sale (entra lento dall’alto)
   const impact = (at, k) => [L("sine", 62 * k, 22 * k, 0.9 * k, 1, { at, a: 0.002, sat: 2 }), L("noise", 1100 * k, 70, 0.8 * k, 0.85, { at, flt: ["lowpass", 0, 0.9], a: 0.002, sat: 3 })];

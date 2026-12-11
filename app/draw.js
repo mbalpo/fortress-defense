@@ -1305,7 +1305,7 @@ function convertPanel() {
     fitTxt(sub, 24, y + 36, 312, 10, "#9fb4d9", "left", "500");
     [["seals", CONVERT.seals + " ◆", "#c9a2ff"], ["majors", CONVERT.majors + " ✦", "#ffd166"]].forEach(([cur, label, c], j) => {
       const can = !busy && progress[cur] >= CONVERT[cur];
-      button(24 + j * 160, y + 48, 152, 34, "Spendi " + label, () => { if (convSpinning()) convReel = null; else if (can && convertSeals(kind, cur)) convStart(); },   // durante il giro un tocco lo ferma
+      button(24 + j * 160, y + 48, 152, 34, "Spendi " + label, () => { if (convSpinning()) convStop(); else if (can && convertSeals(kind, cur)) convStart(); },   // durante il giro un tocco lo ferma
         { size: 13, stroke: can ? c : "#2c4272", color: can ? c : "#5f7299", fill: can ? "rgba(201,162,255,0.10)" : "rgba(18,30,58,0.92)" });
     });
   });

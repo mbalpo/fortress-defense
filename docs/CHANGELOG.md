@@ -3,6 +3,18 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.45.2 — Rullo di tamburi e “ta dan!” nella conversione dei Sigilli
+
+- **Richiesta di Marco**: un rullo di tamburi mentre il rullo gira e un “ta dan!” alla rivelazione dell’oggetto. Prima eccezione alla regola “niente suoni di interfaccia” (§ 18), solo per la scheda Converti.
+  Due eventi nuovi in `app/audio.js`, solo sintetici: `converti.rullo` (un colpo di rullante, chiamato ogni 55 ms finché il rullo gira, crescendo in tre gradini) e `converti.tadan`
+  (“ta” breve e accordo lungo di do maggiore con un piatto; con un ancestrale uno scintillio in più). Il sonoro resta acceso nell’albero solo dal tocco a 1,2 s dopo l’arrivo.
+  Un tocco durante il giro ora porta subito all’arrivo (e suona il “ta dan”) invece di togliere il rullo. Timbri e tempi **[Claude]** (DESIGN.md § 18).
+- Test: `tests/v145.js` (15 colpi a 0,8 s, crescendo, “ta dan” una volta con peso 2 per l’ancestrale, sonoro acceso solo intorno al rullo); `tests/sonoro.js`: eventi attesi 39,
+  la firma dei sintetici della 1.25.1 ora esclude solo i due eventi nuovi (i suoni di allora restano controllati identici); catalogo sonoro con il gruppo “Conversione dei Sigilli”.
+  `npm test` tutti verdi. Suoni non ascoltati: da provare sul telefono.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (anche HD-2D); nessun disegno cambiato. Catalogo sonoro: docs/catalogo-sonoro.html con i due tasti nuovi.
+- Checklist: aggiornata (versione 107, prima 106): voce da provare sui suoni del rullo.
+
 ## 1.45.1 — Rullo da slot machine nella conversione dei Sigilli
 
 - **Richiesta di Marco**: un effetto da slot machine per la scheda “Converti”, vista la casualità. Solo grafica: l’oggetto si estrae e si salva al tocco come nella 1.45.0

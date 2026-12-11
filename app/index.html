@@ -1357,6 +1357,16 @@ function convStart() {
   convReel = { t0: clock, list: [...Array.from({ length: CONV_ROWS - 1 }, fake), convLast] };
 }
 const convSpinning = () => !!convReel && clock - convReel.t0 < CONV_SPIN;
+// suoni del rullo (1.45.2): colpi di rullante ogni CONV_BEAT s mentre gira (crescendo), “ta dan” all’arrivo; il sonoro resta acceso fino alla fine del “ta dan”
+const CONV_BEAT = 0.055;
+const convSound = () => state === "tree" && !!convReel && clock - convReel.t0 < CONV_SPIN + 1.2;
+function convBeat() {
+  const r = convReel; if (!r) return;
+  const t = clock - r.t0;
+  if (t < CONV_SPIN) { const due = Math.floor(t / CONV_BEAT) + 1; while ((r.beats || 0) < due) { const tb = (r.beats || 0) * CONV_BEAT; r.beats = (r.beats || 0) + 1; sfx("converti.rullo", 1 + Math.min(2, Math.floor(3 * tb / CONV_SPIN))); } }   // peso dal momento del colpo: crescendo in tre gradini
+  else if (!r.ding) { r.ding = true; sfx("converti.tadan", convLast && convLast.r === 4 ? 2 : 1); }
+}
+function convStop() { if (convReel) convReel.t0 = clock - CONV_SPIN; }   // un tocco durante il giro: arriva subito (e suona il “ta dan”)
 function convertSeals(kind, cur) {                // kind: "pcs" | "mods"; cur: "seals" | "majors"; null se non si può
   if (!treeFull() || runPending() || !CONVERT[cur] || progress[cur] < CONVERT[cur] || (kind !== "pcs" && kind !== "mods")) return null;
   progress[cur] -= CONVERT[cur];
@@ -4064,7 +4074,7 @@ resize();
    SALVATAGGIO: esporta e importa progressi e impostazioni
    File (JSON leggibile) oppure codice di testo "FD1:…" da copiare e incollare.
    ===================================================================== */
-const APP_VERSION = "1.45.1";
+const APP_VERSION = "1.45.2";
 const SAVE_GAME = "fortress-defense", SAVE_VERSION = 12, CODE_PREFIX = "FD1:";   // "fortress-defense" e "FD1:": nomi del primo nome del gioco, restano per i salvataggi già fatti (1.13.1)
 // versioni: 2: Sigilli, premi, nodi dell’albero, torrette equipaggiate · 3: equipaggiamento · 4: Sigilli maggiori · 5: blocchi (gear.lock, lk)
 // · 6: clearedEpic (livelli di Epica completati; dalle versioni precedenti si ricava dalle chiavi “e<N>” dei premi)
@@ -4186,7 +4196,8 @@ let last = 0;
 function frame(t) {
   const dt = Math.min(0.05, (t - last) / 1000 || 0);
   last = t; rtime = t; tapTick();
-  if (SOUND) SOUND.setActive(state === "play" && !document.hidden);   // sospeso in pausa, nelle carte, nei menu e in secondo piano
+  if (SOUND) SOUND.setActive((state === "play" || convSound()) && !document.hidden);   // sospeso in pausa, nelle carte, nei menu e in secondo piano (tranne il rullo della conversione)
+  if (state === "tree") convBeat();
   // velocità 1,5x e 2x: la logica avanza in passi da al massimo 0,05 s (come a 1x), così danni, collisioni e bilanciamento non cambiano;
   // anche clock è tempo di gioco (lo usano la rampa dell’Amplificatore e le animazioni). Ci si ferma appena la partita cambia stato.
   if (state === "play") {
