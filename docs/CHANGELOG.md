@@ -3,6 +3,19 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.45.3 — Rullo di tamburi vero (campione) nella conversione dei Sigilli
+
+- **Richiesta di Marco**: qualità maggiore per i suoni nuovi, “come per i campioni”, con il file “drum roll please” (CC0) che ha portato.
+  Il file è tagliato in due parti, in mono, OGG qualità 4: `app/suoni/rulloTamburi.ogg` (il rullo regolare, 4,7 s, 30,7 KB) e `app/suoni/rulloFinale.ogg` (colpo finale con il piatto, 1,67 s, 13,2 KB);
+  crediti in `app/suoni/CREDITI.md`, tutti e due in `ASSETS` di `sw.js`.
+- Con i campioni (il suono di partenza) il rullo vero suona come **suono continuo** finché il rullo gira (entrata in crescendo di 1 s, al posto dei colpi sintetici) e si spegne all’arrivo;
+  la rivelazione è il colpo finale del file, con un ancestrale anche il “maximize” del pacco regalo **[Claude]**. Con “Sintetici” restano i suoni della 1.45.2. DESIGN.md § 18.
+- Catalogo sonoro: tasto “rullo + rivelazione” nel gruppo “Conversione dei Sigilli” e i campioni della rivelazione; `docs/catalogo-sonoro-campioni.js` rigenerato (`npm run catalog-sonoro`).
+- Test: `tests/v145.js` (con i campioni: rullo continuo acceso durante il giro e spento all’arrivo, nessun colpo sintetico, una rivelazione); `tests/sonoro.js`: 22 eventi con i campioni,
+  7 suoni continui, catalogo con 23 tasti sintetici e 7 continui. `npm test` tutti verdi. Suoni non ascoltati da me: da provare sul telefono.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (anche HD-2D); nessun disegno cambiato.
+- Checklist: aggiornata (versione 109): la voce dei suoni del rullo parla del rullo vero (vecchia chiave in `RENAMED`, le spunte restano).
+
 ## 1.45.2 — Rullo di tamburi e “ta dan!” nella conversione dei Sigilli
 
 - **Richiesta di Marco**: un rullo di tamburi mentre il rullo gira e un “ta dan!” alla rivelazione dell’oggetto. Prima eccezione alla regola “niente suoni di interfaccia” (§ 18), solo per la scheda Converti.

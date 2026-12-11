@@ -65,7 +65,7 @@ const GROUPS = [
 ];
 const NOTE = { "guardiano": "clic con colpo grave sotto", "esplosione.piccola": "schiocco, corpo saturato", "esplosione.grande": "con coda di detriti",
   "bolla.scoppia": "bolle di Gamma", "miniboss.arrivo": "rombo in crescendo, circa 2 s", "boss.arrivo": "rombo lungo, circa 4,5 s",
-  "converti.rullo": "un colpo di rullante (il gioco lo ripete ogni 55 ms)", "converti.tadan": "“ta dan!” all’arrivo (peso 2: ancestrale)" };
+  "converti.rullo": "un colpo di rullante sintetico (il gioco lo ripete ogni 55 ms; con i campioni c’è il rullo vero)", "converti.tadan": "“ta dan!” all’arrivo (peso 2: ancestrale)" };
 const FAM = { fire: "fuoco: fwoomp e crepitio", electric: "elettricità: ronzio e scoppiettii", energy: "energia", force: "forza", physical: "fisico" };
 function label(n) {
   if (n.startsWith("sparo.")) { const id = n.slice(6); return [NAMES[id] || id, FAM[S.def(n).family] || ""]; }
@@ -130,6 +130,18 @@ function preview(n, w, pick, btn) {
         S.preview(n, 1, 0); const on = S.hold(id, true, true);
         document.getElementById("log").textContent = (on ? "▶ " : "· non acceso: ") + (NAMES[id] || "Sky Guard, aree in fiamme") + " · partenza (campione 1) e suono continuo per 3 s";
         b.classList.add("on"); setTimeout(() => { S.hold(id, false); b.classList.remove("on"); }, 3000);
+      });
+      grid.appendChild(b);
+    }
+    // rullo della conversione dei Sigilli (1.45.3): il rullo vero per 1,6 s, poi la rivelazione, come nel gioco
+    if (n === "converti.tadan") {
+      const b = document.createElement("button"); b.className = "hold"; b.append("rullo + rivelazione");
+      const sm = document.createElement("small"); sm.textContent = "rullo per 1,6 s, poi il colpo finale"; b.appendChild(sm);
+      b.addEventListener("click", () => {
+        ensure();
+        const on = S.hold("converti", true, true);
+        document.getElementById("log").textContent = (on ? "▶ " : "· non acceso (campioni non ancora pronti): ") + "rullo della conversione per 1,6 s e rivelazione";
+        b.classList.add("on"); setTimeout(() => { S.hold("converti", false); S.preview(n, 1, 0); b.classList.remove("on"); }, 1600);
       });
       grid.appendChild(b);
     }

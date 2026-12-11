@@ -165,7 +165,9 @@
     // (per pops3 e il tuono il volume è quello della parte usata: il file ha lunghi silenzi o la pioggia)
     thunderVeryClose_01: -14, buzz: -27.4, pops3: -26,
     // scariche ritagliate (1.39.0) dalla raccolta electricitysoundspreview portata da Marco: “zzt” crepitante (0,38 s) e schiocco con coda (0,67 s)
-    electricZap_01: -22, electricZap_02: -24 };
+    electricZap_01: -22, electricZap_02: -24,
+    // conversione dei Sigilli (1.45.3, file portato da Marco: “drum roll please”, CC0): rullo regolare (4,7 s) e colpo finale con il piatto (1,67 s)
+    rulloTamburi: -26.8, rulloFinale: -15.1 };
   const SAMPLE_RMS = -18;
   // varianti di un evento: elenchi di strati { f: file, g: volume dopo la normalizzazione, d: taglio (s, con dissolvenza di 15 ms), at: ritardo (s), r: intonazione (velocità di lettura, 1.32.0),
   // off: punto del file da cui si parte (s, 1.34.0) };
@@ -237,6 +239,8 @@
     "pacco.premio": { gain: 0.43, vars: () => [[S_("maximize_007")]] },
     "pacco.perso": { gain: 0.18, vars: () => [[S_("minimize_007")]] },
     "miniboss.arrivo": { gain: 0.29, vars: () => [[S_("spaceEngine_003", 1, { d: 2.0, fi: 1.4, fo: 0.5 }), S_("lowFrequency_explosion_001", 1.2, { at: 1.5 })]] },
+    // conversione dei Sigilli (1.45.3, Marco): la rivelazione è il colpo finale del rullo vero (colpo di grancassa e piatto); con un ancestrale (peso 2) sopra il “maximize” del pacco
+    "converti.tadan": { gain: 0.42, vars: (w) => [[S_("rulloFinale")].concat(w >= 2 ? [S_("maximize_007", 0.55, { at: 0.06 })] : [])] },
   };
   // ---- suoni continui (1.33.0, Marco): Laser, Beam e Disruption Drone suonano finché il raggio o il campo è acceso, più piano della partenza ----
   // il gioco chiama hold(torretta, acceso) a ogni fotogramma; strati come sopra, con lp: [da, a, piatto] = tratto del file (s) ripetuto senza fine
@@ -249,6 +253,8 @@
     disr: { gain: 0.1, layers: [S_("forceField_000", 1, { lp: [0.1, 0.3], r: 0.6, fi: 0.3, am: [0.8, 0.3] })] },
     // Firewheel (1.34.0): fruscio di fiamma finché i droni girano (thrusterFire_001 da 1 a 3 s), con un’onda di 3 Hz come la ruota che passa
     wheel: { gain: 0.068, layers: [S_("thrusterFire_001", 1, { lp: [1.0, 3.0], fi: 0.4, am: [3, 0.35] })] },
+    // rullo della conversione dei Sigilli (1.45.3, Marco): il rullo vero finché il rullo gira, in crescendo (entrata di 1 s), tratto regolare ripetuto
+    converti: { gain: 0.3, layers: [S_("rulloTamburi", 1, { lp: [0.3, 4.4], fi: 1.0 })] },
     // aree in fiamme della Sky Guard (1.35.0, Marco): fuoco a terra finché ce n’è almeno una (non per torretta: il gioco chiama hold("fiamme", …));
     // un altro tratto dello stesso file (3-4,8 s), più grave (×0,7) e con un tremolio irregolare di 5 Hz; le bruciature restano senza suono [deciso]
     // Teslacoil (1.37.0, file nuovo nella 1.38.0): ronzio elettrico finché la bobina si carica (0,7-2,7 s): il tratto pieno di buzz (0,2-0,9 s) ripetuto

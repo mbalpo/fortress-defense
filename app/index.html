@@ -1363,7 +1363,8 @@ const convSound = () => state === "tree" && !!convReel && clock - convReel.t0 < 
 function convBeat() {
   const r = convReel; if (!r) return;
   const t = clock - r.t0;
-  if (t < CONV_SPIN) { const due = Math.floor(t / CONV_BEAT) + 1; while ((r.beats || 0) < due) { const tb = (r.beats || 0) * CONV_BEAT; r.beats = (r.beats || 0) + 1; sfx("converti.rullo", 1 + Math.min(2, Math.floor(3 * tb / CONV_SPIN))); } }   // peso dal momento del colpo: crescendo in tre gradini
+  const roll = !!(SOUND && SOUND.hold && SOUND.hold("converti", t < CONV_SPIN));   // 1.45.3: con i campioni il rullo vero (suono continuo); altrimenti i colpi sintetici
+  if (t < CONV_SPIN && !roll) { const due = Math.floor(t / CONV_BEAT) + 1; while ((r.beats || 0) < due) { const tb = (r.beats || 0) * CONV_BEAT; r.beats = (r.beats || 0) + 1; sfx("converti.rullo", 1 + Math.min(2, Math.floor(3 * tb / CONV_SPIN))); } }   // peso dal momento del colpo: crescendo in tre gradini
   else if (!r.ding) { r.ding = true; sfx("converti.tadan", convLast && convLast.r === 4 ? 2 : 1); }
 }
 function convStop() { if (convReel) convReel.t0 = clock - CONV_SPIN; }   // un tocco durante il giro: arriva subito (e suona il “ta dan”)
@@ -4074,7 +4075,7 @@ resize();
    SALVATAGGIO: esporta e importa progressi e impostazioni
    File (JSON leggibile) oppure codice di testo "FD1:…" da copiare e incollare.
    ===================================================================== */
-const APP_VERSION = "1.45.2";
+const APP_VERSION = "1.45.3";
 const SAVE_GAME = "fortress-defense", SAVE_VERSION = 12, CODE_PREFIX = "FD1:";   // "fortress-defense" e "FD1:": nomi del primo nome del gioco, restano per i salvataggi già fatti (1.13.1)
 // versioni: 2: Sigilli, premi, nodi dell’albero, torrette equipaggiate · 3: equipaggiamento · 4: Sigilli maggiori · 5: blocchi (gear.lock, lk)
 // · 6: clearedEpic (livelli di Epica completati; dalle versioni precedenti si ricava dalle chiavi “e<N>” dei premi)

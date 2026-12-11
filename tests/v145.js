@@ -79,6 +79,13 @@ console.log("— Schermata: scheda Converti, tocchi, partita in sospeso, azzeram
   const rolls = mid.filter((x) => x.startsWith("converti.rullo")).length, tad = end.filter((x) => x.startsWith("converti.tadan"));
   console.log("suoni: a 0,8 s", rolls, "colpi di rullante (attesi 15) · crescendo", mid[0], "→", mid[mid.length - 1], "· all’arrivo", tad.join(), "(una volta) · sonoro acceso: prima", quiet, "durante", loud, "dopo", aft,
     ok(rolls === 15 && mid[0] === "converti.rullo:1" && mid[mid.length - 1] === "converti.rullo:2" && tad.length === 1 && tad[0] === "converti.tadan:2" && quiet === false && loud === true && aft === false));
+  // campioni (1.45.3): rullo vero continuo (SOUND.hold "converti") mentre gira, nessun colpo sintetico; spento all’arrivo, poi la rivelazione
+  ev("window.__snd = []; window.__hold = []; SOUND.hold = (n, on) => { window.__hold.push(n + ':' + on); return n === 'converti' && on; }");
+  ev("progress.seals = 10; convReel = null"); g.tap(100, 221);
+  ev("convReel.t0 = clock - 0.8; convBeat(); convReel.t0 = clock - CONV_SPIN - 0.01; convBeat()");
+  const hs = J(ev, "window.__hold.slice()"), sn = J(ev, "window.__snd.slice()");
+  console.log("campioni: rullo continuo", hs.join(" "), "· suoni", sn.join(" "),
+    ok(hs.join() === "converti:true,converti:false" && sn.length === 1 && sn[0].startsWith("converti.tadan")));
   ev("suspended = { v: 1 }"); const sp = ev("convertSeals('pcs', 'seals')"); ev("suspended = null");
   ev("resetSection('barrier')"); g.frame();
   console.log("partita in sospeso:", sp, "· dopo “Azzera” della barriera: albero completo", ev("treeFull()"), "· scheda", ev("treeTab"), "· conversione", ev("convertSeals('pcs', 'seals')"),

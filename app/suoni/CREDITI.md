@@ -59,3 +59,14 @@ Scaricati da Marco; dalla 1.39.0 tagliati alla parte usata e ricodificati in mon
 | `electricZap_02.ogg` | “electricitysoundspreview.mp3.ogg” | 25,53-26,20 s (schiocco con coda) | Thunderbolt, scarica | 9,3 KB |
 | `buzz.ogg` | “buzz.ogg” | intero, mono | Teslacoil (partenza e carica) | 12,1 KB |
 | `pops3.ogg` | “3pops.ogg” | 0,55-3,35 s (i tre scoppi) | bolle di Gamma | 25,7 KB |
+
+## File portato da Marco (1.45.3)
+
+Scaricato da Marco; tagliato alle due parti usate e ricodificato in mono (oggenc, qualità 4, 24 kHz come l’originale), con dissolvenze brevi ai tagli.
+- **Fonte**: Freesound / Pixabay, “drum roll please” (freesound_community, 6386), file `freesound_community-drum-roll-please-6386.mp3`, portato da Marco (11/12/2026).
+- **Licenza**: Creative Commons Zero (CC0), indicata da Marco — uso libero anche commerciale e modifiche permesse; il credito non è obbligatorio.
+
+| File nel gioco | Parte usata dell’originale | Uso | Peso |
+|---|---|---|---|
+| `rulloTamburi.ogg` | 0,25-4,95 s (il rullo regolare) | rullo della scheda Converti, finché gira (suono continuo) | 30,7 KB |
+| `rulloFinale.ogg` | 5,03-6,70 s (colpo finale con il piatto) | “ta dan” all’arrivo dell’oggetto | 13,2 KB |

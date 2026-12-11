@@ -1991,3 +1991,7 @@ Il corto raggio si misura **dal ranger** (non dal centro in basso come per le to
   - `converti.tadan`: “ta” breve (sol e do, 0,12 s) e “dan” lungo (accordo di do maggiore, 0,75 s) con ottoni finti (dente di sega filtrato) e un piatto; con un **ancestrale**
     (peso 2) uno scintillio acuto in più. Suona una volta all’arrivo.
   - Il sonoro, sospeso fuori dalla partita, resta acceso nella schermata dell’albero dal tocco fino a 1,2 s dopo l’arrivo (`convSound`). Eventi del modulo: 37 → **39**.
+  - **Campioni (1.45.3)** **[deciso]** (Marco, 11/12/2026: “vorrei una qualità maggiore, come per i campioni”, file “drum roll please” CC0 portato da lui): con i campioni
+    (il suono di partenza) il rullo è quello vero, `rulloTamburi` (0,25-4,95 s dell’originale), come **suono continuo** `converti` finché il rullo gira (entrata in crescendo di 1 s,
+    uscita di 0,15 s), al posto dei colpi sintetici; la rivelazione `converti.tadan` è il colpo finale del file con il piatto, `rulloFinale` (5,03-6,70 s); con un ancestrale
+    sopra c’è anche il “maximize” del pacco regalo **[Claude]**. Con “Sintetici” restano i suoni della 1.45.2. Crediti in `app/suoni/CREDITI.md`.
