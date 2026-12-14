@@ -280,8 +280,8 @@ window.__x = { player: () => player, slots: () => slots, makeShooter, TURRETS, S
 }
 { // 1.21.0: pacco regalo (DESIGN.md § 17): in campo col mirino agganciato e un nemico in mezzo, avviso “Nuovo nemico”, premio, scheda Nemici; classica e HD-2D
   const src = SRC.replace("requestAnimationFrame(frame);\n})();", "requestAnimationFrame(frame);\nwindow.__ev = (c) => eval(c);\n})();");
-  const SET = "setSel('standard', 61); startRun('standard'); queue = []; enemies = []; giftPlan = { wave: 4, done: false }; startWave(4); queue = [{ t: 999, enemy: 'drone', x: 10 }]; waveTime = 0.5;" +
-    " spawnGift(); giftWait = -1; gift.x = gift.tx = 130; gift.y = gift.ty = 380; gift.phase = 'float'; gift.t = 5; GIFT.speed = 0;" +
+  const SET = "setSel('standard', 61); startRun('standard'); queue = []; enemies = []; giftPlan = [{ wave: 4, kind: 'frags', done: false }]; startWave(4); queue = [{ t: 999, enemy: 'drone', x: 10 }]; waveTime = 0.5;" +
+    " giftQ = []; spawnGift(giftPlan[0]); gift.x = gift.tx = 130; gift.y = gift.ty = 380; gift.phase = 'float'; gift.t = 5; GIFT.speed = 0;" +
     " for (const [k, x, y] of [['brute', 150, 470], ['drone', 260, 250], ['wisp', 70, 200]]) { spawn({ enemy: k, x }); Object.assign(enemies[enemies.length - 1], { y, speed: 0, hp: 1e9, maxHp: 1e9 }); }" +
     " player.x = player.targetX = 160; pressing = true; press.x = 136; press.y = 386;";
   let n = 103;
@@ -290,7 +290,7 @@ window.__x = { player: () => player, slots: () => slots, makeShooter, TURRETS, S
     const g = game({ progress: { cleared: 90, seen: ALL_SEEN }, settings, src }), e = g.w.__ev;
     e(SET); for (let k = 0; k < 30; k++) { e("domeHp = domeMax; pressing = true; if (gift) gift.hp = Math.max(gift.hp, gift.maxHp * 0.5)"); g.frame(); }
     g.save((n++) + "-pacco-regalo" + hd + ".png");
-    e("pressing = false; enemies[0].dead = true; floaters.length = 0; giftHit(gift.hp + 1); alerts = []"); for (let k = 0; k < 3; k++) g.frame(); g.save((n++) + "-pacco-premio" + hd + ".png");
+    e("pressing = false; enemies[0].dead = true; floaters.length = 0; giftHit(gift.hp + 1); update(0.02); giftReelEnd(); alerts = []"); for (let k = 0; k < 3; k++) g.frame(); g.save((n++) + "-pacco-premio" + hd + ".png");
   }
   const g = game({ progress: { cleared: 90, seen: ALL_SEEN }, src }), e = g.w.__ev;
   e(SET + " gift.y = -2; gift.phase = 'in'; pressing = false;"); for (let k = 0; k < 8; k++) { e("domeHp = domeMax"); g.frame(); } g.save((n++) + "-pacco-avviso.png");
@@ -372,4 +372,31 @@ window.__x = { player: () => player, slots: () => slots, makeShooter, TURRETS, S
   e.w.__ev("progress.majors = 3; convertSeals('mods', 'majors')"); e.frame(); e.save("137-converti-modulo.png");
   e.w.__ev("convertSeals('pcs', 'majors'); convStart(); convReel.t0 = clock - 0.6"); e.frame(); e.save("138-converti-rullo.png");   // 1.45.1: rullo a metà giro
   e.w.__ev("convLast.r = 4; convReel.list[convReel.list.length - 1] = convLast; convReel.t0 = clock - CONV_SPIN - 0.1"); e.frame(); e.save("139-converti-ancestrale.png");
+}
+{ // 1.46.0: pacco regalo esteso (DESIGN.md § 17): nodi della barriera, cinque carichi (classica e HD-2D), rullo a metà giro e all’arrivo, Carte, scheda Nemici con tre pacchi, potenza
+  const src = SRC.replace("requestAnimationFrame(frame);\n})();", "requestAnimationFrame(frame);\nwindow.__ev = (c) => eval(c);\n})();");
+  const ALLG = { "barrier:gift:prob": 2, "barrier:gift:types": 4, "barrier:gift:second": 1, "barrier:gift:third": 1 };
+  const t = game({ progress: { cleared: 64, seen: ALL_SEEN, seals: 12, majors: 0, tree: { "barrier:hp": 5, "barrier:red": 1, "barrier:gift:prob": 2, "barrier:gift:types": 2 } }, src });
+  t.w.__ev("openTree(); treeTab = 'barrier'; barrierTab = 'nodes'"); t.frame(); t.save("140-albero-barriera-pacco.png");
+  const KINDS = "giftPowT = 14; window.__gk = GIFT_KINDS.map((k, i) => { spawnGift({ wave: 4, kind: k, done: false }); Object.assign(gift, { x: 45 + i * 67, tx: 45 + i * 67, y: 300 + (i % 2) * 80, ty: 300 + (i % 2) * 80, phase: 'float', t: 12 - i * 2.4 }); return gift; }); gift = null;";
+  for (const settings of [null, { graphics: "hd2d" }]) {
+    const hd = settings ? "-hd2d" : "";
+    const g = game({ progress: { cleared: 120, seen: ALL_SEEN, tree: ALLG }, settings, src }), e = g.w.__ev;
+    e("setSel('standard', 100); startRun('standard'); queue = []; enemies = []; startWave(4); queue = [{ t: 999, enemy: 'drone', x: 10 }]; waveTime = 0.5; " + KINDS);
+    for (let k = 0; k < 4; k++) { e("domeHp = domeMax"); g.frame(); }
+    e("for (const q of window.__gk) FX.gift(q)");   // i cinque droni sopra il fotogramma (in campo ce n’è uno alla volta)
+    g.save("141-pacco-tipi" + hd + ".png");
+    e("spawnGift({ wave: 4, kind: 'arsenal', done: false }); gift.y = 400; gift.phase = 'float'; giftHit(gift.hp + 1); update(0.02); giftReel.t0 = clock - 0.8;"); g.frame();
+    g.save("142-pacco-rullo" + hd + ".png");
+    e("giftReel.gain = { kind: 'majors', n: 1 }; giftReel.list[giftReel.list.length - 1] = giftReel.gain; giftReel.t0 = clock - CONV_SPIN - 0.1;"); g.frame();
+    g.save("143-pacco-rullo-arrivo" + hd + ".png");
+  }
+  const g = game({ progress: { cleared: 120, seen: ALL_SEEN, tree: ALLG }, src }), e = g.w.__ev;
+  e("setSel('standard', 100); startRun('standard'); queue = []; enemies = []; startWave(4); queue = [{ t: 999, enemy: 'drone', x: 10 }]; waveTime = 0.5; spawnGift({ wave: 4, kind: 'cards', done: false }); gift.y = 400; gift.phase = 'float'; giftHit(gift.hp + 1); update(0.02);"); g.frame();
+  g.save("144-pacco-carte.png");
+  e("pick(0); giftPlan = [{ wave: 4, kind: 'cards', done: true }, { wave: 9, kind: 'aid', done: false }, { wave: 16, kind: 'frags', done: false }]; for (const k of Object.keys(ENEMY_DEFS)) progress.seen.push(seenKey(ENEMY_DEFS[k])); progress.seen.push('gift'); pauseGame(); pauseTab = 'enemies'; pauseScroll = 9999"); g.frame(); g.frame();
+  g.save("145-pacco-pausa-tre.png");
+  e("state = 'play'; giftPlan[1].done = true; spawnGift({ wave: 9, kind: 'aid', done: false }); gift.y = 400; gift.phase = 'float'; domeHp = domeMax; giftHit(gift.hp + 1); update(0.02); giftReelTap(); giftReelTap(); alerts = [];");
+  for (let k = 0; k < 3; k++) g.frame();
+  g.save("146-pacco-potenza.png");
 }

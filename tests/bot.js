@@ -55,7 +55,11 @@ function play(opts, policy, startKey = "Enter", maxFrames = 200000) {
   g.frame();
   let waveSeen = 1, result = null, picks = [];
   for (let f = 0; f < maxFrames && !result; f++) {
-    if (f % 90 === 0) g.tap(30 + rng() * 300, 300);
+    // opts.aimGifts (1.46.0, bot che mira i pacchi, serve window.__ev): con un pacco in campo il guardiano va sotto il pacco e tiene premuto; poi lascia
+    const aiming = opts.aimGifts && g.win.__ev(`(() => { const on = state === "play" && gift && !gift.dead && gift.phase !== "out";
+      if (on) { pressing = true; dragging = true; player.targetX = gift.x; setPress({ x: gift.x, y: gift.y + 30 }); } else if (window.__aim) { pressing = false; dragging = false; }
+      return window.__aim = !!on; })()`);
+    if (f % 90 === 0 && !aiming) g.tap(30 + rng() * 300, 300);
     g.frame();
     const T = g.texts;
     for (const s of T) { const m = /^Ondata (\d+)\/20$/.exec(s); if (m) waveSeen = Math.max(waveSeen, +m[1]); }

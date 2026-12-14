@@ -7,6 +7,16 @@
 // Regole del 26/11/2026 (§ 17) con NUOVE=1: livello massimo MAX (default 20), M = 1 + 0,1 × ranger al 10 su partite e pacco, bonus di completamento 0,5 × F × M
 // con probabilità di vittoria W per tipo (JSON, default: bot al livello 1, misura del 26/11/2026), pacco al 60% con il 50% di frammenti, preso con probabilità PRESA (default 1).
 const PACCO = +(process.env.PACCO || 0), PACCO_E = +(process.env.PACCO_EPICA || 0);
+// Pacco regalo esteso (1.46.0, § 17 “Pacco regalo esteso”) con NUOVE=1 e NODI=<0|1>: senza nodi un pacco al 60% e solo frammenti; con tutti i nodi primo pacco al 90%,
+// secondo e terzo al 30% ciascuno, tipi diversi estratti con i pesi Frammenti 35 · Arsenale 25 · Sigilli 10 · Soccorso 20 · Carte 10 (frammenti al più una volta per livello).
+const NODI = process.env.NODI === undefined ? null : +process.env.NODI;
+const GW = { frags: 35, arsenal: 25, seals: 10, aid: 20, cards: 10 };
+const giftFrags = () => {   // 1 se nel livello esce un pacco di frammenti (regole 1.46.0)
+  if (Math.random() >= (NODI ? 0.9 : 0.6)) return 0;
+  if (!NODI) return 1;
+  const pool = Object.keys(GW); let n = 1; if (Math.random() < 0.3) { n = 2; if (Math.random() < 0.3) n = 3; }
+  for (let i = 0; i < n; i++) { const tot = pool.reduce((a, k) => a + GW[k], 0); let r = Math.random() * tot, j = 0; while ((r -= GW[pool[j]]) > 0) j++; if (pool[j] === "frags") return 1; pool.splice(j, 1); }
+  return 0; };
 const NUOVE = !!+(process.env.NUOVE || 0), MAX = +(process.env.MAX || (NUOVE ? 20 : 10)), PRESA = process.env.PRESA === undefined ? 1 : +process.env.PRESA;
 const W = { fire: 0, force: 0, electric: 0, energy: 0, physical: 0 }; if (process.env.W) Object.assign(W, JSON.parse(process.env.W));
 const F = +(process.argv[2] || 10), T = +(process.argv[3] || 200), DAYS = +(process.argv[4] || 5), RUNS = +(process.argv[5] || 400);
@@ -31,8 +41,11 @@ for (let run = 0; run < RUNS; run++) {
       const na = a && !b ? 0 : b && !a ? n : Math.round(n * Math.random()); fr[t][0] += na; fr[t][1] += n - na;
     }
     for (const [n, k] of [[PACCO, 5], [PACCO_E, 10]]) for (let i = 0; i < n; i++) {   // pacchi regalo dei livelli di campagna del giorno
+      if (NODI !== null) { if (!giftFrags() || Math.random() >= PRESA) continue; }   // 1.46.0: pacco di frammenti nel livello, preso con probabilità PRESA
+      else {
       if (Math.random() >= (NUOVE ? 0.6 : 0.25)) continue;
       if (NUOVE && (Math.random() >= PRESA || Math.random() >= 0.5)) continue;   // non preso, o premio diverso dai frammenti (50/20/20/8/2)
+      }
       const open = TYPES.flatMap((u) => [0, 1].filter((j) => lvOf(fr[u][j]) < MAX).map((j) => [u, j])); if (!open.length) continue;
       const [u, j] = open[Math.floor(Math.random() * open.length)], add = Math.round(k * M()); fr[u][j] += add; fromGift += add;
     }
@@ -51,7 +64,7 @@ for (let run = 0; run < RUNS; run++) {
 const mo = (d) => d >= 9999 ? "oltre il limite della simulazione" : (d / 30.4).toFixed(1).replace(".", ",") + " mesi";
 console.log(`F = ${F}, T = ${T}, ${DAYS} giorni su 7, 2 partite sul tipo del giorno (×2), ${RUNS} simulazioni (mediane)` + (PACCO || PACCO_E ? `; pacco regalo: ${PACCO} livelli di Standard e ${PACCO_E} di Epica al giorno` : ""));
 for (const t of TYPES) console.log("  " + t.padEnd(9), "quota " + String(Q[t]).replace(".", ",").padEnd(5), "| sbloccati tutti e due:", mo(med(res.unlockType[t])).padEnd(10), "| tutti e due al 10:", mo(med(res.maxType[t])));
-if (NUOVE) console.log(`  regole del 26/11/2026: massimo ${MAX}, M, bonus di completamento (W ${JSON.stringify(W)}), pacco al 60% preso al ${Math.round(PRESA * 100)}%`);
+if (NUOVE) console.log(`  regole del 26/11/2026: massimo ${MAX}, M, bonus di completamento (W ${JSON.stringify(W)}), ` + (NODI === null ? "pacco al 60% (50% frammenti)" : NODI ? "pacco 1.46.0 con tutti i nodi" : "pacco 1.46.0 senza nodi (60%, solo frammenti)") + ` preso al ${Math.round(PRESA * 100)}%`);
 for (const t of TYPES) res.unlockType[t].forEach((d, i, a) => { if (d === 9999) a[i] = 99999; });
 console.log("  tutti e 10 sbloccati:", mo(med(res.unlockAll)), "| tutti e 10 al livello 10:", mo(med(res.tenAll)) + (MAX > 10 ? " | tutti e 10 al livello " + MAX + ": " + mo(med(res.maxAll)) : "")
   + (PACCO || PACCO_E ? " | frammenti dal pacco: " + Math.round(med(res.pacco) * 100) + "%" : ""));

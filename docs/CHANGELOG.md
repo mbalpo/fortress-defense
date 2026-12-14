@@ -3,6 +3,44 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.46.0 — Pacco regalo esteso: fino a 3 pacchi, cinque tipi, nodi della barriera, rullo
+
+- **Richiesta di Marco** (14/12/2026): estendere il pacco regalo. DESIGN.md aggiornato prima del codice: § 16 (costi, rami e “Regole generali” della barriera),
+  § 17 “Protezione planetaria” e “Pacco regalo”, nuova sottosezione “Pacco regalo esteso (1.46.0)” con le decisioni [deciso] e le letture [Claude] [provvisorio].
+- **Quantità**: fino a 3 pacchi per livello, in ondate diverse tra la 3 e la 19 (non 5, 10, 15), mai due a schermo insieme; primo al 60% (fino al 90% con il nodo), secondo e terzo al 30%
+  se è uscito il precedente (con i loro nodi). Standard dal 61 ed Epica dal 31 come prima.
+- **Tipi** con grafica propria (stesso drone a eliche, carico riconoscibile dalla sagoma, classica e HD-2D): Frammenti ranger (tessera di puzzle), Arsenale (cassa con chip:
+  pezzo o Modulo 50/50 con la rarità della tabella dei drop), Sigilli (cofanetto a rombo: 5 ◆ all’80% o 1 ✦), Soccorso (capsula con cupola: cura 5/10/25/50% della vita massima
+  della barriera o potenza +50% per 20 s, pesi 25/20/12/3/40; con la barriera piena solo potenza), Carte (ventaglio: subito una scelta di 1 carta su 3, “Pacco regalo · Carte”,
+  con Modulo 22 e “Rinnova le carte”, fuori dal budget). Pesi 35/25/10/20/10 ridistribuiti tra i tipi sbloccati; tipi diversi nello stesso livello.
+  Frammenti, Arsenale e Sigilli restano anche perdendo; Soccorso e Carte valgono per la partita. Con tutti i ranger al massimo e nessun altro tipo il pacco dà il contenuto dell’Arsenale.
+- **Nodi della barriera** (dal 60 completato, in ◆, non requisiti della Carta extra, non contano per l’albero completo della Conversione né per i totali 1832 ◆ / 186 ✦):
+  Pacco più probabile (5 livelli, +6%: 2/3/4/5/6 ◆), **Tipi di pacco** (un solo nodo a 4 livelli: Arsenale, Sigilli, Soccorso, Carte; 4/8/12/16 ◆), Secondo pacco (10 ◆, dopo
+  Tipi al livello 1), Terzo pacco (20 ◆, dopo Tipi al livello 3 e dopo il Secondo): **90 ◆** in tutto. Costi e nodo unico dei tipi decisi da Marco durante il lavoro
+  (all’inizio avevo messo cinque nodi separati e 88 ◆ provvisori senza chiederglieli prima, come invece chiedeva la richiesta). Requisito a livello (`reqAt`) per i nodi;
+  riga del nodo dei tipi con il testo dedicato (`lvSub`).
+- **Rullo**: alla sconfitta di un pacco (tranne Carte) la battaglia si ferma e sulla schermata gira 1,6 s il rullo della scheda “Converti” con i suoi suoni; un tocco lo salta;
+  poi il premio. I premi permanenti sono accreditati alla sconfitta, cura e potenza all’arrivo del rullo. Potenza: “Potenza +50% · N s” nell’HUD, scorre solo con nemici a schermo,
+  passa all’ondata dopo, si somma agli altri bonus di guardiano e torrette (non dei ranger).
+- **Protezione planetaria**: solo Soccorso e Carte (serve Tipi di pacco al 3), fino a 3 apparizioni, al massimo 2 dello stesso tipo, stesse probabilità e ondate; il pacco resta
+  i suoi 12 s anche se parte l’ondata dopo e il successivo aspetta che se ne vada.
+- **Continua**: un pacco Soccorso o Carte non ancora salvato ricompare; i premi permanenti già accreditati no.
+- Albero della barriera: intestazione “Vita → Riduzione → rami” con i tetti a destra (la riga in fondo non c’era più posto); pausa con una riga per pacco (ondata, tipo e contenuto).
+- **Misure** (DESIGN.md § 17 “Misura 1.46.0”, misura leggera): bot che mira i pacchi (`tests/bot.js` `aimGifts`, `PACCHI=1|2` in `curva.js` e `planet.js`): colpisce tutti i pacchi;
+  muri 61/100/200 nel rumore (68 → 68/65%, 68 → 72/67%, 92 → 90/85%); Protezione 3 e 10 fire e physical nel rumore. Semi fissi senza `PACCHI`: risultati identici a prima.
+  `pacco-stima.js` col modello nuovo (`NODI=0`): con tutti i nodi 1,25 pacchi a livello, 388 ◆ e 19,4 ✦ in 710 livelli. `ranger-tempi.js` con `NODI=0|1`: senza nodi i ranger
+  vanno più veloci della 1.27 (3 livelli di Standard al giorno: tutti al 20 in 26,4 mesi invece di 35,5), con tutti i nodi un po’ meno (31,3). Nessun valore ritarato.
+- Test: `tests/v146.js` nuovo (nodi e requisiti, probabilità e pesi, Math.random intatto, contenuti, rullo, cura e potenza, Carte, Protezione, Continua, disegno, partite vere);
+  `tests/pacco.js` col formato a elenco e il rullo; `seals.js`, `nodi200.js`, `v144.js` contano a parte i nodi del pacco. `npm test` tutti verdi.
+  Screenshot nuovi 140-146 (albero, tipi in classica e HD-2D, rullo e arrivo, carte, pausa con tre pacchi, potenza), controllati: accorciati l’intestazione della barriera,
+  il requisito del Terzo pacco e il testo dei frammenti nella pausa.
+- **Da confermare [Claude] [provvisorio]**: nomi dei nodi; Terzo pacco che richiede anche il Secondo; nodi fuori dall’albero completo e dai totali; Frammenti fuori dalla scelta
+  con i ranger al massimo e numero di pacchi limitato ai tipi disponibili; “barriera piena” giudicata alla sconfitta; una seconda potenza aggiunge 20 s; ranger esclusi dalla potenza;
+  0,8 s di sosta sul risultato del rullo e peso 2 del suono per ancestrale, ✦ e cura 50%; nella Protezione nessun pacco senza Soccorso, Carte in testa alle scelte in coda, pacco
+  che se ne va a livello vinto; Continua al salvataggio successivo, nella Protezione ricomparsa 3 s dopo la ripresa; colori dei tipi.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (anche HD-2D): scene “Pacco regalo · tipi”, “· rullo”, “· carte”, tessera del pacco con i 5 carichi.
+- Checklist: aggiornata (versione 110).
+
 ## 1.45.3 — Rullo di tamburi vero (campione) nella conversione dei Sigilli
 
 - **Richiesta di Marco**: qualità maggiore per i suoni nuovi, “come per i campioni”, con il file “drum roll please” (CC0) che ha portato.

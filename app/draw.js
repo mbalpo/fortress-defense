@@ -662,6 +662,7 @@ function drawHud() {
     frenzyBar(k, f);
     txt(f ? (player.st.paused ? "Frenesia in pausa" : "Frenesia!") : (k >= 1 ? "Frenesia pronta" : "Frenesia"), 126, 79, 10, f ? "#ff9a5a" : "#6f82ad", "left", "600");
   }
+  if (giftPowT > 0) txt("Potenza +" + Math.round(giftPow() * 100) + "% · " + Math.ceil(giftPowT) + " s", 10, 94, 10, "#ffd166", "left", "800");   // Soccorso del pacco regalo (1.46.0)
 }
 // contatore dei fotogrammi al secondo (1.13.0), acceso e spento toccando la versione nel menu: per provare la fluidità sul telefono
 const FPS = { t: 0, n: 0, v: 0 };
@@ -747,9 +748,9 @@ function pauseEnemies() {
   const { kinds, bosses: all3, fin } = levelEnemies(), seen = (key) => progress.seen.includes(key);
   const bosses = all3.filter((b) => !b.def.major), majors = all3.filter((b) => b.def.major);   // navi aliene e mini-boss maggiori (1.23.0, solo dove compaiono)
   const bossTypes = [...new Set(bosses.map((b) => b.def.type))];           // ogni tipo di mini-boss si scopre a parte
-  const all = kinds.length + bossTypes.length + majors.length + (fin ? 1 : 0) + (giftPlan ? 1 : 0);
+  const all = kinds.length + bossTypes.length + majors.length + (fin ? 1 : 0) + (giftPlan.length ? 1 : 0);
   const known = kinds.filter(([k]) => seen(seenKey(ENEMY_DEFS[k]))).length + bossTypes.filter((t) => seen("ship:" + t)).length + (fin && seen(seenKey(fin)) ? 1 : 0)
-    + majors.filter((b) => seen(seenKey(b.def))).length + (giftPlan && seen("gift") ? 1 : 0);
+    + majors.filter((b) => seen(seenKey(b.def))).length + (giftPlan.length && seen("gift") ? 1 : 0);
   const top = 100, bottom = 576;                 // l’elenco scorre col dito tra il titolo e i pulsanti (1.20.0)
   let y = top + 6 - pauseScroll;
   ctx.save(); ctx.beginPath(); ctx.rect(0, top, W, bottom - top); ctx.clip();
@@ -769,13 +770,16 @@ function pauseEnemies() {
     segs([[(n ? "Ondata " + n + ": " : ""), MUTED], [TYPES[d.type].name, TYPES[d.type].color, 11, "700"], ["  ·  debole a ", MUTED], ...typeList(r.weak)], 62, yy, 11);
     segs([["Resiste a ", "#6f82ad"], ...typeList(r.res), [" · spinte " + Math.round(d.kbRes * 100) + "% · stati " + Math.round(d.statRes * 100) + "%", "#6f82ad"]], 62, yy + 14, 10);
   };
-  if (giftPlan && !seen("gift")) { unknownRow(y, "Nemico speciale sconosciuto", "Ondata " + giftPlan.wave + " · lo scoprirai quando entra in campo"); y += 40; }
-  else if (giftPlan) {                           // pacco regalo (1.21.0): solo il guardiano, tenendo premuto
-    enemyIcon(GIFT_DEF, 34, y + 18, 15);
-    segs([["Pacco regalo  ", GIFT_COLOR, 13, "700"], ["ondata " + giftPlan.wave + (giftPlan.done ? " · già risolto" : ""), MUTED, 11, "600"]], 62, y + 4, 13);
-    txt("Solo il guardiano: tieni premuto sotto il pacco", 62, y + 21, 11, "#e8eefc", "left", "600");
-    txt("Premio: frammenti, equipaggiamento o Sigilli · " + GIFT.time + " s", 62, y + 36, 10, "#6f82ad", "left", "500");
-    y += 47;
+  const gw = giftPlan.map((p) => p.wave).join(", ");
+  if (giftPlan.length && !seen("gift")) { unknownRow(y, "Nemico speciale sconosciuto", (giftPlan.length > 1 ? "Ondate " : "Ondata ") + gw + " · lo scoprirai quando entra in campo"); y += 40; }
+  else if (giftPlan.length) {                    // pacco regalo (1.21.0; dalla 1.46.0 fino a 3, uno per riga con ondata e tipo): solo il guardiano, tenendo premuto
+    enemyIcon(GIFT_DEFS[giftPlan[0].kind], 34, y + 18, 15);
+    txt("Pacco regalo", 62, y + 4, 13, GIFT_COLOR, "left", "700");
+    txt("Solo il guardiano: tieni premuto sotto il pacco", 62, y + 21, 11, "#e8eefc", "left", "600"); y += 36;
+    for (const p of giftPlan) {
+      segs([["Ondata " + p.wave + ": ", MUTED], [GIFT_NAME[p.kind], GIFT_COLORS[p.kind], 11, "700"], [p.done ? " · già risolto" : " · " + GIFT_TIP[p.kind], "#6f82ad", 10, "500"]], 62, y, 11); y += 15;
+    }
+    txt(GIFT.time + " s per colpirlo", 62, y, 10, "#6f82ad", "left", "500"); y += 18;
   }
   const knownBoss = bosses.find((b) => seen("ship:" + b.def.type));
   if (bosses.length && !knownBoss) { y += 4; unknownRow(y, "Mini-boss sconosciuti", "Ondate " + CAMPAIGN.bossWaves.join(", ") + " · li scoprirai quando entrano in campo"); y += 40; }
@@ -830,6 +834,8 @@ function drawAlert() {                           // avviso "nuovo nemico" sotto 
   segs([[TYPES[d.type].name, c, 11, "700"], ["  ·  debole a ", MUTED], ...typeList(r.weak)], x + 52, y + 31, 11);
   segs([["Resiste a ", "#6f82ad"], ...typeList(r.res), [" · dettagli nella pausa", "#6f82ad"]], x + 52, y + 46, 10);
 }
+// premio di ogni tipo di pacco, nella scheda “Nemici del livello” (1.46.0) [Claude]
+const GIFT_TIP = { frags: "per un ranger", arsenal: "pezzo o Modulo", seals: "5 ◆ o 1 ✦", aid: "cura o potenza", cards: "una carta in più" };
 // pezzo di puzzle (frammenti dei ranger, § 17): quadrato con due incastri
 function puzzleIcon(x, y, s, c, bg) {
   const h = s / 2, k = s * 0.22, b = h - k;           // corpo quadrato, incastri sporgenti sopra e a destra, rientrante a sinistra
@@ -838,7 +844,7 @@ function puzzleIcon(x, y, s, c, bg) {
   ctx.beginPath(); ctx.arc(x + b, y, k, 0, 6.2832); ctx.fill();
   ctx.fillStyle = bg || "#121e3a"; ctx.beginPath(); ctx.arc(x - b, y, k, 0, 6.2832); ctx.fill();
 }
-function drawGiftNote() {                        // pacco regalo preso: frammenti (nome del ranger e pezzo di puzzle), pezzo, Modulo, Sigilli o Sigillo maggiore
+function drawGiftNote() {                        // pacco regalo preso: frammenti (nome del ranger e pezzo di puzzle), pezzo, Modulo, Sigilli, Sigillo maggiore o Soccorso (1.46.0)
   const n = giftNote; if (!n) return;
   const g = n.gain, x = 40, y = alerts.length ? 184 : 120, w = W - 80, h = 40;
   ctx.globalAlpha = clamp(n.t / 0.4, 0, 1);
@@ -848,11 +854,10 @@ function drawGiftNote() {                        // pacco regalo preso: framment
     const c = TYPES[RANGER_DEF[g.id].type].color, lab = RANGER_NAME[g.id] + "  +" + g.n + " frammenti", lw = tw(lab, 12, "700") + 30, lx = x + (w - lw) / 2;
     rr(lx, y + 19, lw, 17, 5); ctx.fillStyle = "rgba(18,30,58,0.95)"; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = c; ctx.stroke();
     puzzleIcon(lx + 12, y + 28, 12, c); txt(lab, lx + 22, y + 28, 12, "#e8eefc", "left", "700");
-  } else if (g.kind === "seals" || g.kind === "majors") {            // 1.27.0: Sigilli e Sigillo maggiore
-    const maj = g.kind === "majors", c = maj ? "#ffd166" : "#c9a2ff";
-    txt("+" + g.n + (maj ? (g.n === 1 ? " Sigillo maggiore ✦" : " Sigilli maggiori ✦") : " Sigilli ◆"), x + w / 2, y + 28, 12, c, "center", "700");
+  } else if (g.kind === "seals" || g.kind === "majors" || g.kind === "aid") {   // 1.27.0: Sigilli e Sigillo maggiore; 1.46.0: Soccorso
+    fitTxt(giftGainText(g), x + w / 2, y + 28, w - 16, 12, giftGainColor(g), "center", "700");
   } else {
-    const c = rarColor(g.r), lab = (g.kind === "mods" ? "Modulo " : "") + RARITY[g.r].name.toLowerCase() + ": " + PIECES[g.pc].name.toLowerCase();
+    const c = rarColor(g.r), lab = giftGainText(g);
     if (g.kind === "mods") modIcon(g.pc, x + 22, y + 26, 14, c); else pieceIcon(g.pc, x + 22, y + 26, 16, c);
     txt(lab, x + w / 2 + 8, y + 28, 12, c, "center", "700");
   }
@@ -1190,7 +1195,7 @@ function upgradeScreen() {
   dim(0.84);
   if (upBuild) { upBuildScreen(); return; }
   if (rewards) { rewardScreen(); return; }
-  txt(bonusMode ? "Ricompensa mini-boss" : extraMode ? "Carta extra" : "Ondata " + wave + " superata", W / 2, 86, 24, bonusMode || extraMode ? "#ffd166" : "#3fe0a0", "center", "800");   // Carta extra della barriera (1.22.0)
+  txt(giftMode ? "Pacco regalo · Carte" : bonusMode ? "Ricompensa mini-boss" : extraMode ? "Carta extra" : "Ondata " + wave + " superata", W / 2, 86, 24, giftMode ? GIFT_COLORS.cards : bonusMode || extraMode ? "#ffd166" : "#3fe0a0", "center", "800");   // carte del pacco regalo (1.46.0)   // Carta extra della barriera (1.22.0)
   txt("Scegli un potenziamento", W / 2, 116, 13, "#9fb4d9", "center", "500");
   const four = options.length > 3, step = four ? 100 : 122, h = four ? 92 : 110, k = h / 110;   // con 4 carte (Modulo 22) sono più basse
   options.forEach((opt, i) => {
@@ -1220,7 +1225,7 @@ function treeNodeRow(n, y, x0, w0, h0) {
   button(X, y, Wd, H0, "", () => tapNode(n), { stroke, fill: full ? "rgba(63,224,160,0.10)" : L ? "rgba(63,224,160,0.05)" : "rgba(18,30,58,0.92)" });
   const name = (ny) => txt(n.name, X + 10, ny, 12, st === "req" && !L ? "#6f82ad" : "#e8eefc", "left", "700");
   let sub = n.sub, subC = "#6f82ad";
-  if (n.kind === "level" || n.kind === "ability") { sub = !L ? "Livello 1: " + n.fx(1) : n.fx(L) + (full ? "" : " → " + n.fx(L + 1)); subC = L ? "#9fb4d9" : "#6f82ad"; }
+  if (n.kind === "level" || n.kind === "ability") { sub = n.lvSub ? n.lvSub(L) : !L ? "Livello 1: " + n.fx(1) : n.fx(L) + (full ? "" : " → " + n.fx(L + 1)); subC = L ? "#9fb4d9" : "#6f82ad"; }   // lvSub: Tipi di pacco (1.46.0)
   if (armed) { sub = "Tocca di nuovo per spendere " + costLabel(n); subC = "#ffd166"; }
   else if (st === "req") sub = n.reqMsg ? n.reqMsg : n.kind === "start" ? (n.who === "player" ? "Prima tutti gli altri nodi del guardiano" : "Prima tutti gli altri nodi, anche lo Sblocco permanente") : n.kind === "perm" ? "Prima tutti gli sblocchi della torretta" : n.kind === "level" || n.kind === "ability" ? "Prima il nodo “" + TREE_NODE[n.req[0]].name + "” al livello " + (L + 1) : "Prima il nodo sopra";
   else if (full && n.kind === "perm") { sub = eq ? "In campo dall’ondata 1 · tocca per togliere" : "Tocca per equipaggiare (" + progress.loadout.length + "/4)"; subC = eq ? "#c9a2ff" : "#9fb4d9"; }
@@ -1285,9 +1290,9 @@ function treeScreen() {
         { size: 11, fill: on ? "rgba(201,162,255,0.14)" : "rgba(18,30,58,0.92)", stroke: on ? "#c9a2ff" : "#2c4272", color: on ? "#e8eefc" : "#9fb4d9" });
     });
     if (barrierTab === "nodes") {
-      txt("Vita % → Riduzione danno → rami", 16, 128, 12, "#9fb4d9", "left", "700");
+      txt("Vita → Riduzione → rami", 16, 128, 11, "#9fb4d9", "left", "700");
+      txt("tetti: danno −" + pctS(capRed()) + ", cooldown −" + pctS(TREE_CAP.abCd), 344, 128, 9, "#6f82ad", "right", "500");   // 1.46.0: con i nodi del pacco la lista arriva in fondo
       rows(TREE.barrier, 140);
-      txt("Tetti sul totale: danno subito −" + pctS(capRed()) + ", cooldown −" + pctS(TREE_CAP.abCd) + ".", 16, 140 + TREE.barrier.length * 45 + 8, 10, "#6f82ad", "left", "500");
     } else treeAbilities();
   }
   if (treePick) startPicker(treePick);
@@ -1319,32 +1324,72 @@ function convertPanel() {
 // stato del rullo (convReel, convStart, convSpinning) in index.html, accanto a convLast
 const itemName = (it) => (it.kind === "pcs" ? PIECES[it.pc].name : "Modulo " + PIECES[it.pc].name.toLowerCase()) + " " + RARITY[it.r].name.toLowerCase();
 function convReelDraw(it) {
-  const X = 12, Y = 392, Wd = 336, Hh = 56, spin = convSpinning(), k = convReel ? Math.min(1, (clock - convReel.t0) / CONV_SPIN) : 1;
-  const done = !spin, flash = convReel && done ? Math.max(0, 1 - (clock - convReel.t0 - CONV_SPIN) / 0.6) : 0;   // lampo all’arrivo
+  reelDraw({ X: 12, Y: 392, reel: convReel, it, color: (q) => rarColor(q.r), row: (q, x, yy, last, w) => {
+    const c = rarColor(q.r);
+    if (q.kind === "pcs") pieceIcon(q.pc, x + 18, yy, 26, c); else modIcon(q.pc, x + 18, yy, 20, c);
+    fitTxt(itemName(q), x + 42, yy - (last && q.kind === "mods" ? 7 : 0), w - 58, 14, c, "left", "800");
+    if (last && q.kind === "mods") fitTxt(modText(q.fx, q.r), x + 42, yy + 11, w - 58, 10, "#e8eefc", "left", "500");
+  }, done: (q) => q.r === 4 ? "ANCESTRALE!" : "" });
+}
+// rullo generico (1.46.0: conversione e pacco regalo): o = { X, Y, reel: { t0, list }, it (esito), color(q), row(q, x, y, ultima, larghezza), done(q): scritta all’arrivo }
+function reelDraw(o) {
+  const X = o.X, Y = o.Y, Wd = 336, Hh = 56, it = o.it, r = o.reel, spin = !!r && clock - r.t0 < CONV_SPIN, k = r ? Math.min(1, (clock - r.t0) / CONV_SPIN) : 1;
+  const done = !spin, flash = r && done ? Math.max(0, 1 - (clock - r.t0 - CONV_SPIN) / 0.6) : 0, fc = o.color(it);   // lampo all’arrivo
   // cornice con le luci che si accendono a turno durante il giro
-  rr(X, Y, Wd, Hh, 12); ctx.fillStyle = "rgba(10,16,32,0.96)"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = done ? rarColor(it.r) : "#ffd166"; ctx.stroke();
+  rr(X, Y, Wd, Hh, 12); ctx.fillStyle = "rgba(10,16,32,0.96)"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = done ? fc : "#ffd166"; ctx.stroke();
   for (let i = 0; i < 14; i++) {
     const lx = X + 14 + i * 24.5, on = spin ? (Math.floor(clock * 14) + i) % 3 === 0 : (i + Math.floor(clock * 3)) % 2 === 0;
-    for (const ly of [Y - 5, Y + Hh + 5]) disc(lx, ly, 2.4, on ? (done ? rarColor(it.r) : "#ffd166") : "#3a4a70");
+    for (const ly of [Y - 5, Y + Hh + 5]) disc(lx, ly, 2.4, on ? (done ? fc : "#ffd166") : "#3a4a70");
   }
   // il rullo: righe alte Hh, posizione con rallentamento (cubica), ritagliate dalla finestra
-  const list = convReel ? convReel.list : [it], pos = (1 - Math.pow(1 - k, 3)) * (list.length - 1);
+  const list = r ? r.list : [it], pos = (1 - Math.pow(1 - k, 3)) * (list.length - 1);
   ctx.save(); rr(X + 2, Y + 2, Wd - 4, Hh - 4, 10); ctx.clip();
   for (let d = -1; d <= 1; d++) {
     const i = Math.floor(pos) + d, q = list[i]; if (!q) continue;
-    const yy = Y + Hh / 2 + (i - pos) * Hh, c = rarColor(q.r);
-    if (q.kind === "pcs") pieceIcon(q.pc, X + 30, yy, 26, c); else modIcon(q.pc, X + 30, yy, 20, c);
-    const last = done && i === list.length - 1;
-    fitTxt(itemName(q), X + 54, yy - (last && q.kind === "mods" ? 7 : 0), Wd - 70, 14, c, "left", "800");
-    if (last && q.kind === "mods") fitTxt(modText(q.fx, q.r), X + 54, yy + 11, Wd - 70, 10, "#e8eefc", "left", "500");
+    o.row(q, X + 12, Y + Hh / 2 + (i - pos) * Hh, done && i === list.length - 1, Wd);
   }
   ctx.restore();
   if (spin) { ctx.fillStyle = "rgba(10,16,32,0.55)"; ctx.fillRect(X + 2, Y + 2, Wd - 4, 8); ctx.fillRect(X + 2, Y + Hh - 10, Wd - 4, 8); }   // sfumatura sopra e sotto
   // indicatori ai lati, come una slot machine
   for (const [x0, dir] of [[X - 1, 1], [X + Wd + 1, -1]]) poly([[x0, Y + Hh / 2 - 7], [x0 + 9 * dir, Y + Hh / 2], [x0, Y + Hh / 2 + 7]], "#ffd166");
-  txt(spin ? "Estrazione…" : "Ottenuto", 16, Y - 20, 11, spin ? "#ffd166" : "#9fb4d9", "left", "700");
-  if (done && it.r === 4) txt("ANCESTRALE!", 344, Y - 20, 12, rarColor(4), "right", "800");
-  if (flash > 0) { rr(X, Y, Wd, Hh, 12); ctx.lineWidth = 2 + 6 * flash; ctx.strokeStyle = rarColor(it.r); ctx.globalAlpha = flash; ctx.stroke(); ctx.globalAlpha = 1; }
+  txt(spin ? "Estrazione…" : "Ottenuto", X + 4, Y - 20, 11, spin ? "#ffd166" : "#9fb4d9", "left", "700");
+  const big = done && o.done(it); if (big) txt(big, X + Wd - 4, Y - 20, 12, fc, "right", "800");
+  if (flash > 0) { rr(X, Y, Wd, Hh, 12); ctx.lineWidth = 2 + 6 * flash; ctx.strokeStyle = fc; ctx.globalAlpha = flash; ctx.stroke(); ctx.globalAlpha = 1; }
+}
+/* ---------- PACCO REGALO ESTESO (1.46.0, DESIGN.md § 17) ---------- */
+// colore e testo di un premio del pacco (rullo e avviso)
+const giftGainColor = (g) => g.kind === "frags" ? TYPES[RANGER_DEF[g.id].type].color : g.kind === "seals" ? "#c9a2ff" : g.kind === "majors" ? "#ffd166"
+  : g.kind === "aid" ? (g.aid === "heal" ? GIFT_COLORS.aid : "#ffd166") : g.kind === "cards" ? GIFT_COLORS.cards : rarColor(g.r);
+function giftGainText(g) {
+  if (g.kind === "frags") return RANGER_NAME[g.id] + "  +" + g.n + " frammenti";
+  if (g.kind === "seals" || g.kind === "majors") return "+" + g.n + (g.kind === "majors" ? (g.n === 1 ? " Sigillo maggiore ✦" : " Sigilli maggiori ✦") : " Sigilli ◆");
+  if (g.kind === "aid") return g.aid === "heal" ? "Cura +" + Math.round(g.v * 100) + "% della barriera" : "Potenza +" + Math.round(g.v * 100) + "% per " + GIFT.powerT + " s";
+  return (g.kind === "mods" ? "Modulo " : "") + RARITY[g.r].name.toLowerCase() + ": " + PIECES[g.pc].name.toLowerCase();
+}
+// icona del premio: pezzo di puzzle, pezzo o Modulo, rombo dei Sigilli, croce della cura, lampo della potenza
+function giftGainIcon(g, x, y, s) {
+  const c = giftGainColor(g);
+  if (g.kind === "frags") puzzleIcon(x, y, s * 0.8, c);
+  else if (g.kind === "pcs") pieceIcon(g.pc, x, y, s * 1.3, c);
+  else if (g.kind === "mods") modIcon(g.pc, x, y, s, c);
+  else if (g.kind === "seals" || g.kind === "majors") poly([[x, y - s * 0.6], [x + s * 0.45, y], [x, y + s * 0.6], [x - s * 0.45, y]], c, "#070b16", 1.2);
+  else if (g.aid === "heal") { ctx.fillStyle = c; ctx.fillRect(x - s * 0.15, y - s * 0.5, s * 0.3, s); ctx.fillRect(x - s * 0.5, y - s * 0.15, s, s * 0.3); }
+  else poly([[x + s * 0.1, y - s * 0.6], [x - s * 0.35, y + s * 0.08], [x - s * 0.02, y + s * 0.08], [x - s * 0.12, y + s * 0.6], [x + s * 0.35, y - s * 0.1], [x + s * 0.02, y - s * 0.1]], c);
+}
+function giftReelScreen() {
+  const r = giftReel; if (!r) return;
+  buttons.length = 0;                             // la battaglia sotto non risponde: un tocco salta il rullo o lo chiude
+  dim(0.7);
+  const c = GIFT_COLORS[r.kind];
+  FX.gift({ x: W / 2, y: 168, kind: r.kind, age: clock, flash: 0, phase: "out" });
+  txt("Pacco " + GIFT_NAME[r.kind], W / 2, 210, 18, c, "center", "800");
+  reelDraw({ X: 12, Y: 252, reel: r, it: r.gain, color: giftGainColor, row: (q, x, yy, last, w) => {
+    giftGainIcon(q, x + 18, yy, 22);
+    fitTxt(giftGainText(q), x + 42, yy - (last && q.kind === "mods" ? 7 : 0), w - 58, 14, giftGainColor(q), "left", "800");
+    if (last && q.kind === "mods") fitTxt(modText(q.fx, q.r), x + 42, yy + 11, w - 58, 10, "#e8eefc", "left", "500");
+  }, done: (q) => q.r === 4 ? "ANCESTRALE!" : q.kind === "majors" ? "SIGILLO MAGGIORE!" : "" });
+  txt(giftReelSpinning() ? "Tocca per saltare" : "Tocca per continuare", W / 2, 336, 11, "#9fb4d9", "center", "600");
+  buttons.push({ x: 0, y: 0, w: W, h: H, onTap: giftReelTap, release: false });   // tutto lo schermo, senza disegno (il pulsante dell’HD-2D ha un pannello suo)
 }
 // Carta iniziale (1.22.0): finestra sopra l’albero con le carte standard e le voci lv1 delle chain non bloccate; tocco = sceglie (di nuovo sulla scelta = nessuna carta)
 function startPicker(who) {
@@ -1810,6 +1855,7 @@ function draw() {
   else drawMenuBack();
   if (state === "menu" || state === "save") { menuScreen(); if (state === "menu" && unlockNotes.length) unlockScreen(); }   // il pannello del salvataggio sta sopra al menu; avviso del rimborso (1.43.0)
   else if (state === "upgrade") upgradeScreen();
+  else if (state === "giftReel") giftReelScreen();   // rullo del pacco regalo (1.46.0)
   else if (state === "won") { wonScreen(); if (unlockNotes.length) unlockScreen(); }
   else if (state === "lost") lostScreen();
   else if (state === "pause") pauseScreen();
@@ -1866,6 +1912,48 @@ function teslaDraw(s) {
 }
 // disegni delle entità temporanee (proiettili ed effetti): la logica crea l’entità e nel suo draw() chiama FX.<nome>(this, …)
 // o = l’entità; gli altri argomenti sono i valori che l’entità non tiene in sé (posizione fissa, colore, durata…)
+// carichi del pacco regalo (1.46.0) [deciso: sagome di Marco; disegno Claude]: centro (x, y), semilato b, colore c. Frammenti tessera di puzzle · Arsenale cassa con chip ·
+// Sigilli cofanetto a rombo · Soccorso capsula con scudo a cupola · Carte ventaglio di carte
+const GIFT_CARGO = {
+  frags(x, y, b, c) {                            // il pacco col nastro di prima, con la tessera di puzzle davanti
+    rr(x - b, y - b, 2 * b, 2 * b, 3); ctx.fillStyle = c; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = "#7a1d4f"; ctx.stroke();
+    ctx.fillStyle = "#ffd166"; ctx.fillRect(x - 2, y - b, 4, 2 * b); ctx.fillRect(x - b, y - 2, 2 * b, 4);   // nastro
+    ctx.beginPath(); ctx.ellipse(x - 4, y - b - 2, 4, 2.6, -0.5, 0, 6.2832); ctx.ellipse(x + 4, y - b - 2, 4, 2.6, 0.5, 0, 6.2832); ctx.fill();   // fiocco
+    puzzleIcon(x + b * 0.55, y + b * 0.5, b * 0.95, "#e8eefc", c);
+  },
+  arsenal(x, y, b, c) {                          // cassa di assi con un chip sul fianco
+    rr(x - b * 1.1, y - b * 0.9, 2.2 * b, 1.8 * b, 2); ctx.fillStyle = c; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = "#2a3d6e"; ctx.stroke();
+    ctx.strokeStyle = "rgba(20,32,64,0.6)"; ctx.lineWidth = 1; ctx.beginPath();
+    ctx.moveTo(x - b * 1.1, y - b * 0.3); ctx.lineTo(x + b * 1.1, y - b * 0.3); ctx.moveTo(x - b * 1.1, y + b * 0.3); ctx.lineTo(x + b * 1.1, y + b * 0.3); ctx.stroke();
+    ctx.fillStyle = "#1a2442"; ctx.fillRect(x - b * 0.42, y - b * 0.42, b * 0.84, b * 0.84);   // chip
+    ctx.fillStyle = "#3fe0a0"; ctx.fillRect(x - b * 0.2, y - b * 0.2, b * 0.4, b * 0.4);
+    ctx.strokeStyle = "#e8eefc"; ctx.lineWidth = 1; ctx.beginPath();
+    for (const k of [-0.25, 0.05, 0.3]) { ctx.moveTo(x - b * 0.42, y + b * k); ctx.lineTo(x - b * 0.62, y + b * k); ctx.moveTo(x + b * 0.42, y + b * k); ctx.lineTo(x + b * 0.62, y + b * k); }
+    ctx.stroke();
+  },
+  seals(x, y, b, c) {                            // cofanetto a rombo con le facce di una gemma
+    const h = b * 1.25;
+    poly([[x, y - h], [x + h, y], [x, y + h], [x - h, y]], c, "#4a2a7a", 1.4);
+    poly([[x, y - h * 0.55], [x + h * 0.55, y], [x, y + h * 0.55], [x - h * 0.55, y]], "rgba(255,255,255,0.35)");
+    ctx.strokeStyle = "#ffd166"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x - h, y); ctx.lineTo(x + h, y); ctx.stroke();   // la chiusura del cofanetto
+    disc(x - h * 0.3, y - h * 0.45, 1.6, "#ffffff", 0.8);
+  },
+  aid(x, y, b, c, age) {                         // capsula con la cupola dello scudo e la croce
+    const k = 0.35 + 0.15 * Math.sin((age || 0) * 5);
+    ctx.globalAlpha = k; ctx.fillStyle = "#bff8e4"; ctx.beginPath(); ctx.arc(x, y + b * 0.1, b * 1.15, Math.PI, 0); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.strokeStyle = c; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(x, y + b * 0.1, b * 1.15, Math.PI, 0); ctx.stroke();
+    rr(x - b * 1.15, y + b * 0.1, 2.3 * b, b * 0.95, b * 0.45); ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = "#14583f"; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(x - 1.5, y + b * 0.22, 3, b * 0.72); ctx.fillRect(x - b * 0.36, y + b * 0.58 - 1.5, b * 0.72, 3);
+  },
+  cards(x, y, b, c) {                            // tre carte a ventaglio
+    for (const a of [-0.45, 0, 0.45]) {
+      ctx.save(); ctx.translate(x, y + b * 0.9); ctx.rotate(a);
+      rr(-b * 0.6, -b * 1.9, b * 1.2, b * 1.7, 2); ctx.fillStyle = a ? "#fff4d6" : c; ctx.fill(); ctx.lineWidth = 1.1; ctx.strokeStyle = "#7a5a14"; ctx.stroke();
+      ctx.fillStyle = a ? c : "#7a5a14"; ctx.beginPath(); ctx.arc(0, -b * 1.05, b * 0.22, 0, 6.2832); ctx.fill();
+      ctx.restore();
+    }
+  },
+};
 const FX = {
   ring(o, x, y, r1, color, life) {               // anello che si stringe e svanisce (esplosioni, impatti)
     const k = clamp(o.t / life, 0, 1); ctx.globalAlpha = k; ctx.strokeStyle = color; ctx.lineWidth = 2.5;
@@ -1976,9 +2064,9 @@ const FX = {
     for (let i = 0; i < 6; i++) pts.push([e.x + Math.cos(i * 1.0472) * r, e.y + Math.sin(i * 1.0472) * r]);
     poly(pts, "rgba(127,246,255,0.12)", "rgba(127,246,255," + k + ")", 2);
   },
-  gift(g) {                                      // pacco regalo (1.21.0) · drone-corriere: pacco col nastro, due eliche sopra, anello del timer
+  gift(g) {                                      // pacco regalo (1.21.0) · drone-corriere: carico, due eliche sopra, anello del timer
     const age = g.age !== undefined ? g.age : clock, x = g.x, y = g.y + Math.sin(age * 3) * 2, r = GIFT.r, b = r * 0.62;
-    const body = g.flash > 0 ? "#ffffff" : GIFT_COLOR;
+    const kind = g.kind || (g.def && g.def.kind) || "frags", col = GIFT_COLORS[kind];
     ctx.strokeStyle = "#8a94ad"; ctx.lineWidth = 2;
     for (const sg of [-1, 1]) {                  // bracci ed eliche (ellissi che si stringono: rotazione)
       const ax = x + sg * r * 0.95, ay = y - r * 0.95;
@@ -1987,10 +2075,7 @@ const FX = {
       ctx.globalAlpha = 0.55; ctx.fillStyle = "#cfe0ff"; ctx.beginPath(); ctx.ellipse(ax, ay, r * 0.62 * sp, 2.2, 0, 0, 6.2832); ctx.fill();
       ctx.globalAlpha = 1; disc(ax, ay, 2, "#e8eefc");
     }
-    rr(x - b, y - b, 2 * b, 2 * b, 3); ctx.fillStyle = body; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = "#7a1d4f"; ctx.stroke();
-    ctx.fillStyle = "#ffd166"; ctx.fillRect(x - 2, y - b, 4, 2 * b); ctx.fillRect(x - b, y - 2, 2 * b, 4);   // nastro
-    ctx.beginPath(); ctx.ellipse(x - 4, y - b - 2, 4, 2.6, -0.5, 0, 6.2832); ctx.ellipse(x + 4, y - b - 2, 4, 2.6, 0.5, 0, 6.2832); ctx.fill();   // fiocco
-    disc(x - b * 0.45, y - b * 0.5, 1.8, "#ffffff", 0.6);
+    GIFT_CARGO[kind](x, y, b, g.flash > 0 ? "#ffffff" : col, age);
     if (g.t !== undefined && g.phase !== "out") {   // anello del timer che si svuota: verde → giallo → rosso
       const k = clamp(g.t / GIFT.time, 0, 1), c = k > 0.5 ? "#3fe0a0" : k > 0.25 ? "#ffd166" : "#ff5a5a";
       ctx.globalAlpha = 0.25; ctx.strokeStyle = "#e8eefc"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, r + 6, 0, 6.2832); ctx.stroke();
@@ -1999,7 +2084,7 @@ const FX = {
     }
     if (g.maxHp && g.hp < g.maxHp) {             // vita, sotto
       ctx.fillStyle = "rgba(7,11,22,0.8)"; ctx.fillRect(x - r, y + r + 10, 2 * r, 3);
-      ctx.fillStyle = GIFT_COLOR; ctx.fillRect(x - r, y + r + 10, 2 * r * clamp(g.hp / g.maxHp, 0, 1), 3);
+      ctx.fillStyle = col; ctx.fillRect(x - r, y + r + 10, 2 * r * clamp(g.hp / g.maxHp, 0, 1), 3);
     }
   },
   husk(h) {                                      // speciale physical · guscio vuoto e invincibile, ribaltato (zampe in alto), che svanisce alla fine

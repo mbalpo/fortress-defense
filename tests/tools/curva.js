@@ -43,13 +43,17 @@ const majorsAt = (L) => Math.floor(epicAt(L) * (1 - 0.9 ** 3) + Math.floor(epicA
 // TIPI_W=<peso> cambia il peso dei nodi per tipo (default 2,5) e dell’Addestramento (con un supporto), per far comprare il ramo Tipi prima
 const TIPI_W = +(process.env.TIPI_W || 2.5);
 const TRAIN_W = /(^|,)(alfa|omega|sigma|gamma|epsilon):/.test(process.env.RANGERS || "") ? TIPI_W : 99;
-const SPEND = `(() => {
+// nodi del pacco regalo (1.46.0): i bot che ignorano i pacchi non li comprano (le calibrazioni a semi fissi non cambiano); con PACCHI=1 sì (bot che mira i pacchi)
+const PACCHI_ON = +(process.env.PACCHI || 0);   // 1: compra i nodi del pacco e mira; 2: in più tutti i nodi del pacco regalati (solo l’effetto della mira, con tutti i tipi)
+// con PACCHI=1 il gioco conta i pacchi apparsi (__gs) e colpiti (__gh); EV dà window.__ev al bot che mira
+const GP = (h) => EV(h).replace("function spawnGift(p) {", "function spawnGift(p) { window.__gs = (window.__gs || 0) + 1;").replace("function giftOpen() {", "function giftOpen() { window.__gh = (window.__gh || 0) + 1;");
+const SPEND = `(() => { const PACCHI = ${PACCHI_ON}; if (PACCHI === 2) for (const n of Object.values(TREE_NODE)) if (n.gift) progress.tree[n.id] = n.max;
   const W = (n) => n.id === "types:train" ? ${TRAIN_W} : n.kind === "perm" || n.kind === "start" ? 99 : n.id === "types:all" || n.id === "player:std:dmg" || n.id === "types:std:dmg" || n.id === "barrier:cards" ? 1 : n.id === "barrier:hp" || n.id === "barrier:red" ? 1.3
     : n.id.startsWith("types:dmg") ? ${TIPI_W} : /:std:dmg$/.test(n.id) ? 4 : n.kind === "ability" ? (!n.req.length ? 3 : 99) : n.kind === "level" ? 6 : 3;
   // un Sigillo maggiore vale come 5 normali nella scelta (i bot non equipaggiano torrette: lo Sblocco permanente non serve; non scelgono la Carta iniziale, 1.22.0)
   for (;;) {
     let best = null, bw = Infinity;
-    for (const n of Object.values(TREE_NODE)) if (nodeState(n) === "ready") { const w = (nodeCost(n) + 5 * nodeMCost(n)) * W(n); if (w < bw) { bw = w; best = n; } }
+    for (const n of Object.values(TREE_NODE)) if (nodeState(n) === "ready" && (!n.gift || PACCHI)) { const w = (nodeCost(n) + 5 * nodeMCost(n)) * W(n); if (w < bw) { bw = w; best = n; } }
     if (!best) break; buyNode(best);
   }
   return JSON.stringify(progress.tree);
@@ -71,9 +75,10 @@ for (const L of LVS) {
   const storage = { "fortress-progress-v1": JSON.stringify({ cleared: EP ? Math.max(50, L - 1) : L - 1, clearedEpic: EP ? L - 31 : 0, seen: [], tree, gear, planet }) };
   const row = [];
   for (const pol of ["random", "smart"]) {
-    let w = 0, s = 0;
-    for (let seed = S0; seed < S0 + N; seed++) { const r = play({ seed, patch, cleared: L - 1, level: L, storage }, pol, EP ? "e" : "Enter"); if (r.result === "VINTO") w++; s += r.wave; }
-    row.push(`${pol}: ${w}/${N} (ondata media ${(s / N).toFixed(1)})`);
+    let w = 0, s = 0, gs = 0, gh = 0;
+    for (let seed = S0; seed < S0 + N; seed++) { const r = play({ seed, patch: PACCHI_ON ? GP : patch, aimGifts: PACCHI_ON, cleared: L - 1, level: L, storage }, pol, EP ? "e" : "Enter"); if (r.result === "VINTO") w++; s += r.wave;
+      if (PACCHI_ON) { gs += r.g.win.__gs || 0; gh += r.g.win.__gh || 0; } }
+    row.push(`${pol}: ${w}/${N} (ondata media ${(s / N).toFixed(1)}${PACCHI_ON ? ", pacchi colpiti " + gh + "/" + gs : ""})`);
   }
   console.log("livello", String(L).padStart(3), "| Sigilli", String(sealsAt(L)).padStart(3), "| maggiori", String(majorsAt(L)).padStart(2), "|", row.join(" | "));
 }

@@ -27,7 +27,7 @@ console.log("— Nodi e testi —");
     tr.mcosts.map((m, i) => m ? i + 1 : 0).filter(Boolean).join(","), "· testo al 20:", fx[2], "· ultimo della sezione:", ev("TREE.types[TREE.types.length - 1].id"),
     ok(tr.max === 20 && tr.costs.reduce((a, b) => a + b) === 50 && tr.mcosts.reduce((a, b) => a + b) === 4 && tr.mcosts.map((m, i) => m ? i + 1 : 0).filter(Boolean).join() === "1,6,11,16"
       && fx[2] === "danno dei supporti +120%" && ev("TREE.types[TREE.types.length - 1].id") === "types:train"));
-  const t = J(ev, "[Object.values(TREE).flat().reduce((a, n) => a + n.costs.reduce((x, y) => x + y, 0), 0), Object.values(TREE).flat().reduce((a, n) => a + n.mcosts.reduce((x, y) => x + y, 0), 0), TREE.types.reduce((a, n) => a + n.costs.reduce((x, y) => x + y, 0), 0), TREE.types.reduce((a, n) => a + n.mcosts.reduce((x, y) => x + y, 0), 0)]");
+  const t = J(ev, "[Object.values(TREE).flat().filter((n) => !n.gift).reduce((a, n) => a + n.costs.reduce((x, y) => x + y, 0), 0), Object.values(TREE).flat().filter((n) => !n.gift).reduce((a, n) => a + n.mcosts.reduce((x, y) => x + y, 0), 0), TREE.types.reduce((a, n) => a + n.costs.reduce((x, y) => x + y, 0), 0), TREE.types.reduce((a, n) => a + n.mcosts.reduce((x, y) => x + y, 0), 0)]");
   console.log("totali: ramo Tipi", t[2], "◆", t[3], "✦ · albero intero", t[0], "◆", t[1], "✦", ok(t[2] === 230 && t[3] === 23 && t[0] === 1832 && t[1] === 186));
 }
 

@@ -687,6 +687,27 @@ TREE.barrier = [lvNode("barrier:hp", "barrier", "Vita %", 20, (L) => "vita +" + 
 TREE.barrier.push({ id: "barrier:extra", who: "barrier", kind: "level", name: "Carta extra", max: 5, costs: SEAL_COST.extra, mcosts: SEAL_COST.extraMajor,
   req: TREE.barrier.filter((n) => !n.minLv).map((n) => n.id), reqOne: true, reqMsg: "Prima tutti gli altri potenziamenti della barriera",
   fx: (L) => L + (L === 1 ? " scelta in più" : " scelte in più") + " per livello, in ondate a caso" });
+// nodi del pacco regalo (1.46.0, DESIGN.md § 17 “Pacco regalo esteso”) [deciso] (Marco, 14/12/2026): dal livello 60 completato, non requisiti della Carta extra; costo in ◆ (eccezione
+// alla regola della barriera); probabilità 5 livelli da +6% (2/3/4/5/6 ◆); i tipi in un solo nodo “Tipi di pacco” a 4 livelli (4/8/12/16 ◆): Arsenale → Sigilli → Soccorso → Carte;
+// Secondo pacco (10 ◆) dopo Arsenale (Tipi al livello 1), Terzo pacco (20 ◆) dopo Soccorso (Tipi al livello 3) e dopo il Secondo [Claude, provvisorio].
+// Nomi e testi [Claude, provvisori]. gift: non contano per l’albero completo della Conversione.
+const GIFT_COST = { prob: [2, 3, 4, 5, 6], types: [4, 8, 12, 16], second: 10, third: 20 }, GIFT_FROM = 60;
+const GIFT_TYPE_LV = { arsenal: 1, seals: 2, aid: 3, cards: 4 };   // livello di “Tipi di pacco” che sblocca il tipo
+const GIFT_TYPE_TIP = { arsenal: "pezzo o Modulo", seals: "5 ◆ o 1 ✦", aid: "cura o potenza", cards: "una carta in più" };
+const giftNode = (k, name, req, fx, costs, reqAt) => ({ id: "barrier:gift:" + k, who: "barrier", kind: "level", name, max: costs ? costs.length : 1, costs: costs || [GIFT_COST[k]],
+  mcosts: Array((costs || [0]).length).fill(0), req, reqAt, minLv: GIFT_FROM, gift: true, fx,
+  get reqMsg() { return progress.cleared < GIFT_FROM ? "Dal livello " + GIFT_FROM + " completato"
+    : ((m) => "Prima " + (m.length > 1 ? m.map((r) => "“" + TREE_NODE[r].name + "”" + (reqAt && reqAt[r] > 1 ? " (livello " + reqAt[r] + ")" : "")).join(" e ")
+      : "il nodo “" + TREE_NODE[m[0]].name + "”" + (reqAt && reqAt[m[0]] > 1 ? " al livello " + reqAt[m[0]] : "")))(req.filter((r) => treeLv(r) < (reqAt ? reqAt[r] : 1))); } });
+const giftTypesAt = (L) => Object.keys(GIFT_TYPE_LV).filter((k) => GIFT_TYPE_LV[k] <= L);
+const giftTypesNode = giftNode("types", "Tipi di pacco", [], (L) => giftTypesAt(L).map((k) => GIFT_NAME[k]).join(", "), GIFT_COST.types);
+giftTypesNode.lvSub = (L) => { const nx = Object.keys(GIFT_TYPE_LV).find((k) => GIFT_TYPE_LV[k] === L + 1);
+  return !L ? "Livello 1: + Arsenale, " + GIFT_TYPE_TIP.arsenal : !nx ? "Arsenale, Sigilli, Soccorso e Carte" : giftTypesNode.fx(L) + " → + " + GIFT_NAME[nx] + ", " + GIFT_TYPE_TIP[nx]; };
+TREE.barrier.push(
+  giftNode("prob", "Pacco più probabile", [], (L) => "primo pacco al " + Math.round(100 * (GIFT.chance + GIFT.probStep * L)) + "%", GIFT_COST.prob),
+  giftTypesNode,
+  giftNode("second", "Secondo pacco", ["barrier:gift:types"], () => "30% di un secondo pacco, se esce il primo", null, { "barrier:gift:types": 1 }),
+  giftNode("third", "Terzo pacco", ["barrier:gift:second", "barrier:gift:types"], () => "30% di un terzo pacco, se esce il secondo", null, { "barrier:gift:second": 1, "barrier:gift:types": 3 }));
 // tetto della riduzione al 65% (1.30.0) [deciso] (Marco, 26-27/11/2026): ultimo della barriera, dal 200, senza Riduzione danno al 5
 TREE.barrier.push({ id: "barrier:cap", who: "barrier", kind: "level", name: "Tetto della riduzione", max: 1, costs: [15], mcosts: [0], req: [],   // 1.30.0 [deciso] (Marco, 26-27/11/2026)
   minLv: FINAL.from, reqMsg: "Dal livello " + FINAL.from + " completato", fx: () => "riduzione del danno subito fino al 65% (prima 50%)" });
@@ -1126,7 +1147,7 @@ const abilitiesOpen = () => progress.cleared >= CAMPAIGN.barrierUnlock;
 const nodeCost = (n) => n.costs[Math.min(nodeLv(n), n.max - 1)];             // costo del prossimo livello
 const nodeMCost = (n) => n.mcosts ? n.mcosts[Math.min(nodeLv(n), n.max - 1)] : 0;   // Sigilli maggiori del prossimo livello
 // max (livello massimo) · ready (si può comprare) · req (i nodi precedenti non sono abbastanza alti) · poor (Sigilli insufficienti)
-const nodeState = (n) => nodeLv(n) >= n.max ? "max" : n.minLv && progress.cleared < n.minLv ? "req" : n.req.some((r) => treeLv(r) < (n.reqOne ? 1 : Math.min(nodeLv(n) + 1, TREE_NODE[r].max))) ? "req"
+const nodeState = (n) => nodeLv(n) >= n.max ? "max" : n.minLv && progress.cleared < n.minLv ? "req" : n.req.some((r) => treeLv(r) < (n.reqAt ? n.reqAt[r] : n.reqOne ? 1 : Math.min(nodeLv(n) + 1, TREE_NODE[r].max))) ? "req"
   : progress.seals < nodeCost(n) || progress.majors < nodeMCost(n) ? "poor" : "ready";
 function buyNode(n) {
   if (nodeState(n) !== "ready") return false;
@@ -1342,7 +1363,7 @@ function rollDrops(D, epic) {
 // Conversione dei Sigilli (1.45.0, DESIGN.md § 16) [deciso] (Marco, 11/12/2026): con l’albero intero al massimo 5 ◆ oppure 1 ✦ danno un pezzo o un Modulo,
 // leggendario o ancestrale, con le probabilità della tabella dei drop ristretta a quelle due rarità; conversioni libere
 const CONVERT = { seals: 5, majors: 1 };
-const treeFull = () => Object.values(TREE_NODE).every((n) => nodeLv(n) >= n.max);
+const treeFull = () => Object.values(TREE_NODE).every((n) => n.gift || nodeLv(n) >= n.max);   // i nodi del pacco regalo (1.46.0) non contano [Claude]
 const convDiff = () => Math.max(diffOf(progress.cleared, false), progress.clearedEpic ? diffOf(progress.clearedEpic, true) : 0);   // [Claude] difficoltà più alta completata
 function convOdds() {                             // [leggendario, ancestrale], frazioni
   const t = DROP_RARITY.reduce((a, [d, w]) => convDiff() >= d ? w : a, DROP_RARITY[0][1]), s = t[3] + t[4];
@@ -1360,12 +1381,14 @@ const convSpinning = () => !!convReel && clock - convReel.t0 < CONV_SPIN;
 // suoni del rullo (1.45.2): colpi di rullante ogni CONV_BEAT s mentre gira (crescendo), “ta dan” all’arrivo; il sonoro resta acceso fino alla fine del “ta dan”
 const CONV_BEAT = 0.055;
 const convSound = () => state === "tree" && !!convReel && clock - convReel.t0 < CONV_SPIN + 1.2;
-function convBeat() {
-  const r = convReel; if (!r) return;
+function convBeat() { reelBeat(convReel, convLast && convLast.r === 4 ? 2 : 1); }
+// suoni di un rullo (conversione e pacco regalo, 1.46.0): r = { t0, beats, ding }, w = peso della rivelazione
+function reelBeat(r, w) {
+  if (!r) return;
   const t = clock - r.t0;
   const roll = !!(SOUND && SOUND.hold && SOUND.hold("converti", t < CONV_SPIN));   // 1.45.3: con i campioni il rullo vero (suono continuo); altrimenti i colpi sintetici
   if (t < CONV_SPIN && !roll) { const due = Math.floor(t / CONV_BEAT) + 1; while ((r.beats || 0) < due) { const tb = (r.beats || 0) * CONV_BEAT; r.beats = (r.beats || 0) + 1; sfx("converti.rullo", 1 + Math.min(2, Math.floor(3 * tb / CONV_SPIN))); } }   // peso dal momento del colpo: crescendo in tre gradini
-  else if (!r.ding) { r.ding = true; sfx("converti.tadan", convLast && convLast.r === 4 ? 2 : 1); }
+  else if (!r.ding) { r.ding = true; sfx("converti.tadan", w); }
 }
 function convStop() { if (convReel) convReel.t0 = clock - CONV_SPIN; }   // un tocco durante il giro: arriva subito (e suona il “ta dan”)
 function convertSeals(kind, cur) {                // kind: "pcs" | "mods"; cur: "seals" | "majors"; null se non si può
@@ -1444,7 +1467,7 @@ const stdC = (s, id, v) => Math.round(v * (1 + STD_BOOST.bonus * SB(s, id)));   
 // bonus dell’albero e delle abilità che si sommano tra loro: tipo e tutte le torrette (s.tb), più carte, Barriera potenziante
 // torrette (1.43.0): Moduli 3 e 12 (per torre in campo, per carta scelta) come per il guardiano, e crescita per ondata in campo (turretGrow)
 const dmgM = (s) => (1 + stdB(s, "dmg", 0.25) * N(s, "dmg")) * (1 + stdB(s, "fast", 0.1) * N(s, "fast"))
-  * ((s.tb || 1) + (TURRETS[s.id] ? GEAR.perTower * slots.filter(Boolean).length + GEAR.perCard * runPicks : 0) + (s.top ? cardsBonus - 1 : 0) + powerBonus) * turretGrow(s);
+  * ((s.tb || 1) + (TURRETS[s.id] ? GEAR.perTower * slots.filter(Boolean).length + GEAR.perCard * runPicks : 0) + (s.top ? cardsBonus - 1 : 0) + powerBonus + giftPow()) * turretGrow(s);   // giftPow: Soccorso del pacco regalo (1.46.0)
 // crescita delle torrette (1.43.0) [deciso] (Marco, 10/12/2026): +8% di danno per ogni ondata in campo dopo quella in cui è entrata [valore Claude, provvisorio];
 // le torrette equipaggiate e quelle di partenza sono in campo dall’ondata 1 (born = 1)
 const TURRET_GROW = 0.08;
@@ -2822,42 +2845,82 @@ const SUPPORT = {
     }
   },
 };
-/* ---------- PACCO REGALO (1.21.0, DESIGN.md § 17) ----------
-   In Standard dal livello 61, in Epica dal 31 (non nella Protezione planetaria): una volta per livello, al 60% (1.27.0; prima 25%), in un’ondata a caso tra la 3 e la 19 (non 5, 10, 15) [deciso].
+/* ---------- PACCO REGALO (1.21.0, esteso nella 1.46.0: DESIGN.md § 17 “Pacco regalo” e “Pacco regalo esteso”) ----------
+   In Standard dal livello 61, in Epica dal 31; dalla 1.46.0 anche nella Protezione planetaria (solo Soccorso e Carte). Fino a 3 pacchi per livello [deciso, Marco 14/12/2026]:
+   primo 60% (fino al 90% col nodo, +6% a livello), secondo 30% se esce il primo (col suo nodo), terzo 30% se esce il secondo (col suo nodo); ondate diverse tra la 3 e la 19 (non 5, 10, 15).
+   Tipi (pesi 35 / 25 / 10 / 20 / 10 tra i sbloccati) [deciso]: Frammenti (subito), Arsenale, Sigilli, Soccorso, Carte; in campagna tipi diversi nello stesso livello,
+   nella Protezione al massimo 2 dello stesso tipo. Frammenti, Arsenale e Sigilli si accreditano subito; Soccorso e Carte valgono per la partita (salvati con l’autosalvataggio dopo).
    Non è un nemico per torrette, ranger, mira automatica e “Bersaglio” (non sta in enemies): solo i colpi sparati dal guardiano tenendo premuto (anche il Clone)
    lo feriscono, quando passa nella colonna del guardiano (1.24.1); i nemici lungo la strada fermano i colpi come sempre. Non conta per l’ondata né per la frenesia; non fa danni.
-   Fluttua tra il 25% e il 50% dell’altezza (dal basso), con un timer; se scade o l’ondata finisce se ne va. Premio a estrazione (1.27.0, Marco 26/11/2026) [deciso]:
-   50% frammenti di un ranger non al massimo (5 Standard, 10 Epica, × M) · 20% pezzo · 20% Modulo (rarità dalla tabella dei drop) · 8% 5 Sigilli · 2% 1 Sigillo maggiore;
-   con tutti i ranger al massimo la quota dei frammenti va alle altre in proporzione e il pacco compare comunque, anche in Standard.
+   Alla sconfitta (tranne Carte) la partita si ferma e gira il rullo (1,6 s, un tocco lo salta) [deciso]; Carte: scelta di 1 carta su 3 subito.
    Valori [Claude] (accettati, da provare a mano): timer 12 s, vita = danno al secondo del guardiano × 5 s, 50 px/s; entrata e uscita, ritardo e dimensioni [Claude].
-   Tiro e ondata con un generatore separato (giftRand): Math.random e le calibrazioni a semi fissi non cambiano. */
-const GIFT = { stdFrom: 61, epicFrom: 31, chance: 0.6, waves: [3, 4, 6, 7, 8, 9, 11, 12, 13, 14, 16, 17, 18, 19], time: 12, fireSec: 5, speed: 50,
-  enter: 140, yTop: H * 0.5, yBot: H * 0.75, r: 15, delay: 3, frags: { standard: 5, epic: 10 }, seals: 5, majors: 1,
-  prize: [["frags", 50], ["pcs", 20], ["mods", 20], ["seals", 8], ["majors", 2]] };   // estrazione del premio, in percentuale [deciso]
-const GIFT_DEF = { look: "gift", gift: true, r: GIFT.r, type: "physical" };   // per scoperte e avvisi; type solo per non rompere i disegni generici
-const GIFT_COLOR = "#ff5fa8";                       // diverso dai cinque tipi
+   Tiro, tipi, ondate e premi con un generatore separato (giftRand): Math.random e le calibrazioni a semi fissi non cambiano. */
+const GIFT = { stdFrom: 61, epicFrom: 31, chance: 0.6, probStep: 0.06, p2: 0.3, p3: 0.3, waves: [3, 4, 6, 7, 8, 9, 11, 12, 13, 14, 16, 17, 18, 19], time: 12, fireSec: 5, speed: 50,
+  enter: 140, yTop: H * 0.5, yBot: H * 0.75, r: 15, delay: 3, frags: { standard: 5, epic: 10 }, seals: 5, majors: 1, sealsP: 0.8,
+  weights: { frags: 35, arsenal: 25, seals: 10, aid: 20, cards: 10 },                       // [deciso] (Marco, 14/12/2026)
+  aid: [["heal", 0.05, 25], ["heal", 0.1, 20], ["heal", 0.25, 12], ["heal", 0.5, 3], ["power", 0.5, 40]],   // Soccorso: esito, valore, peso [deciso]
+  powerT: 20, reelHold: 0.8 };                     // potenza +50% per 20 s [deciso]; reelHold: il rullo resta fermo sull’esito prima di tornare in battaglia [Claude]
+const GIFT_KINDS = ["frags", "arsenal", "seals", "aid", "cards"];   // ordine di sblocco [deciso]
+const GIFT_NAME = { frags: "Frammenti ranger", arsenal: "Arsenale", seals: "Sigilli", aid: "Soccorso", cards: "Carte" };
+const GIFT_COLORS = { frags: "#ff5fa8", arsenal: "#8fb3ff", seals: "#c9a2ff", aid: "#3fe0a0", cards: "#ffd166" };   // [Claude, provvisorio]
+const GIFT_DEF = { look: "gift", gift: true, r: GIFT.r, type: "physical", kind: "frags" };   // per scoperte e avvisi; type solo per non rompere i disegni generici
+const GIFT_DEFS = Object.fromEntries(GIFT_KINDS.map((k) => [k, Object.assign({}, GIFT_DEF, { kind: k })]));
+const GIFT_COLOR = GIFT_COLORS.frags;              // colore del pacco in generale (avvisi), diverso dai cinque tipi
 let giftRand = (() => { let s = (Date.now() ^ 0x5f3759df) >>> 0; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })();
-let giftPlan = null, gift = null, giftWait = -1, giftNote = null, shotManual = false;   // giftPlan: { wave, done } del livello; gift: il pacco in campo; giftNote: avviso del premio
-const giftOn = () => (mode === "standard" && campLevel >= GIFT.stdFrom) || (mode === "epic" && campLevel >= GIFT.epicFrom);   // dalla 1.27.0 anche con tutti i ranger al massimo
+// giftPlan: [{ wave, kind, done }] del livello; giftQ: pacchi in attesa di comparire ({ p, at } in tempo dell’ondata); gift: il pacco in campo; giftNote: avviso del premio;
+// giftDue: pacco appena sconfitto, aperto a fine passo (rullo o carte); giftReel: rullo in corso; giftPowT: secondi di potenza rimasti; giftMode: scelta delle carte del pacco
+let giftPlan = [], giftQ = [], gift = null, giftNote = null, giftDue = null, giftReel = null, giftPowT = 0, giftMode = false, shotManual = false;
+const giftOn = () => (mode === "standard" && campLevel >= GIFT.stdFrom) || (mode === "epic" && campLevel >= GIFT.epicFrom) || mode === "planet";
+const giftProb = () => GIFT.chance + GIFT.probStep * treeLv("barrier:gift:prob");
+const giftKindOn = (k) => k === "frags" || treeLv("barrier:gift:types") >= GIFT_TYPE_LV[k];
+const giftPow = () => giftPowT > 0 ? GIFT.aid[GIFT.aid.length - 1][1] : 0;   // potenza del Soccorso: +50% che si somma agli altri bonus di danno [deciso]
 // crescita dei frammenti (DESIGN.md § 17) [deciso, Marco 26/11/2026]: M = 1 + 0,1 × ranger arrivati al livello 10 (pacco dalla 1.27.0, partite della Protezione planetaria dalla 1.28.0)
 const fragM = () => 1 + 0.1 * Object.keys(RANGER_DEF).filter((id) => rangerLv(id) >= 10).length;
-function giftRoll() {                              // a inizio livello (non con “Continua”, che riprende il piano salvato)
-  giftPlan = giftOn() && giftRand() < GIFT.chance ? { wave: GIFT.waves[Math.floor(giftRand() * GIFT.waves.length)], done: false } : null;
+const fragsOpen = () => Object.keys(RANGER_DEF).filter((id) => rangerLv(id) < RANGER.maxLv);
+const giftPickW = (list, w) => { let x = giftRand() * list.reduce((a, k) => a + w(k), 0); for (const k of list) if ((x -= w(k)) < 0) return k; return list[list.length - 1]; };
+// tipi disponibili: campagna tutti i sbloccati (Frammenti fuori con tutti i ranger al massimo; nessuno → Arsenale [deciso]); Protezione solo Soccorso e Carte
+function giftPool() {
+  if (mode === "planet") return ["aid", "cards"].filter(giftKindOn);
+  const pool = GIFT_KINDS.filter((k) => giftKindOn(k) && (k !== "frags" || fragsOpen().length));
+  return pool.length ? pool : ["arsenal"];
 }
-function giftLoad(g) { giftPlan = g && GIFT.waves.includes(g.wave) ? { wave: g.wave, done: !!g.done } : null; }
-function giftDone() {                              // preso o scaduto: rigiocando l’ondata dopo “Continua” non ricompare
-  if (giftPlan) giftPlan.done = true;
-  if (suspended && state !== "menu") { suspended.gift = giftPlan; writeRun(); }
+function giftRoll() {                              // a inizio livello (non con “Continua”, che riprende il piano salvato)
+  giftPlan = []; if (!giftOn()) return;
+  const pool = giftPool(); if (!pool.length) return;
+  let n = giftRand() < giftProb() ? 1 : 0;
+  if (n && treeLv("barrier:gift:second") && giftRand() < GIFT.p2) { n = 2; if (treeLv("barrier:gift:third") && giftRand() < GIFT.p3) n = 3; }
+  const waves = GIFT.waves.slice(), cnt = {}, most = mode === "planet" ? 2 : 1;   // campagna: tipi diversi; Protezione: al massimo 2 dello stesso tipo [deciso]
+  for (let i = 0; i < n; i++) {
+    const avail = pool.filter((k) => (cnt[k] || 0) < most); if (!avail.length) break;   // [Claude] non più pacchi dei tipi disponibili
+    const kind = giftPickW(avail, (k) => GIFT.weights[k]); cnt[kind] = (cnt[kind] || 0) + 1;
+    giftPlan.push({ wave: waves.splice(Math.floor(giftRand() * waves.length), 1)[0], kind, done: false });
+  }
+  giftPlan.sort((a, b) => a.wave - b.wave);
+}
+function giftLoad(g) {                             // dal salvataggio della partita: lista di { wave, kind, done } (ondate ammesse e tipi noti)
+  giftPlan = Array.isArray(g) ? g.filter((p) => p && GIFT.waves.includes(p.wave) && GIFT_KINDS.includes(p.kind)).slice(0, 3).map((p) => ({ wave: p.wave, kind: p.kind, done: !!p.done })) : [];
+}
+// pacco risolto: preso, scaduto o sfumato. Il salvataggio della partita si aggiorna subito, tranne per i premi di Soccorso e Carte (keep), che si salvano
+// con l’autosalvataggio successivo insieme alla vita, alla carta e alla potenza: se si esce prima, il pacco ricompare [deciso]
+function giftDone(p, keep) {
+  if (!p) return; p.done = true;
+  if (keep || !suspended || state === "menu" || !Array.isArray(suspended.gift)) return;
+  const q = suspended.gift.find((x) => x.wave === p.wave && x.kind === p.kind); if (q) { q.done = true; writeRun(); }
+}
+// pacchi dell’ondata n in coda: 3 s dopo l’inizio dell’ondata; nella Protezione, alla ripresa, anche quelli non risolti delle ondate già passate [Claude]
+function giftQueue(n, t0, first) {
+  for (const p of giftPlan) if (!p.done && (p.wave === n || first && p.wave < n) && !giftQ.some((q) => q.p === p) && !(gift && gift.p === p)) giftQ.push({ p, at: t0 + GIFT.delay });
 }
 // danno al secondo del guardiano senza frenesia, ventaglio e Clone: la vita del pacco è questo × 5 s [Claude]
 function guardDps(p) {
   const cnt = 1 + N(p, "proj") + GEAR.proj, per = PLAYER.dmg * dmgM(p) * Math.pow(stdM(p, "proj", 0.85), N(p, "proj")) * gearMul() * (has(p, "punch") ? 1.6 : 1);
   return per * cnt / (PLAYER.interval / (has(p, "rate3") ? 1.2 : 1) * (1 - (GEAR.rate || 0)));
 }
-function spawnGift() {
+function spawnGift(p) {
+  p = p || giftPlan.find((q) => !q.done) || { wave, kind: "frags", done: false };
   const hp = guardDps(player) * GIFT.fireSec, x = 40 + giftRand() * (W - 80);
   sfx("pacco.arrivo");
-  gift = { def: GIFT_DEF, x, y: -GIFT.r - 4, hp, maxHp: hp, t: GIFT.time, phase: "in", ty: GIFT.yTop + giftRand() * (GIFT.yBot - GIFT.yTop), tx: x, vx: 0, vy: 0,
+  gift = { def: GIFT_DEFS[p.kind], kind: p.kind, p, x, y: -GIFT.r - 4, hp, maxHp: hp, t: GIFT.time, phase: "in", ty: GIFT.yTop + giftRand() * (GIFT.yBot - GIFT.yTop), tx: x, vx: 0, vy: 0,
     flash: 0, dead: false, acc: 0, accT: 0, age: 0 };
 }
 const giftLive = () => gift && !gift.dead && gift.phase !== "out" && gift.y >= 0;   // colpibile
@@ -2870,47 +2933,105 @@ function colTarget() {
   return best;
 }
 function giftTick(dt) {
-  if (giftWait >= 0 && waveTime >= giftWait) { giftWait = -1; spawnGift(); }
+  if (!gift && giftQ.length && waveTime >= giftQ[0].at) spawnGift(giftQ.shift().p);   // un pacco aspetta che il precedente sia uscito [deciso]
   if (giftNote && (giftNote.t -= dt) <= 0) giftNote = null;
+  if (giftPowT > 0 && living().length) giftPowT = Math.max(0, giftPowT - dt);   // la potenza scorre solo con nemici a schermo e passa all’ondata dopo [deciso]
   const g = gift; if (!g) return;
   g.age += dt; g.flash = Math.max(0, g.flash - dt); g.accT = Math.max(0, g.accT - dt);
   if (g.phase === "in") { g.y += GIFT.enter * dt; if (g.y >= g.ty) { g.y = g.ty; g.phase = "float"; } return; }
   if (g.phase === "out") { g.y -= GIFT.enter * dt; if (g.y < -GIFT.r * 3) gift = null; return; }
   g.t -= dt;
   // timer scaduto: il pacco se ne va; suono del pacco perso (1.36.0), solo con i campioni
-  if (g.t <= 0) { g.phase = "out"; giftDone(); sfx("pacco.perso"); floaters.push({ x: clamp(g.x, 70, W - 70), y: g.y - 24, life: 1.4, max: 1.4, txt: "Il pacco se ne va", color: "#9fb4d9" }); return; }
+  if (g.t <= 0) { g.phase = "out"; giftDone(g.p); sfx("pacco.perso"); floaters.push({ x: clamp(g.x, 70, W - 70), y: g.y - 24, life: 1.4, max: 1.4, txt: "Il pacco se ne va", color: "#9fb4d9" }); return; }
   if (dist(g.x, g.y, g.tx, g.ty) < 8) { g.tx = 30 + giftRand() * (W - 60); g.ty = GIFT.yTop + giftRand() * (GIFT.yBot - GIFT.yTop); }   // nuovo punto: cambi di direzione
   const d = dist(g.x, g.y, g.tx, g.ty) || 1, k = Math.min(1, dt * 2.5);              // movimento morbido verso il punto, circa 50 px/s
   g.vx += ((g.tx - g.x) / d * GIFT.speed - g.vx) * k; g.vy += ((g.ty - g.y) / d * GIFT.speed - g.vy) * k;
   g.x = clamp(g.x + g.vx * dt, GIFT.r, W - GIFT.r); g.y = clamp(g.y + g.vy * dt, GIFT.yTop, GIFT.yBot);
 }
+// il pacco se ne va (fine dell’ondata in campagna, livello finito): quello in campo e quelli in coda sfumano
+function giftGone() {
+  if (gift && gift.phase !== "out") giftDone(gift.p);
+  for (const q of giftQ) giftDone(q.p);
+  gift = null; giftQ = [];
+}
 function giftHit(dmg) {                            // resistenze neutre (×1), nessun effetto
   const g = gift; g.hp -= dmg; g.flash = 0.06; popup(g, dmg, 1, "player");
   if (g.hp > 0) return;
-  g.dead = true; gift = null; ring(g.x, g.y, 34, GIFT_COLOR, 0.5); giftDone(); sfx("pacco.premio");
-  const gain = giftReward(); if (gain) giftNote = { t: 3.5, gain };
+  g.dead = true; gift = null; ring(g.x, g.y, 34, GIFT_COLORS[g.kind], 0.5); sfx("pacco.premio");
+  const gain = g.kind === "cards" ? { kind: "cards" } : giftReward(g.kind);   // premi permanenti accreditati e salvati subito; Soccorso estratto ora, applicato all’arrivo del rullo
+  giftDone(g.p, g.kind === "aid" || g.kind === "cards");
+  giftDue = { kind: g.kind, gain };
 }
-// premio a estrazione (1.27.0) [deciso]: frammenti a un ranger a caso non al massimo (× M), pezzo o Modulo dalla tabella dei drop (dal comune), Sigilli, Sigillo maggiore;
-// senza ranger da far crescere la quota dei frammenti si ridistribuisce sulle altre in proporzione (pezzo 40%, Modulo 40%, Sigilli 16%, maggiore 4%). Tutto con giftRand.
-function giftReward() {
-  const open = Object.keys(RANGER_DEF).filter((id) => rangerLv(id) < RANGER.maxLv);
-  const prize = GIFT.prize.filter(([k]) => k !== "frags" || open.length);
-  let x = giftRand() * prize.reduce((a, [, w]) => a + w, 0), kind = prize[prize.length - 1][0];
-  for (const [k, w] of prize) if ((x -= w) < 0) { kind = k; break; }
+// a fine passo (update): rullo per tutti i tipi tranne Carte; Carte: scelta di 1 carta su 3 subito (nella Protezione in testa alla coda delle scelte)
+function giftOpen() {
+  const d = giftDue; giftDue = null; if (!d) return;
+  pressing = false; dragging = false;
+  if (d.kind === "cards") { if (pw) pw.choices.unshift("gift"); else giftCards(); return; }
+  giftReelStart(d.kind, d.gain);
+}
+function giftCards() {                             // Modulo 22 e “Rinnova le carte” valgono come nella Carta extra [deciso]; una scelta in più del budget [deciso]
+  bonusMode = false; rewards = null; extraMode = false;
+  cardsN = GEAR.four && Math.random() < GEAR.four ? 4 : 3;
+  options = rollOptions(cardsN);
+  if (options.length) { giftMode = true; state = "upgrade"; cardsShown(); }
+}
+// premio a estrazione per tipo (1.46.0) [deciso]: Frammenti a un ranger a caso non al massimo (× M) · Arsenale pezzo o Modulo 50/50 dalla tabella dei drop (dal comune) ·
+// Sigilli 5 ◆ (80%) o 1 ✦ (20%) · Soccorso: un esito (cura sulla vita massima o potenza; con la barriera piena solo la potenza). Tutto con giftRand.
+function giftReward(kind) {
+  kind = kind || "frags";
   if (kind === "frags") {
+    const open = fragsOpen(); if (!open.length) return giftReward("arsenal");   // tutti i ranger al massimo: il contenuto di Arsenale [deciso]
     const id = open[Math.floor(giftRand() * open.length)], n = Math.round((GIFT.frags[mode] || GIFT.frags.standard) * fragM());
     progress.planet.frags[id] += n; saveProgress(); return { kind, id, n };
   }
-  if (kind === "seals") { progress.seals += GIFT.seals; saveProgress(); return { kind, n: GIFT.seals }; }
-  if (kind === "majors") { progress.majors += GIFT.majors; saveProgress(); return { kind, n: GIFT.majors }; }
-  const g = progress.gear, pc = PIECE_IDS[Math.floor(giftRand() * PIECE_IDS.length)], r = giftRarity(curDiff());
-  if (kind === "pcs") { bump(g.pcs, pcKey(pc, r), 1); saveProgress(); return { kind, pc, r }; }
+  if (kind === "seals") {
+    if (giftRand() < GIFT.sealsP) { progress.seals += GIFT.seals; saveProgress(); return { kind: "seals", n: GIFT.seals }; }
+    progress.majors += GIFT.majors; saveProgress(); return { kind: "majors", n: GIFT.majors };
+  }
+  if (kind === "aid") {
+    const list = GIFT.aid.filter(([k]) => k === "power" || domeHp < domeMax), [k, v] = giftPickW(list, (a) => a[2]);   // con la barriera piena solo la potenza [deciso]
+    return { kind: "aid", aid: k, v };
+  }
+  const g = progress.gear, pc = PIECE_IDS[Math.floor(giftRand() * PIECE_IDS.length)], r = giftRarity(curDiff());   // Arsenale
+  if (giftRand() < 0.5) { bump(g.pcs, pcKey(pc, r), 1); saveProgress(); return { kind: "pcs", pc, r }; }
   const fx = rollModFx(pc, r, giftRand); bump(g.mods, modKey(pc, r, fx), 1); saveProgress(); return { kind: "mods", pc, r, fx };
 }
 function giftRarity(D) {                           // tabella dei drop (§ 15) per la difficoltà, dal comune (1.27.0; prima solo epico o superiore)
   const t = DROP_RARITY.reduce((a, [d, w]) => D >= d ? w : a, DROP_RARITY[0][1]);
   let x = giftRand() * 100; for (let r = 0; r < 5; r++) if ((x -= t[r]) < 0) return r;
   return 0;
+}
+// Soccorso all’arrivo del rullo: cura sulla vita massima della barriera, oppure potenza per 20 s (una seconda potenza aggiunge 20 s, non raddoppia) [Claude]
+function giftAid(g) {
+  if (g.aid === "heal") { const h = Math.round(domeMax * g.v); domeHp = Math.min(domeMax, domeHp + h); domeFlash = 0; floaters.push({ x: W / 2, y: GROUND_Y - 120, life: 1.4, max: 1.4, txt: "+" + h + " vita", color: GIFT_COLORS.aid }); }
+  else giftPowT += GIFT.powerT;
+}
+/* rullo del pacco (1.46.0) [deciso]: come quello di “Converti” (1,6 s, un tocco lo salta, stessi suoni), sulla schermata di battaglia ferma.
+   Righe finte del tipo del pacco [Claude]; all’arrivo resta GIFT.reelHold s (un tocco lo chiude), poi si applica il Soccorso e si torna in battaglia con l’avviso del premio. */
+function giftFake(kind) {
+  if (kind === "frags") { const ids = Object.keys(RANGER_DEF); return { kind: "frags", id: ids[Math.floor(giftRand() * ids.length)], n: Math.round((GIFT.frags[mode] || GIFT.frags.standard) * fragM()) }; }
+  if (kind === "seals") return giftRand() < GIFT.sealsP ? { kind: "seals", n: GIFT.seals } : { kind: "majors", n: GIFT.majors };
+  if (kind === "aid") { const a = GIFT.aid[Math.floor(giftRand() * GIFT.aid.length)]; return { kind: "aid", aid: a[0], v: a[1] }; }
+  return { kind: giftRand() < 0.5 ? "pcs" : "mods", pc: PIECE_IDS[Math.floor(giftRand() * PIECE_IDS.length)], r: giftRarity(curDiff()) };
+}
+const giftReelW = (g) => g.r === 4 || g.kind === "majors" || g.aid === "heal" && g.v >= 0.5 ? 2 : 1;   // rivelazione più ricca [Claude]
+function giftReelStart(kind, gain) {
+  if (SOUND && SOUND.hold) { for (const id of HOLD_SOUNDS) SOUND.hold(id, false); SOUND.hold("fiamme", false); }   // la battaglia è ferma: niente suoni continui
+  giftReel = { t0: clock, kind, gain, list: [...Array.from({ length: CONV_ROWS - 1 }, () => giftFake(kind === "frags" && gain.kind !== "frags" ? "arsenal" : kind)), gain] };
+  state = "giftReel";
+}
+const giftReelSpinning = () => !!giftReel && clock - giftReel.t0 < CONV_SPIN;
+function giftReelTap() { if (!giftReel) return; if (giftReelSpinning()) giftReel.t0 = clock - CONV_SPIN; else giftReelEnd(); }
+function giftReelTick() {                          // nel frame, a gioco fermo: suoni del rullo e fine
+  const r = giftReel; if (!r) { state = "play"; return; }
+  reelBeat(r, giftReelW(r.gain));
+  if (clock - r.t0 >= CONV_SPIN + GIFT.reelHold) giftReelEnd();
+}
+function giftReelEnd() {
+  const r = giftReel; giftReel = null; if (SOUND && SOUND.hold) SOUND.hold("converti", false);
+  if (r && r.gain.kind === "aid") giftAid(r.gain);
+  if (r) giftNote = { t: 3.5, gain: r.gain };
+  state = "play";
 }
 function playerBullet(p, x, y, t, dmg, ang, o) {
   o = o || {};
@@ -3169,6 +3290,7 @@ function refreshCards() {                        // Modulo 21: nuove carte al po
 function pick(i) {
   if (state !== "upgrade") return;
   if (pw) {                                        // Protezione planetaria: si torna in battaglia (il tempo era fermo); poi la scelta successiva in coda
+    giftMode = false;
     if (rewards) { rewards = null; bonusMode = false; }
     else { const opt = options[i]; if (!opt) return; applyOption(opt); runPicks++; options = []; }
     state = "play"; if (suspended) saveRun();      // la partita salvata tiene le carte appena prese
@@ -3176,6 +3298,7 @@ function pick(i) {
     return;
   }
   if (rewards) { rewards = null; bonusMode = false; state = "play"; return; }   // "Continua" dopo la ricompensa del mini-boss: l’ondata riprende (1.41.0)
+  if (giftMode) { const opt = options[i]; if (!opt) return; applyOption(opt); runPicks++; options = []; giftMode = false; state = "play"; return; }   // carte del pacco regalo: l’ondata riprende (1.46.0)
   const opt = options[i]; if (!opt) return;
   applyOption(opt); runPicks++;
   options = [];
@@ -3209,7 +3332,7 @@ function runCounters() { return { counterLeft, lowImmUsed, domeImmT, healLeft, r
 function writeRun() { try { localStorage.setItem(RUN_KEY, JSON.stringify(suspended)); } catch (e) {} }
 function saveRun() {
   suspended = { v: 1, app: APP_VERSION, lv: campLevel, mode, wave, cards: runCards.slice(), t2: turretsLv2, p2: runP2, dome: domeHp,
-    frz: { charge: player.st.charge || 0, frenzyT: player.st.frenzyT || 0 }, c: runCounters(), ab: AB, shield: domeShield, power: powerBonus, gift: giftPlan, xw: extraWaves,
+    frz: { charge: player.st.charge || 0, frenzyT: player.st.frenzyT || 0 }, c: runCounters(), ab: AB, shield: domeShield, power: powerBonus, gift: giftPlan.map((p) => Object.assign({}, p)), gp: giftPowT, xw: extraWaves,
     born: Object.fromEntries(slots.filter(Boolean).map((t) => [t.id, t.born])) };   // born: ondata di entrata delle torrette (crescita, 1.43.0)   // xw: ondate della Carta extra (1.22.0)   // gift: ondata ed esito del pacco regalo (1.21.0)
   if (pw) Object.assign(suspended, { wave: planetResumeWave(), pt: planetType, mb: pw.mb, pq: pw.choices.slice() });   // Protezione planetaria: si riparte dall’ondata dopo l’ultima ripulita
   writeRun();
@@ -3220,7 +3343,7 @@ function runFlags() { if (!suspended || state === "menu") return; suspended.c = 
 function loadRun() {
   let r = null;
   try { r = JSON.parse(localStorage.getItem(RUN_KEY) || "null"); } catch (e) {}
-  const okPlanet = r && r.mode === "planet" && planetOpen() && PLANET.land[r.pt] && r.lv === planetLv(r.pt) && Array.isArray(r.pq) && r.pq.every((c) => c === "cards" || c === "boss" || c === "extra");
+  const okPlanet = r && r.mode === "planet" && planetOpen() && PLANET.land[r.pt] && r.lv === planetLv(r.pt) && Array.isArray(r.pq) && r.pq.every((c) => c === "cards" || c === "boss" || c === "extra" || c === "gift");   // gift: carte del pacco regalo (1.46.0)
   const ok = r && r.v === 1 && r.app === APP_VERSION && (r.mode === "standard" || r.mode === "epic" && epicUnlocked() || okPlanet) && Number.isInteger(r.lv)
     && r.lv >= 1 && (r.mode === "planet" || r.lv <= maxSelectable(r.mode)) && Number.isInteger(r.wave) && r.wave >= 1 && r.wave <= N_WAVES && Array.isArray(r.cards) && Number.isFinite(r.dome) && r.dome > 0;
   if (!ok) { if (r) clearRun(); return null; }
@@ -3242,7 +3365,7 @@ function resumeRun(r) {                          // dopo startRun: rigioca le ca
   refreshLeft = +c.refreshLeft || 0; runPicks = +c.runPicks || 0; miniMajor = !!c.miniMajor; finalMajor = !!c.finalMajor; majorGain = +c.majorGain || 0;
   if (r.ab && Array.isArray(r.ab.list) && r.ab.list.every((a) => a && ABILITIES[a.id])) AB = r.ab;
   domeShield = +r.shield || 0; powerBonus = +r.power || 0;
-  if (!pw) giftLoad(r.gift);                     // pacco regalo: stessa ondata; non ricompare se era già preso o scaduto
+  giftLoad(r.gift); giftPowT = Math.max(0, +r.gp || 0);   // pacco regalo: stesse ondate; non ricompare se era già risolto e salvato (1.46.0: anche nella Protezione)
   if (pw) { pw.mb = clamp(+r.mb || 0, 0, 3); pw.choices = r.pq.slice(); }
   startWave(r.wave); pauseGame();
 }
@@ -3262,7 +3385,7 @@ function startRun(m, resume) {
   rangeShow = null; tapPend = null;
   mode = m; campLevel = m === "planet" ? planetLv(planetType) : selOf(m); bonusLeft = 0; bonusMode = false;
   pw = m === "planet" ? { next: 0, clr: [], mb: 0, choices: [], banner: 0, started: false, paid: false, call: 0, bossIn: false } : null; planetGain = null;
-  enemies = []; ents = []; floaters = []; shells = []; gift = null; giftWait = -1; giftNote = null; giftPlan = null;
+  enemies = []; ents = []; floaters = []; shells = []; gift = null; giftQ = []; giftNote = null; giftPlan = []; giftDue = null; giftReel = null; giftPowT = 0; giftMode = false;
   GEAR = gearStats(progress.gear); gearRun();
   FINAL_M = Object.fromEntries(Object.keys(TREE_LOCKS).map((w) => [w, 1 + FINAL.per * treeLv(w + ":final")]).filter(([, m]) => m > 1));
   TYPE_IGN = Object.fromEntries(TYPE_KEYS.map((t) => [t, TREE_VAL.typeIgn * treeLv("types:dmg:" + t)]).filter(([, k]) => k > 0)); if (resume) turretsLv2 = !!resume.t2;
@@ -3285,14 +3408,14 @@ function startRun(m, resume) {
   }
   applyStart(player); markTop();                  // carta iniziale del guardiano (1.22.0)
   extraWaves = resume ? extraLoad(resume.xw) : extraRoll();   // Carta extra (1.22.0)
-  if (resume) resumeRun(resume); else { giftRoll(); startWave(1); }
+  if (resume) resumeRun(resume); else { giftRoll(); startWave(1); }   // pacchi regalo del livello (1.46.0: anche nella Protezione)
 }
 
 // tra un’ondata e l’altra la frenesia attiva resta in pausa e continua nell’ondata successiva
 function startWave(n) {
   if (pw) { planetWave(n); return; }
   wave = n; waveTime = -1.2; ents = []; upBuild = false;
-  gift = null; giftWait = giftPlan && !giftPlan.done && giftPlan.wave === n ? GIFT.delay : -1;   // pacco regalo: 3 s dopo l’inizio della sua ondata
+  gift = null; giftQ = []; giftQueue(n, 0);       // pacco regalo: 3 s dopo l’inizio della sua ondata
   for (const s of [player, ...slots]) if (s) { s.st = s.id === "player" ? { charge: s.st.charge, frenzyT: s.st.frenzyT || 0 } : {}; s.busy = 0; s.cd = Math.min(s.cd, 0.8); }
   queue = [];
   const nw = campNew();                            // dalla difficoltà 70: metà nemici nuovi e gli speciali (1.20.0)
@@ -3330,6 +3453,7 @@ function planetWave(n) {
   if (n === PLANET.bossAt || first && n > PLANET.bossAt) queue.push({ t: t0 + 2, enemy: "boss", def: planetBossDef(), w: N_WAVES, x: W / 2 });   // ripresa all’ondata 19 o 20: il boss torna dall’alto (1.41.1) [deciso]
   queue.sort((a, b) => a.t - b.t);
   pw.next = n < N_WAVES ? t0 + planetWaveT(n, D) : Infinity;
+  giftQueue(n, t0, first);                         // pacco regalo (1.46.0): 3 s dopo l’inizio dell’ondata; resta anche se parte la successiva
   state = "play";
 }
 /* ---------- BOSS DELLA PROTEZIONE PLANETARIA (DESIGN.md § 17, fase 4) ----------
@@ -3529,7 +3653,7 @@ function nextChoice() {                            // la prima scelta in coda: c
   while (pw.choices.length) {
     const c = pw.choices.shift();
     if (c === "boss") { bonusLeft = 1; giveBossRewards(); if (rewards.length) { bonusMode = true; state = "upgrade"; cardsShown(); return; } rewards = null; continue; }
-    bonusMode = false; rewards = null; extraMode = c === "extra";
+    bonusMode = false; rewards = null; extraMode = c === "extra"; giftMode = c === "gift";   // gift: carte del pacco regalo (1.46.0)
     cardsN = GEAR.four && Math.random() < GEAR.four ? 4 : 3;
     options = rollOptions(cardsN);                 // (scritta così perché alcuni test sostituiscono la chiamata della campagna)
     if (options.length) { state = "upgrade"; cardsShown(); return; }
@@ -3714,7 +3838,7 @@ function update(dt) {
   }
 
   for (const h of shells) h.t -= dt; shells = shells.filter((h) => h.t > 0);   // gusci (speciale physical)
-  if (!pw) giftTick(dt);                                                      // pacco regalo (1.21.0)
+  giftTick(dt);                                                               // pacco regalo (1.21.0; Protezione dalla 1.46.0)
   domeSince += dt; domeFlash = Math.max(0, domeFlash - dt); domeImmT = Math.max(0, domeImmT - dt);
   abilityTick(dt);
 
@@ -3734,6 +3858,7 @@ function update(dt) {
   floaters = floaters.filter((f) => f.life > 0);
 
   if (domeHp <= 0 && !tryBackup()) { domeHp = 0; state = "lost"; clearRun(); if (pw) planetGain = planetReward(); return; }
+  if (giftDue && (pw || !bossNow)) { giftOpen(); if (state !== "play") return; }   // pacco sconfitto: rullo o carte (con un mini-boss nello stesso passo, al passo dopo)
   if (pw) { planetTick(dt); return; }
   if (bossNow) {                                   // ricompensa del mini-boss a gioco fermo; se era l’ultimo nemico, la fine dell’ondata arriva al passo dopo
     bonusLeft = bossNow; giveBossRewards();
@@ -3744,7 +3869,7 @@ function update(dt) {
 }
 
 function winLevel() {
-  state = "won"; clearRun();
+  state = "won"; clearRun(); giftGone();
   if (pw) {                                        // Protezione planetaria: si sblocca il livello successivo del tipo; niente Sigilli né equipaggiamento [Claude]
     const L = progress.planet.lv; if (campLevel > L[planetType]) L[planetType] = campLevel;
     sealGain = null; gearGain = null; planetGain = planetReward(true); saveProgress(); return;
@@ -3769,8 +3894,7 @@ function extraRoll() {
 }
 const extraLoad = (xw) => Array.isArray(xw) ? [...new Set(xw.filter((n) => Number.isInteger(n) && n >= 1 && n < N_WAVES))].slice(0, 5) : [];
 function endWave() {
-  if (giftWait >= 0 || (gift && gift.phase !== "out")) giftDone();   // l’ondata finisce prima del timer: il pacco se ne va e il premio sfuma
-  gift = null; giftWait = -1;
+  giftGone();                                      // l’ondata finisce prima del timer: il pacco se ne va e il premio sfuma
   if (wave >= N_WAVES) { winLevel(); return; }
   bonusMode = false; rewards = null; extraMode = false;
   extraNow = extraWaves.includes(wave);            // Carta extra: dopo la scelta normale, un’altra
@@ -4075,7 +4199,7 @@ resize();
    SALVATAGGIO: esporta e importa progressi e impostazioni
    File (JSON leggibile) oppure codice di testo "FD1:…" da copiare e incollare.
    ===================================================================== */
-const APP_VERSION = "1.45.3";
+const APP_VERSION = "1.46.0";
 const SAVE_GAME = "fortress-defense", SAVE_VERSION = 12, CODE_PREFIX = "FD1:";   // "fortress-defense" e "FD1:": nomi del primo nome del gioco, restano per i salvataggi già fatti (1.13.1)
 // versioni: 2: Sigilli, premi, nodi dell’albero, torrette equipaggiate · 3: equipaggiamento · 4: Sigilli maggiori · 5: blocchi (gear.lock, lk)
 // · 6: clearedEpic (livelli di Epica completati; dalle versioni precedenti si ricava dalle chiavi “e<N>” dei premi)
@@ -4197,8 +4321,9 @@ let last = 0;
 function frame(t) {
   const dt = Math.min(0.05, (t - last) / 1000 || 0);
   last = t; rtime = t; tapTick();
-  if (SOUND) SOUND.setActive((state === "play" || convSound()) && !document.hidden);   // sospeso in pausa, nelle carte, nei menu e in secondo piano (tranne il rullo della conversione)
+  if (SOUND) SOUND.setActive((state === "play" || state === "giftReel" || convSound()) && !document.hidden);   // sospeso in pausa, nelle carte, nei menu e in secondo piano (tranne il rullo della conversione)
   if (state === "tree") convBeat();
+  if (state === "giftReel") giftReelTick();      // rullo del pacco regalo (1.46.0): battaglia ferma
   // velocità 1,5x e 2x: la logica avanza in passi da al massimo 0,05 s (come a 1x), così danni, collisioni e bilanciamento non cambiano;
   // anche clock è tempo di gioco (lo usano la rampa dell’Amplificatore e le animazioni). Ci si ferma appena la partita cambia stato.
   if (state === "play") {

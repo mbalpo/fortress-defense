@@ -1044,6 +1044,43 @@ Object.assign(TURRET_ART, {
 });
 
 // FX: voci della grafica HD-2D (32)
+// carichi del pacco regalo a pixel (1.46.0): griglia 12 × 14 (le prime due righe sopra il carico), colore c del tipo; null = vuoto [disegno Claude]
+const GIFT_PIX = {
+  frags(i, j, c) {                               // tessera di puzzle col nastro: incastro sopra e a destra, rientro a sinistra
+    const knobT = (i === 5 || i === 6) && (j === 1 || j === 2), knobR = i === 11 && (j === 7 || j === 8), notch = i <= 1 && (j === 7 || j === 8);
+    const body = i >= 1 && i <= 10 && j >= 3 && j <= 12 && !notch;
+    if (!body && !knobT && !knobR) return null;
+    if (body && (i === 5 || i === 6 || j === 7 || j === 8)) return "#ffd166";
+    return j === 3 || i === 1 || j === 1 ? "#ff9cca" : j === 12 || i === 10 || i === 11 ? "#a8306e" : c;
+  },
+  arsenal(i, j, c) {                             // cassa di assi con il chip
+    if (j < 3 || j > 12) return null;
+    if (i >= 4 && i <= 7 && j >= 6 && j <= 9) return (i === 5 || i === 6) && (j === 7 || j === 8) ? "#3fe0a0" : "#1a2442";
+    if ((i === 3 || i === 8) && (j === 7 || j === 8)) return "#e8eefc";
+    if (j === 6 || j === 9) return "#5a73b0";
+    return j === 3 || i === 0 ? "#cfdcff" : j === 12 || i === 11 ? "#3c5590" : c;
+  },
+  seals(i, j, c) {                               // cofanetto a rombo con la chiusura dorata
+    const d = Math.abs(i - 5.5) + Math.abs(j - 7.5); if (d > 6.5) return null;
+    if (j === 7 || j === 8) return d > 5.5 ? "#a87a1e" : "#ffd166";
+    if (d <= 2.5) return "#efe2ff";
+    return d > 5.5 ? (j < 7 ? "#e8d8ff" : "#5a3590") : c;
+  },
+  aid(i, j, c) {                                 // capsula con la cupola dello scudo e la croce bianca
+    if (j >= 8 && j <= 12) { if ((i === 0 || i === 11) && (j === 8 || j === 12)) return null;
+      if ((i === 5 || i === 6) && j >= 9 && j <= 11 || j === 10 && i >= 4 && i <= 7) return "#ffffff";
+      return j === 8 ? "#9ff5d0" : j === 12 ? "#1f8a62" : c; }
+    if (j >= 2 && j <= 7 && (i - 5.5) * (i - 5.5) + (j - 8) * (j - 8) <= 36) return (i - 5.5) * (i - 5.5) + (j - 8) * (j - 8) >= 25 ? "#3fe0a0" : "#bff8e4";
+    return null;
+  },
+  cards(i, j, c) {                               // tre carte a ventaglio: prima quella al centro (sopra), poi i lati
+    for (const a of [0, -0.62, 0.62]) {
+      const dx = i + 0.5 - 5.5, dy = j + 0.5 - 13.5, u = dx * Math.cos(a) + dy * Math.sin(a), v = -dx * Math.sin(a) + dy * Math.cos(a);
+      if (Math.abs(u) <= 2.8 && v >= -12 && v <= -2) { const edge = Math.abs(u) > 1.8 || v < -11.2; return a ? (edge ? "#c9a24a" : "#fff4d6") : (edge ? "#a87a1e" : Math.abs(u) < 0.9 && v > -8.5 && v < -6 ? "#7a5a14" : c); }
+    }
+    return null;
+  },
+};
 Object.assign(FX, {
   ring(o, x, y, r1, color, life) {               // anello che si stringe e svanisce (esplosioni, impatti); HD-2D: lampo e schegge a pixel
     const k = clamp(o.t / life, 0, 1), rr = r1 * (1 - k * 0.9);
@@ -1244,14 +1281,10 @@ Object.assign(FX, {
     for (let i = 0; i < 6; i++) pxLine(e.x + Math.cos(i * 1.0472) * r, e.y + Math.sin(i * 1.0472) * r, e.x + Math.cos((i + 1) * 1.0472) * r, e.y + Math.sin((i + 1) * 1.0472) * r, "#7ff6ff", k);
     light(e.x, e.y, r * 1.6, "#7ff6ff", 0.4 * k); ctx.globalAlpha = 1;
   },
-  gift(g) {                                      // pacco regalo (1.21.0); HD-2D: pacco a pixel col nastro, eliche a pixel che girano, anello del timer a pixel, luce
+  gift(g) {                                      // pacco regalo (1.21.0; carichi dalla 1.46.0); HD-2D: carico a pixel, eliche a pixel che girano, anello del timer a pixel, luce
     const age = g.age !== undefined ? g.age : clock, x = Math.round(g.x / PX) * PX, y = Math.round((g.y + Math.sin(age * 3) * 2) / PX) * PX, r = GIFT.r, n = 12, m = n / 2;
-    const fl = g.flash > 0, sp = procSprite("gift:" + (fl ? 1 : 0), n, n + 2, (i, j) => {
-      if (j < 2) return (i === m - 2 || i === m + 1) && j === 1 || (i === m - 3 || i === m + 2) && j === 0 ? "#ffd166" : null;   // fiocco
-      const jj = j - 2; if (fl) return "#ffffff";
-      if (i === m - 1 || i === m || jj === m - 1 || jj === m) return jj === 0 || i === 0 ? "#fff0b8" : "#ffd166";               // nastro
-      return i === 0 || jj === 0 ? "#ff9cca" : i === n - 1 || jj === n - 1 ? "#a8306e" : GIFT_COLOR;
-    });
+    const kind = g.kind || (g.def && g.def.kind) || "frags", col = GIFT_COLORS[kind], fl = g.flash > 0;
+    const sp = procSprite("gift:" + kind + ":" + (fl ? 1 : 0), n, n + 2, (i, j) => { const c = GIFT_PIX[kind](i, j, col); return c && fl ? "#ffffff" : c; });
     blit(sp, x, y, m + 1, m + 2);
     for (const sg of [-1, 1]) {                    // bracci e eliche
       const ax = x + sg * r * 0.95, ay = y - r * 0.95, w = r * 0.62 * (Math.abs(Math.sin(age * 38 + sg)) * 0.85 + 0.15);
@@ -1263,8 +1296,8 @@ Object.assign(FX, {
       for (let i = 0; i < N; i++) { const t = -Math.PI / 2 + i / N * 6.2832; pxDot(x + Math.cos(t) * (r + 6), y + Math.sin(t) * (r + 6), i / N < k ? c : "#9fb4d9", i / N < k ? a : 0.55); }
       light(x, y - r - 6, 10, c, 0.5 * a);
     }
-    if (g.maxHp && g.hp < g.maxHp) { const w = Math.round(2 * r / PX) * PX; ctx.fillStyle = "rgba(7,11,22,0.8)"; ctx.fillRect(x - r, y + r + 10, w, PX); ctx.fillStyle = GIFT_COLOR; ctx.fillRect(x - r, y + r + 10, Math.round(w * clamp(g.hp / g.maxHp, 0, 1) / PX) * PX, PX); }
-    ctx.globalAlpha = 1; light(x, y, 30, GIFT_COLOR, 0.45);
+    if (g.maxHp && g.hp < g.maxHp) { const w = Math.round(2 * r / PX) * PX; ctx.fillStyle = "rgba(7,11,22,0.8)"; ctx.fillRect(x - r, y + r + 10, w, PX); ctx.fillStyle = col; ctx.fillRect(x - r, y + r + 10, Math.round(w * clamp(g.hp / g.maxHp, 0, 1) / PX) * PX, PX); }
+    ctx.globalAlpha = 1; light(x, y, 30, col, 0.45);
   },
   husk(h) {                                      // speciale physical · guscio vuoto, ribaltato con le zampe in alto; HD-2D: carapace a pixel grigio con la crepa
     const a = Math.min(1, h.t / 0.6), n = Math.ceil(h.r * 2.3 / PX), m = n / 2, sh = FOE_LAYERS.crab[0].p;

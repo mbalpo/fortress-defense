@@ -257,8 +257,20 @@ function scenes(turretIds) {
         " for (const [k, x, y] of [['drone', 90, 250], ['brute', 260, 300]]) { spawn({ enemy: k, x }); Object.assign(enemies[enemies.length - 1], { y, speed: 0, hp: 1e9, maxHp: 1e9 }); } pressing = true; press.x = 124; press.y = 404; player.targetX = 120;",
       each: KEEP + " pressing = true; press.x = gift ? gift.x + 4 : 124; press.y = gift ? gift.y + 4 : 404; if (gift) gift.hp = Math.max(gift.hp, gift.maxHp * 0.4);", frames: 40 }, ["FX.gift", "giftTick", "drawCrosshair"]);
   add(1, "pacco-premio", "Pacco regalo · premio", "Alla sconfitta: frammenti di un ranger non al livello 10, con l’etichetta col nome del ranger e il pezzo di puzzle (in Epica con tutti i ranger al 10: un pezzo o un Modulo epico o superiore).",
-    { progress: PGF, setup: START(61) + " queue = []; enemies.length = 0; startWave(4); queue = []; waveTime = 0; giftRand = () => 0.05; spawnGift(); gift.y = 400; gift.phase = 'float'; giftHit(gift.hp + 1); alerts = [];",
+    { progress: PGF, setup: START(61) + " queue = []; enemies.length = 0; startWave(4); queue = []; waveTime = 0; giftRand = () => 0.05; spawnGift(); gift.y = 400; gift.phase = 'float'; giftHit(gift.hp + 1); update(0.02); giftReelEnd(); alerts = [];",
       each: KEEP + " if (giftNote) giftNote.t = 3;", frames: 4 }, ["drawGiftNote", "puzzleIcon", "giftReward"]);
+  // 1.46.0: pacco regalo esteso (DESIGN.md § 17 “Pacco regalo esteso”): i cinque carichi in campo, il rullo a metà giro, le carte del pacco
+  const PGX = Object.assign({}, PGF, { cleared: 120, tree: { "barrier:gift:prob": 5, "barrier:gift:types": 4, "barrier:gift:second": 1, "barrier:gift:third": 1 } });
+  add(1, "pacco-tipi", "Pacco regalo · cinque tipi", "Stesso drone-corriere, carico diverso: Frammenti tessera di puzzle, Arsenale cassa con chip, Sigilli cofanetto a rombo, Soccorso capsula con scudo a cupola, Carte ventaglio di carte. Sotto, l’indicatore della potenza del Soccorso.",
+    { progress: PGX, setup: START(100) + " queue = []; enemies.length = 0; startWave(4); queue = [{ t: 999, enemy: 'drone', x: 10 }]; waveTime = 0; giftPowT = 14;" +
+        " window.__gk = GIFT_KINDS.map((k, i) => { spawnGift({ wave: 4, kind: k, done: false }); Object.assign(gift, { x: 50 + i * 65, tx: 50 + i * 65, y: 300 + (i % 2) * 70, ty: 300 + (i % 2) * 70, phase: 'float', t: 12 - i * 2.4 }); return gift; }); gift = null;",
+      each: KEEP + " for (const g of window.__gk) { g.age += 1 / 60; FX.gift(g); }", frames: 20 }, ["GIFT_CARGO", "GIFT_PIX", "FX.gift", "giftPow"]);
+  add(1, "pacco-rullo", "Pacco regalo · rullo", "Alla sconfitta (tranne Carte) la battaglia si ferma e gira un rullo come quello di “Converti”: 1,6 s, un tocco lo salta; qui un Arsenale a metà giro.",
+    { progress: PGX, setup: START(100) + " queue = []; enemies.length = 0; startWave(4); queue = [{ t: 999, enemy: 'drone', x: 10 }]; waveTime = 0; spawnGift({ wave: 4, kind: 'arsenal', done: false }); gift.y = 400; gift.phase = 'float'; giftHit(gift.hp + 1); update(0.02); giftReel.t0 = clock - 0.9;",
+      each: "if (giftReel) giftReel.t0 = clock - 0.9;", frames: 2 }, ["giftReelScreen", "reelDraw", "giftGainIcon", "giftGainText"]);
+  add(1, "pacco-carte", "Pacco regalo · Carte", "Pacco Carte sconfitto: subito una scelta di 1 carta su 3 (Modulo 22 e “Rinnova le carte” valgono), poi l’ondata riprende.",
+    { progress: PGX, setup: START(100) + " queue = []; enemies.length = 0; startWave(4); queue = [{ t: 999, enemy: 'drone', x: 10 }]; waveTime = 0; spawnGift({ wave: 4, kind: 'cards', done: false }); gift.y = 400; gift.phase = 'float'; giftHit(gift.hp + 1); update(0.02);",
+      frames: 2 }, ["giftCards", "upgradeScreen"]);
   // schermate HTML (stesso markup e CSS di index.html)
   add(1, "splash-controllo", "Schermata iniziale · controllo", "Appena aperta: controlla gli aggiornamenti (al massimo 3 s), nessuna scritta.", { splash: { msg: "" } }, ["#splash"]);
   add(1, "splash-aggiornamento", "Schermata iniziale · aggiornamento", "C’è una versione nuova: scarica, attiva e ricarica.", { splash: { msg: "Aggiornamento in corso…" } }, ["#splash"]);
@@ -397,7 +409,7 @@ function tiles(M) {
     immune: [CK + "const e = { x: 0, y: 0, def: { r: 14 } }; FX.immune(e);" + CK0, [-24, -24, 48, 48], 3],
     husk: ["FX.husk({ x: 0, y: 0, r: 17, t: 3 - (T % 3.6) });", [-24, -24, 48, 48], 3],
     // 1.21.0: pacco regalo con il timer pieno, a metà e quasi scaduto (lampeggia), ferito
-    gift: [CK + "[[12, 1], [6, 0.6], [2, 0.25]].forEach(([t, h], i) => FX.gift({ x: -48 + i * 48, y: 0, t: GIFT.time - ((GIFT.time - t + T) % GIFT.time), hp: h, maxHp: 1, age: T + i, phase: 'float', flash: 0 }));" + CK0, [-74, -34, 148, 70], 2.5],
+    gift: [CK + "[[12, 1], [9, 0.8], [6, 0.6], [4, 0.4], [2, 0.25]].forEach(([t, h], i) => FX.gift({ x: -96 + i * 48, y: 0, kind: GIFT_KINDS[i], t: GIFT.time - ((GIFT.time - t + T) % GIFT.time), hp: h, maxHp: 1, age: T + i, phase: 'float', flash: 0 }));" + CK0, [-122, -34, 244, 70], 1.5],   // 1.46.0: un drone per tipo
     rangerFlame: [CK + "FX.rangerFlame({ len: 110, ang: -Math.PI / 2 + 0.5 * Math.sin(T), t: 0.4 }, { x: 0, y: 60 });" + CK0, [-70, -70, 140, 140], 1.5],
     bubble: ["[0, 1, 2].forEach((k) => FX.bubble({ x: -24 + k * 24, y: 0, age: (T + k * 4) % RV.gammaLife, seed: k * 2 }));", [-40, -18, 80, 36], 3],
     fireTrail: [CK + "FX.fireTrail([0, 1, 2, 3, 4].map((k) => ({ x: -48 + k * 24, y: 8 * Math.sin(k + T), t: 1 - k * 0.18 })), 1);" + CK0, [-64, -34, 128, 56], 2],

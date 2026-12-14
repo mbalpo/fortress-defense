@@ -991,6 +991,7 @@ Regole di calcolo **[Claude] [da rivedere]**:
     nessun nodo sarebbe acquistabile prima del primo maggiore (Epica). Si pagano anche i Sigilli normali di sempre. Le abilità d’ingresso (Rigenerazione, Repulsiva, Ustionante)
     non sono gratis: **1 Sigillo**. Chi aveva già completato il 40 con un salvataggio precedente le tiene **[deciso]**.
   - **Carta iniziale** (1.22.0, guardiano e ogni torretta): **3 maggiori**, un livello. **Carta extra** (1.22.0, barriera): livello 1 **3 maggiori**, livelli 2-5 **1 maggiore + 1 Sigillo** ciascuno. **[deciso]** (Marco)
+  - **Nodi del pacco regalo** (1.46.0, barriera, § 17 “Pacco regalo esteso”): costano **◆ e non ✦**, eccezione alla regola della barriera **[deciso]** (Marco, 14/12/2026); importi **[deciso]**: 90 ◆ in tutto.
   - Nodi già comprati con i costi vecchi restano. Totale di maggiori per l’albero intero: guardiano 16, ogni torretta 12, sezione per tipo 25, barriera 15 (188 in tutto; fino alla 1.21.0 13, 9, 25, 8: 145).
     Dalla 1.43.0 sezione per tipo 29 (192 in tutto); dalla 1.44.0 **23** (nodi per tipo a 10 livelli con 2 ✦, Addestramento 4 ✦): **186** in tutto (§ 16 “Ramo Tipi rivisto”).
 - **Flusso** **[deciso]**: i Sigilli cadono dal **livello 31** (nessuno prima). Standard: **1** per livello; Epica: **2** per livello (2 al primo completamento e 2 al premio della cupola al 100%, 4 in tutto), dal livello 1 di Epica. **[deciso]** (Marco; prima 3 e 3, **[da misurare]**)
@@ -1009,7 +1010,7 @@ Regole di calcolo **[Claude] [da rivedere]**:
 
 ### Barriera
 - **Spina** **[deciso]** (schema): Vita % → Riduzione danno. Da lì due rami.
-  - **Potenziamenti avanzati**: Vita fissa · Riduzione cooldown abilità · torretta o guardiano con più carte (+cadenza) · ignorare un colpo (nodi 6 e 7 fusi: nemici normali e boss) · **Carta extra** (1.22.0, dopo tutti gli altri, vedi sotto).
+  - **Potenziamenti avanzati**: Vita fissa · Riduzione cooldown abilità · torretta o guardiano con più carte (+cadenza) · ignorare un colpo (nodi 6 e 7 fusi: nemici normali e boss) · **Carta extra** (1.22.0, dopo tutti gli altri, vedi sotto) · **nodi del pacco regalo** (1.46.0, dal livello 60 completato, § 17 “Pacco regalo esteso”).
   - **Abilità** (fino a 3 equipaggiate dal livello 40; potenziabili nell’albero), in tre gruppi per ruolo, ognuno con un’abilità d’ingresso sempre sceglibile:
     - **Resistere**: Rigenerazione · Barriera di backup · Barriera impenetrabile
     - **Controllo**: Barriera repulsiva · Barriera congelante · Barriera riflettente
@@ -1168,6 +1169,7 @@ Regole di calcolo **[Claude] [da rivedere]**:
 ### Regole generali
 - I Sigilli non danno scelte o carte in più: il budget di scelte (§ 4) resta valido. **[deciso]** Eccezione dalla 1.10.1: le torrette equipaggiate non consumano più scelte (§ 4).
   Eccezioni dalla 1.22.0 **[deciso]** (Marco): la **Carta iniziale** dà una carta dall’inizio della partita e la **Carta extra** da 1 a 5 scelte in più per livello (sotto).
+  Eccezione dalla 1.46.0 **[deciso]** (Marco, 14/12/2026): il **pacco Carte** (§ 17) dà una scelta in più per ogni pacco Carte sconfitto.
 - **Da misurare con i bot**: muri 10/20/30 con il pool libero; potenza richiesta fino a 200 livelli (con la formula attuale la vita base dei nemici è ×1,9 al 100 e ×3,2 al 200 rispetto al 30, ma la curva oltre il 30 cambierà);
   costi e livelli dei nodi; valori dei tetti; effetto sulle prime ondate delle torrette in anticipo; effetto dei maggiori sulla barriera: Vita % resta acquistabile fino al livello 5,
   ma Riduzione danno e gli altri 4 nodi richiedono un maggiore e arrivano dopo il primo (Epica); muri 40 e 50.
@@ -1487,6 +1489,9 @@ Il corto raggio si misura **dal ranger** (non dal centro in basso come per le to
   e ai frammenti del pacco; non cambia i tempi di sblocco già misurati.
 - **Bonus di completamento** **[deciso]** (Marco, 26/11/2026, su proposta di Claude): oggi il massimo (1,0 F) si ottiene anche morendo all’ondata 20 con 3 mini-boss; formula nuova:
   F × M × (0,7 × ondate ripulite ÷ 20 + 0,3 × mini-boss ÷ 3) + **0,5 × F × M** se il livello è completato (boss sconfitto).
+- **Pacco regalo** (1.46.0) **[deciso]** (Marco, 14/12/2026): compare anche qui, ma solo **Soccorso** e **Carte**, fino a **3 comparse**, al massimo **2 dello stesso tipo**;
+  stesse percentuali, stessi nodi e stesse ondate ammesse della campagna; il pacco resta per i suoi 12 s anche se parte l’ondata successiva; un pacco aspetta che il precedente sia uscito.
+  Dettagli in “Pacco regalo esteso” (sotto).
 - **Limite**: al massimo **2 partite al giorno** in questa modalità (2 sullo stesso livello e tipo, oppure 1 su due diversi). **[deciso]** Si conta alla partenza, anche se persa o abbandonata; “Continua” non conta due volte; giorno = data locale **[Claude]**.
 - **Salvataggio** **[Claude]**: frammenti e livello dei ranger, livelli completati per tipo, data e partite del giorno; `SAVE_VERSION` +1; la partita sospesa (§ 2) salva anche lo stato della modalità. **Autosalvataggio** quando tutti i nemici di un’ondata sono sconfitti; “Continua” riprende dall’ondata successiva. **[deciso]** (Marco) Ripresa all’ondata 19 o 20 (ondata 18 ripulita con il boss ancora vivo): il **boss torna dall’alto**, con la vita piena, 2 s dopo la ripresa **[deciso]** (Marco, 01/12/2026; fino alla 1.41.0 non ricompariva e il livello si vinceva senza di lui). Stessa velocità di prima: partendo più tardi, alla fine dell’ondata 20 è più in alto di metà schermo **[deciso]** (Marco, 01/12/2026).
 
@@ -1710,7 +1715,8 @@ Il corto raggio si misura **dal ranger** (non dal centro in basso come per le to
 - **Misurato (1.23.0)**: risultati in § 5 (“Misura 1.23.0”), con campioni più piccoli di quelli indicati qui. Indicazione di partenza: effetto di ogni maggiore rispetto alla nave aliena; Protezione planetaria `planet.js 1,3,5,7,10 30` (rampa 0 / 1 / 2 / 3 mini-boss nuovi); campagna `curva.js` alle difficoltà 70, 85, 100, 150 (Standard 70, 85, 100, 150; Epica 40, 55, 70, 120), per vedere l’effetto di ogni gradino della rampa; in particolare rigenerazione dell’electric, deviazione del physical, invisibilità dell’energy, Scissione sulla cupola.
 
 ### Pacco regalo (campagna e Epica)
-- **Dove e quando** **[deciso]** (Marco): in Standard dal **livello 61**, in Epica dal **livello 31** (stessa difficoltà, 61); **non** nella Protezione planetaria.
+- **Dove e quando** **[deciso]** (Marco): in Standard dal **livello 61**, in Epica dal **livello 31** (stessa difficoltà, 61); **non** nella Protezione planetaria
+  (dalla 1.46.0 sì, solo Soccorso e Carte: “Pacco regalo esteso”, sotto, che vale dove cambia le regole di questa sezione).
   Una volta per livello, probabilità **60%** per livello (una volta per livello) **[deciso]** (Marco, 26/11/2026) (prima 25%; uguale in Standard ed Epica); l’ondata si estrae a caso tra la **3 e la 19, escluse 5, 10 e 15**.
   Si tira a inizio livello. Se il pacco è già stato risolto (preso o scaduto), non ricompare rigiocando l’ondata dopo “Continua”. **[Claude]**
 - **Nemico speciale** **[deciso]** (Marco): non infligge danni e non arriva alla cupola; **fluttua tra il 25% e il 50% dell’altezza dello schermo** (misurata dal basso, y da 480 a 320),
@@ -1733,7 +1739,7 @@ Il corto raggio si misura **dal ranger** (non dal centro in basso come per le to
   I frammenti si accreditano **subito** alla sconfitta del pacco, anche se il livello poi si perde; vanno in `progress.planet.frags` (nessun campo nuovo di progresso per i frammenti).
 - **Grafica e avvisi** **[Claude] [da rivedere]**: pacco regalo con **eliche** (drone-corriere con nastro), colore diverso dai cinque tipi, anello del timer che si svuota; avviso “Nuovo nemico” al primo incontro
   e voce nella scheda “Nemici del livello” con il suggerimento “tieni premuto sotto il pacco” (nell’avviso “premendo sotto di lui”, 1.24.1). Disegno classico e HD-2D.
-- **Da misurare con i bot**: bot che sappia mirare il pacco; effetto sui muri (il guardiano non spara ai nemici mentre lo insegue); tempi di sblocco con `tests/tools/ranger-tempi.js`
+- **Da misurare con i bot** (fatto nella 1.46.0, “Misura 1.46.0” sotto): bot che sappia mirare il pacco; effetto sui muri (il guardiano non spara ai nemici mentre lo insegue); tempi di sblocco con `tests/tools/ranger-tempi.js`
   includendo il pacco (stima: +30% di frammenti per 3 livelli al giorno in Standard). Vita e timer li prova Marco a mano.
 - **Costruito (1.27.0)**: probabilità 60% (`GIFT.chance`), premio a estrazione (`GIFT.prize`: 50 / 20 / 20 / 8 / 2; `giftReward`), pezzi e Moduli dalla tabella dei drop dal comune (`giftRarity`),
   frammenti × M (`fragM`: 1 + 0,1 × ranger al livello 10, con l’arrotondamento all’intero più vicino **[Claude]**: 5 × 1,1 = 5,5 → 6), il pacco compare anche con tutti i ranger al massimo.
@@ -1776,6 +1782,93 @@ Il corto raggio si misura **dal ranger** (non dal centro in basso come per le to
   quote dei continenti della 1.18.0: fire 0,58 · force 0,23 · electric 0,88 · energy 0,58 · physical 0,16): tutti e 10 sbloccati **14,8 mesi senza pacco → 9,5 con 3 livelli di Standard al giorno
   → 7,3 con 2 di Standard e 2 di Epica (o 3 di Epica)**; tutti al 10: oltre 6 anni → 35,7 → 25,6 mesi. Il pacco va a un ranger qualsiasi non al 10, quindi aiuta soprattutto i tipi più lenti
   (physical da 14,8 a 9,5 mesi, force da 10,1 a 7,4) e poco i veloci (electric da 3,0 a 2,7). Con le quote della 1.16.0: 10,9 → 7,9 mesi. **[Claude]** (misura)
+
+### Pacco regalo esteso (1.46.0)
+Testo di Marco del 14/12/2026: dove cambia una regola della sezione “Pacco regalo” (sopra), vale questo. **[deciso]** = di Marco; **[Claude]** = proposte non ancora approvate, **provvisorie**.
+- **Quantità e probabilità** **[deciso]**: fino a **3 pacchi per livello**. Primo pacco **60%**, fino al **90%** con il nodo dedicato. Secondo pacco (con il suo nodo): **30% se esce il primo**.
+  Terzo (con il suo nodo): **30% se esce il secondo**. Invariato: Standard dal livello 61, Epica dal 31.
+- **Tipi di pacco** **[deciso]**: disponibili in quest’ordine: **Frammenti ranger** (subito), **Arsenale**, **Sigilli**, **Soccorso**, **Carte**, ognuno con grafica dedicata.
+  Frammenti, Arsenale e Sigilli danno **premi permanenti**, accreditati subito come oggi; Soccorso e Carte valgono **solo per la partita in corso**.
+  Finché un tipo non è sbloccato il suo premio non esce: all’inizio il pacco dà **solo frammenti** (sostituisce l’estrazione 50 / 20 / 20 / 8 / 2 della 1.27.0).
+- **Nodi nei potenziamenti della barriera**:
+  - **[deciso]** disponibili dal **livello 60 completato**; **non** sono un requisito della Carta extra.
+  - **[deciso]** Arsenale → Sigilli → Soccorso → Carte **in sequenza**, in **un solo nodo “Tipi di pacco” a 4 livelli** (livello 1 Arsenale, 2 Sigilli, 3 Soccorso, 4 Carte)
+    (Marco, 14/12/2026); il **secondo pacco richiede Arsenale** (Tipi al livello 1), il **terzo Soccorso** (Tipi al livello 3).
+  - **[deciso]** nodo della probabilità: **5 livelli da +6%** (66, 72, 78, 84, 90%). Secondo e Terzo pacco: 1 livello.
+  - **[deciso]** costo in **◆ e non in ✦** (eccezione alla regola della barriera). Importi **[deciso]** (Marco, 14/12/2026): Pacco più probabile 2 / 3 / 4 / 5 / 6 ◆ (20) ·
+    Tipi di pacco 4 / 8 / 12 / 16 ◆ (40) · Secondo pacco 10 ◆ · Terzo pacco 20 ◆: **90 ◆** in tutto.
+  - **[Claude] [provvisorio]**: nomi “Pacco più probabile”, “Tipi di pacco”, “Secondo pacco”, “Terzo pacco”; nella lista dopo la Carta extra
+    e prima del Tetto della riduzione (che resta ultimo); il Terzo pacco richiede anche il Secondo; questi nodi **non contano** per l’“albero intero al massimo” della Conversione
+    (§ 16: chi l’ha già aperta non la perde) né nei totali di 1907 ◆ e 188 ✦.
+- **Scelta del tipo**:
+  - **[deciso]** pesi: **Frammenti 35 · Arsenale 25 · Sigilli 10 · Soccorso 20 · Carte 10**, ridistribuiti tra i tipi sbloccati.
+  - **[deciso]** in campagna **tipi diversi** nello stesso livello, in **ondate diverse** (dalla 3 alla 19, escluse 5, 10, 15), mai due pacchi insieme a schermo.
+  - **[deciso]** (caso da chiarire, proposta accettata): con tutti i ranger al massimo e nessun altro tipo sbloccato, il pacco dà il contenuto di **Arsenale**.
+  - **[Claude] [provvisorio]**: con tutti i ranger al massimo il tipo Frammenti esce dai pesi (se non resta nessun tipo vale l’Arsenale, sopra); il numero di pacchi del livello non supera
+    il numero di tipi disponibili (tipi diversi), quindi per esempio con i ranger al massimo e solo Arsenale sbloccato il secondo pacco non esce. Tiro, tipi e ondate (senza ripetizione)
+    a inizio livello, tutto con il generatore del pacco (`giftRand`).
+- **Contenuti**:
+  - **Frammenti**: come oggi (5 in Standard, 10 in Epica, × M).
+  - **[deciso]** **Arsenale**: 1 pezzo o 1 Modulo (50/50), rarità dalla tabella dei drop (dal comune, come nella 1.27.0).
+  - **[deciso]** **Sigilli**: 5 ◆ (80%) oppure 1 ✦ (20%).
+  - **[deciso]** **Soccorso**, un esito estratto: cura 5% (peso 25) · cura 10% (20) · cura 25% (12) · cura 50% (3) · **potenza +50% per 20 s** (40).
+    La cura è sulla **vita massima** della barriera. Con la barriera piena esce solo la potenza. Il tempo della potenza scorre **solo con nemici a schermo** e **passa all’ondata dopo**.
+  - **[deciso]** la potenza vale per **guardiano e torrette** e **si somma** agli altri bonus di danno (come la Barriera potenziante).
+  - **[deciso]** **Carte**: alla sconfitta del pacco (non a fine ondata) si sceglie **1 carta su 3**; valgono **Modulo 22** e “**Rinnova le carte**”, come nella Carta extra;
+    eccezione al budget: una scelta in più per ogni pacco Carte sconfitto (§ 16 “Regole generali”).
+  - **[Claude] [provvisorio]**: “barriera piena” = vita al massimo nel momento della sconfitta del pacco; due potenze (solo nella Protezione, due Soccorso) non raddoppiano il bonus: la seconda
+    aggiunge 20 s al tempo rimasto; “nemici a schermo” = almeno un nemico vivo entrato nello schermo (come la frenesia); indicatore “Potenza +50% · N s” sopra la barra della barriera;
+    i ranger non prendono la potenza; scelta delle Carte con il titolo “Pacco regalo · Carte”, la battaglia si ferma come per la ricompensa del mini-boss e riprende dopo la scelta.
+- **Slot**:
+  - **[deciso]** alla sconfitta di ogni pacco, **tranne Carte**, la partita si ferma e sulla schermata di battaglia gira un **rullo come quello di “Converti”**: **1,6 s**, un tocco lo salta, poi il premio si applica.
+  - **[deciso]** riusa i suoni del rullo.
+  - **[Claude] [provvisorio]**: i premi permanenti si estraggono e si salvano alla sconfitta (come nella Conversione: chiudere l’app a metà giro non li perde); la cura e la potenza si applicano
+    all’arrivo del rullo. Righe finte: frammenti di ranger a caso, pezzi e Moduli con la rarità del livello, 5 ◆ / 1 ✦, gli esiti di Soccorso. All’arrivo il rullo resta 0,8 s
+    (un tocco lo chiude prima), poi la battaglia riprende con l’avviso del premio. Peso 2 della rivelazione (il suono più ricco) per ancestrale, ✦ e cura 50%.
+- **Protezione planetaria** **[deciso]**: solo Soccorso e Carte, fino a 3 comparse, al massimo 2 dello stesso tipo; stesse percentuali e stessi nodi della campagna;
+  il pacco resta per i suoi 12 s anche se parte l’ondata successiva; stesse ondate ammesse della campagna; un pacco aspetta che il precedente sia uscito.
+  **[Claude] [provvisorio]**: senza il nodo Soccorso nella Protezione non compare nessun pacco; ondate diverse anche qui; con il livello vinto il pacco in volo se ne va; la scelta delle Carte
+  va in testa alla coda delle scelte (come la ricompensa del mini-boss).
+- **“Continua”** **[deciso]**: se si esce prima che il premio di Soccorso o Carte sia stato salvato, il pacco **ricompare**; i premi permanenti già accreditati non tornano, come oggi.
+  **[Claude] [provvisorio]**: il premio di Soccorso e Carte è salvato con l’autosalvataggio successivo (inizio dell’ondata dopo in campagna; ondata ripulita o carta presa nella Protezione),
+  insieme alla vita della barriera, alla carta e al tempo di potenza rimasto. Nella Protezione un pacco non risolto di un’ondata già ripulita ricompare 3 s dopo la ripresa.
+- **Grafica** **[deciso], da rivedere**: stesso drone-corriere a eliche, con **carico riconoscibile dalla sagoma** e non solo dal colore: Frammenti **tessera di puzzle** · Arsenale **cassa con chip** ·
+  Sigilli **cofanetto a rombo** · Soccorso **capsula con scudo a cupola** · Carte **ventaglio di carte**. Classica e HD-2D.
+  Colori **[Claude] [provvisorio]**: Frammenti rosa `#ff5fa8` (quello di prima) · Arsenale azzurro acciaio `#8fb3ff` · Sigilli viola `#c9a2ff` · Soccorso verde `#3fe0a0` · Carte oro `#ffd166`.
+  Nella scheda “Nemici del livello” una riga per pacco, con ondata e tipo; la scoperta resta una sola (“Pacco regalo”).
+- **Misure**: serve un bot che miri i pacchi: effetto sui muri della campagna e, nella Protezione, su ondate ripulite, mini-boss e frammenti. Aggiornare la stima delle ricompense
+  (`pacco-stima.js`) e i tempi dei ranger. A semi fissi, le calibrazioni dei bot che ignorano i pacchi non devono cambiare. Risultati sotto, “Misura 1.46.0”.
+- **Misura 1.46.0** **[Claude]** (14/12/2026, misura leggera):
+  - **Bot che mira i pacchi** (`tests/bot.js`, `aimGifts`): con un pacco in campo il guardiano va sotto il pacco e tiene premuto, poi lascia. In `curva.js` e `planet.js`
+    `PACCHI=1` compra anche i nodi del pacco con la stessa strategia di spesa e mira; `PACCHI=2` in più regala tutti i nodi del pacco (solo l’effetto della mira, con tutti i tipi).
+    Il bot colpisce **tutti** i pacchi che vede (campagna: 326 su 326; Protezione: 46 su 46): con 12 s e vita = 5 s di fuoco del guardiano, chi lo insegue lo prende.
+  - **Muri della campagna** (`EQUIP=1.5 curva.js 61,100,200 30`, 60 partite per livello tra bot casuale e “smart”; senza pacchi → `PACCHI=1` → `PACCHI=2`):
+    61 **68% → 68% → 65%** · 100 **68% → 72% → 67%** · 200 **92% → 90% → 85%**. Tutto nel rumore (circa ±7 punti): inseguire il pacco non fa perdere i muri, e Soccorso e Carte
+    non li spostano in modo misurabile. Nessun valore ritarato.
+  - **Protezione planetaria** (`planet.js 3,10 10 1 fire,physical`, senza pacchi → `PACCHI=2`; con `PACCHI=1` i bot non comprano “Tipi di pacco” fino al 3 e nella Protezione non vedono pacchi):
+    fire 3: vittorie 7/20 → 7/20, ondate ripulite (frammenti) 6,9 → 6,7, mini-boss 1,4 → 1,4 · physical 3: 0/20 → 1/20, frammenti 0,9 → 1,9, mini-boss 0,0 → 0,3 ·
+    fire 10: 13/20 → 12/20, frammenti 11,3 → 10,3, mini-boss 2,4 → 2,1 · physical 10: 1/20 → 1/20, frammenti 2,1 → 1,9, mini-boss 0,25 → 0,2. Campioni piccoli: nel rumore;
+    la potenza aiuta un po’ dove si perde presto (physical 3), inseguire il pacco costa un po’ dove si vince (fire 10).
+  - **Semi fissi**: con i bot che ignorano i pacchi (`PACCHI` non impostato) `curva.js 61,100,200 8` e `planet.js 3 6 1 fire,physical` danno gli stessi risultati di prima della 1.46.0.
+  - **Stima delle ricompense** (`pacco-stima.js`, 400 livelli: Standard 61-400 ed Epica 31-400, 710 livelli; pacco sempre preso): senza nodi 0,6 pacchi a livello, tutti frammenti
+    (426 pacchi, 3240 frammenti base prima di M); con tutti i nodi **1,25 pacchi a livello** (888): frammenti 0,41 a livello (2202 frammenti base), pezzi 111, Moduli 111,
+    **388 ◆** e **19,4 ✦** (10,1 in Epica), Soccorso 183, Carte 97. Rispetto alla 1.27 (426 pacchi: 1620 frammenti, 85 pezzi, 85 Moduli, 170 ◆, 8,5 ✦). I 90 ◆ dei nodi tornano in ◆
+    dopo circa 165 livelli giocati (0,55 ◆ a livello).
+  - **Tempi dei ranger** (`NUOVE=1 … ranger-tempi.js 10 200 5 300`, quote e vittorie della misura del 26/11/2026, `NODI=0|1`). Mesi per tutti e 10 sbloccati / tutti al 10 / tutti al 20:
+
+    | Pacco | Presa | Sbloccati | Tutti al 10 | Tutti al 20 | Frammenti dal pacco |
+    |---|---|---|---|---|---|
+    | 3 livelli di Standard al giorno, regole 1.27 | 100% | 8,8 | 27,7 | 35,5 | 15% |
+    | 3 livelli di Standard al giorno, senza nodi | 100% | 6,3 | 21,6 | 26,4 | 26% |
+    | 3 livelli di Standard al giorno, tutti i nodi | 100% | 7,7 | 25,1 | 31,3 | 20% |
+    | 3 livelli di Standard al giorno, senza nodi | 50% | 8,8 | 27,7 | 35,5 | 15% |
+    | 3 livelli di Standard al giorno, tutti i nodi | 50% | 10,0 | 30,9 | 41,2 | 11% |
+    | 2 di Standard e 2 di Epica, regole 1.27 | 100% | 6,3 | 21,7 | 26,5 | 26% |
+    | 2 di Standard e 2 di Epica, senza nodi | 100% | 4,1 | 15,7 | 18,8 | 42% |
+    | 2 di Standard e 2 di Epica, tutti i nodi | 100% | 5,3 | 19,1 | 22,9 | 33% |
+
+    Il pacco di soli frammenti (senza nodi) dà ai ranger più della 1.27 (60% contro 30% a livello); sbloccando i tipi i frammenti scendono a 0,41 a livello
+    (i ranger arrivano al 20 circa 4-5 mesi dopo che senza nodi), in cambio di pezzi, Moduli, Sigilli e aiuti in partita: è una scelta del giocatore.
 
 ## 18. Sonoro (costruito nella 1.25.0, da provare sul telefono)
 
