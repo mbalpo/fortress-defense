@@ -10,6 +10,8 @@ Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenera
   “Azzera” di una sezione che chiude la Conversione finché l’albero non torna completo (§ 16).
 - Nessun cambio al codice: versione, test e catalogo grafico invariati (catalogo grafico: non cambiato).
 - Checklist: aggiornata (versione 112): tolta la voce delle letture di Claude sul pacco regalo esteso.
+- Confermati anche premi permanenti salvati alla sconfitta del pacco, righe finte del rullo e suono più ricco per ancestrale, ✦ e cura 50% ([deciso] in DESIGN.md § 17 “Slot”).
+  Resta da giudicare sul telefono il disegno dei carichi HD-2D (voce “da provare” della checklist).
 
 ## 1.46.1 — Pacco regalo: decisioni di Marco sui punti aperti, Conversione con tutto l’albero, carichi HD-2D più dettagliati
 

@@ -1827,7 +1827,7 @@ Testo di Marco del 14/12/2026: dove cambia una regola della sezione “Pacco reg
 - **Slot**:
   - **[deciso]** alla sconfitta di ogni pacco, **tranne Carte**, la partita si ferma e sulla schermata di battaglia gira un **rullo come quello di “Converti”**: **1,6 s**, un tocco lo salta, poi il premio si applica.
   - **[deciso]** riusa i suoni del rullo.
-  - **[Claude] [provvisorio]**: i premi permanenti si estraggono e si salvano alla sconfitta (come nella Conversione: chiudere l’app a metà giro non li perde); la cura e la potenza si applicano
+  - **[deciso]** (Marco, 14/12/2026): i premi permanenti si estraggono e si salvano alla sconfitta (come nella Conversione: chiudere l’app a metà giro non li perde); la cura e la potenza si applicano
     all’arrivo del rullo. Righe finte: frammenti di ranger a caso, pezzi e Moduli con la rarità del livello, 5 ◆ / 1 ✦, gli esiti di Soccorso. All’arrivo il rullo resta 0,8 s
     (un tocco lo chiude prima; 0,8 s **[deciso]** (Marco, 14/12/2026, risposte ai punti aperti della 1.46.0)), poi la battaglia riprende con l’avviso del premio. Peso 2 della rivelazione (il suono più ricco) per ancestrale, ✦ e cura 50%.
 - **Protezione planetaria** **[deciso]**: solo Soccorso e Carte, fino a 3 comparse, al massimo 2 dello stesso tipo; stesse percentuali e stessi nodi della campagna;
