@@ -15,9 +15,9 @@ console.log("— Nodi e costi —");
   const { ev } = fresh(200, { seals: 1e4, majors: 1e3 });
   const last = J(ev, `${JSON.stringify(WHO)}.map((w) => TREE[w][TREE[w].length - 1].id === w + ":final")`).every(Boolean);
   const fin = J(ev, "TREE_NODE['sky:final']"), cap = J(ev, "TREE_NODE['barrier:cap']"), barLast = ev("TREE.barrier[TREE.barrier.length - 1].id");
-  const tot = J(ev, "[Object.values(TREE).flat().filter((n) => !n.gift).reduce((a, n) => a + n.costs.reduce((x, y) => x + y, 0), 0), Object.values(TREE).flat().filter((n) => !n.gift).reduce((a, n) => a + n.mcosts.reduce((x, y) => x + y, 0), 0)]");
+  const tot = J(ev, "[Object.values(TREE).flat().reduce((a, n) => a + n.costs.reduce((x, y) => x + y, 0), 0), Object.values(TREE).flat().reduce((a, n) => a + n.mcosts.reduce((x, y) => x + y, 0), 0)]");
   console.log("Specializzazione ultima in 12 rami:", last, "· costi", fin.costs.join("/"), "maggiori", fin.mcosts.join("/"), "· Tetto ultimo della barriera:", barLast, "costo", cap.costs.join(), "· albero intero", tot[0], "◆", tot[1], "✦",
-    ok(last && fin.costs.join() === "10,10,10,10,10" && fin.mcosts.every((x) => x === 0) && barLast === "barrier:cap" && cap.costs.join() === "15" && cap.max === 1 && tot[0] === 1832 && tot[1] === 186));   // 1.43.0: + Danno maggiorato delle torrette (50 ◆, 4 ✦); 1.44.0: ramo Tipi rivisto (−125 ◆, −6 ✦)
+    ok(last && fin.costs.join() === "10,10,10,10,10" && fin.mcosts.every((x) => x === 0) && barLast === "barrier:cap" && cap.costs.join() === "15" && cap.max === 1 && tot[0] === 1922 && tot[1] === 186));   // 1.43.0: + Danno maggiorato delle torrette (50 ◆, 4 ✦); 1.44.0: ramo Tipi rivisto (−125 ◆, −6 ✦); 1.46.1: nodi del pacco regalo contati (+90 ◆)
   const fx = J(ev, "[1, 2, 3, 4, 5].map((L) => TREE_NODE['player:final'].fx(L))").join(" · ");
   console.log("testi:", fx, "·", ev("TREE_NODE['barrier:cap'].fx(1)"), ok(/danno base \+16,7%/.test(fx) && /\+83,3%/.test(fx) && /65%/.test(ev("TREE_NODE['barrier:cap'].fx(1)"))));
 }

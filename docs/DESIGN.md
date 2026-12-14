@@ -1338,7 +1338,11 @@ Regole di calcolo **[Claude] [da rivedere]**:
 
 ### Conversione dei Sigilli
 **[deciso]** (Marco, 11/12/2026).
-- Si apre solo con l’**albero intero al massimo** (tutti i nodi di guardiano, torrette, sezione per tipo, barriera e abilità: 1832 ◆ e 186 ✦).
+- Si apre solo con l’**albero intero al massimo** (tutti i nodi di guardiano, torrette, sezione per tipo, barriera e abilità: 1832 ◆ e 186 ✦; dalla 1.46.0 con i nodi del pacco regalo 1922 ◆).
+- **Regola dello sblocco** **[deciso]** (Marco, 14/12/2026): per aprire la Conversione **tutto** l’albero deve essere completato: non devono restare nodi in cui spendere Sigilli,
+  compresi quelli del pacco regalo. Se in una versione futura si aggiungono nodi **dopo** che qualcuno ha completato l’albero, la Conversione **resta aperta**.
+  Nel codice (1.46.1): al completamento l’elenco dei nodi di allora va nel salvataggio (`conv`, salvataggio versione 13); la scheda resta finché quei nodi sono al massimo.
+  Chi l’aveva aperta prima della 1.46 (senza i nodi del pacco, arrivati dopo) la tiene. **[Claude]**: “Azzera” di una sezione la chiude ancora finché quei nodi non tornano al massimo.
 - Due conversioni: **pezzo** o **Modulo**. Prezzo: **5 ◆ oppure 1 ✦** per conversione. Conversioni **libere** (nessun tetto).
 - Esce sempre un oggetto **leggendario o ancestrale**: le probabilità sono quelle della tabella dei drop (§ 15) ristretta a queste due rarità
   (per esempio riga 180-219: leggendario 14, ancestrale 4 → 77,8% e 22,2%; riga 380 e oltre: 33 e 14 → 70,2% e 29,8%).
@@ -1348,7 +1352,7 @@ Regole di calcolo **[Claude] [da rivedere]**:
   - l’oggetto va nell’inventario dell’equipaggiamento (non bloccato); con una partita in sospeso la conversione è bloccata, come l’albero;
   - schermata: quarta scheda “**Converti**” nell’albero dei Sigilli, visibile solo con l’albero completo; un tocco = una conversione; sotto, l’ultimo oggetto ottenuto.
     Se si azzera una sezione la scheda sparisce finché l’albero non torna completo.
-- Nessun cambio del salvataggio (si usano ◆, ✦ e inventario di sempre).
+- Salvataggio: nella 1.45 nessun cambio; dalla 1.46.1 il campo `conv` (versione 13, sopra).
 - **Rullo da slot machine** (1.45.1, richiesta di Marco; aspetto **[Claude]**): l’oggetto si estrae e si salva al tocco, come prima; poi un rullo scorre per **1,6 s**
   tra 15 oggetti finti (pezzo a caso, leggendario o ancestrale con le stesse probabilità) rallentando, e si ferma sull’oggetto vero. Luci gialle che corrono
   intorno alla cornice durante il giro, poi del colore della rarità; lampo all’arrivo; “ANCESTRALE!” se è ancestrale. Un tocco durante il giro lo ferma subito, senza spendere.
@@ -1797,14 +1801,14 @@ Testo di Marco del 14/12/2026: dove cambia una regola della sezione “Pacco reg
   - **[deciso]** nodo della probabilità: **5 livelli da +6%** (66, 72, 78, 84, 90%). Secondo e Terzo pacco: 1 livello.
   - **[deciso]** costo in **◆ e non in ✦** (eccezione alla regola della barriera). Importi **[deciso]** (Marco, 14/12/2026): Pacco più probabile 2 / 3 / 4 / 5 / 6 ◆ (20) ·
     Tipi di pacco 4 / 8 / 12 / 16 ◆ (40) · Secondo pacco 10 ◆ · Terzo pacco 20 ◆: **90 ◆** in tutto.
-  - **[Claude] [provvisorio]**: nomi “Pacco più probabile”, “Tipi di pacco”, “Secondo pacco”, “Terzo pacco”; nella lista dopo la Carta extra
-    e prima del Tetto della riduzione (che resta ultimo); il Terzo pacco richiede anche il Secondo; questi nodi **non contano** per l’“albero intero al massimo” della Conversione
-    (§ 16: chi l’ha già aperta non la perde) né nei totali di 1907 ◆ e 188 ✦.
+  - **[deciso]** (Marco, 14/12/2026, risposte ai punti aperti della 1.46.0): nomi “Pacco più probabile”, “Tipi di pacco”, “Secondo pacco”, “Terzo pacco”; il Terzo pacco richiede anche il Secondo.
+    I nodi del pacco **contano** per l’albero completo che apre la Conversione (§ 16 “Conversione dei Sigilli”, regola dalla 1.46.1) e nei totali: albero intero **1922 ◆ e 186 ✦**
+    (1832 + 90). **[Claude]**: nella lista dopo la Carta extra e prima del Tetto della riduzione, che resta ultimo.
 - **Scelta del tipo**:
   - **[deciso]** pesi: **Frammenti 35 · Arsenale 25 · Sigilli 10 · Soccorso 20 · Carte 10**, ridistribuiti tra i tipi sbloccati.
   - **[deciso]** in campagna **tipi diversi** nello stesso livello, in **ondate diverse** (dalla 3 alla 19, escluse 5, 10, 15), mai due pacchi insieme a schermo.
   - **[deciso]** (caso da chiarire, proposta accettata): con tutti i ranger al massimo e nessun altro tipo sbloccato, il pacco dà il contenuto di **Arsenale**.
-  - **[Claude] [provvisorio]**: con tutti i ranger al massimo il tipo Frammenti esce dai pesi (se non resta nessun tipo vale l’Arsenale, sopra); il numero di pacchi del livello non supera
+  - **[deciso]** (Marco, 14/12/2026, risposte ai punti aperti della 1.46.0): con tutti i ranger al massimo il tipo Frammenti esce dai pesi (se non resta nessun tipo vale l’Arsenale, sopra); il numero di pacchi del livello non supera
     il numero di tipi disponibili (tipi diversi), quindi per esempio con i ranger al massimo e solo Arsenale sbloccato il secondo pacco non esce. Tiro, tipi e ondate (senza ripetizione)
     a inizio livello, tutto con il generatore del pacco (`giftRand`).
 - **Contenuti**:
@@ -1813,28 +1817,31 @@ Testo di Marco del 14/12/2026: dove cambia una regola della sezione “Pacco reg
   - **[deciso]** **Sigilli**: 5 ◆ (80%) oppure 1 ✦ (20%).
   - **[deciso]** **Soccorso**, un esito estratto: cura 5% (peso 25) · cura 10% (20) · cura 25% (12) · cura 50% (3) · **potenza +50% per 20 s** (40).
     La cura è sulla **vita massima** della barriera. Con la barriera piena esce solo la potenza. Il tempo della potenza scorre **solo con nemici a schermo** e **passa all’ondata dopo**.
-  - **[deciso]** la potenza vale per **guardiano e torrette** e **si somma** agli altri bonus di danno (come la Barriera potenziante).
+  - **[deciso]** la potenza vale per **guardiano e torrette** e **si somma** agli altri bonus di danno (come la Barriera potenziante); **[deciso]** (Marco, 14/12/2026, risposte ai punti aperti della 1.46.0): vale anche per i **ranger di supporto**
+    (si somma ai loro bonus; conta quando parte l’effetto del supporto).
   - **[deciso]** **Carte**: alla sconfitta del pacco (non a fine ondata) si sceglie **1 carta su 3**; valgono **Modulo 22** e “**Rinnova le carte**”, come nella Carta extra;
     eccezione al budget: una scelta in più per ogni pacco Carte sconfitto (§ 16 “Regole generali”).
-  - **[Claude] [provvisorio]**: “barriera piena” = vita al massimo nel momento della sconfitta del pacco; due potenze (solo nella Protezione, due Soccorso) non raddoppiano il bonus: la seconda
-    aggiunge 20 s al tempo rimasto; “nemici a schermo” = almeno un nemico vivo entrato nello schermo (come la frenesia); indicatore “Potenza +50% · N s” sopra la barra della barriera;
-    i ranger non prendono la potenza; scelta delle Carte con il titolo “Pacco regalo · Carte”, la battaglia si ferma come per la ricompensa del mini-boss e riprende dopo la scelta.
+  - **[deciso]** (Marco, 14/12/2026, risposte ai punti aperti della 1.46.0): “barriera piena” = vita al massimo nel momento della sconfitta del pacco; due potenze (solo nella Protezione, due Soccorso) non raddoppiano il bonus: la seconda
+    aggiunge 20 s al tempo rimasto. **[Claude] [provvisorio]**: “nemici a schermo” = almeno un nemico vivo entrato nello schermo (come la frenesia); indicatore “Potenza +50% · N s”
+    sopra la barra della barriera; scelta delle Carte con il titolo “Pacco regalo · Carte”, la battaglia si ferma come per la ricompensa del mini-boss e riprende dopo la scelta.
 - **Slot**:
   - **[deciso]** alla sconfitta di ogni pacco, **tranne Carte**, la partita si ferma e sulla schermata di battaglia gira un **rullo come quello di “Converti”**: **1,6 s**, un tocco lo salta, poi il premio si applica.
   - **[deciso]** riusa i suoni del rullo.
   - **[Claude] [provvisorio]**: i premi permanenti si estraggono e si salvano alla sconfitta (come nella Conversione: chiudere l’app a metà giro non li perde); la cura e la potenza si applicano
     all’arrivo del rullo. Righe finte: frammenti di ranger a caso, pezzi e Moduli con la rarità del livello, 5 ◆ / 1 ✦, gli esiti di Soccorso. All’arrivo il rullo resta 0,8 s
-    (un tocco lo chiude prima), poi la battaglia riprende con l’avviso del premio. Peso 2 della rivelazione (il suono più ricco) per ancestrale, ✦ e cura 50%.
+    (un tocco lo chiude prima; 0,8 s **[deciso]** (Marco, 14/12/2026, risposte ai punti aperti della 1.46.0)), poi la battaglia riprende con l’avviso del premio. Peso 2 della rivelazione (il suono più ricco) per ancestrale, ✦ e cura 50%.
 - **Protezione planetaria** **[deciso]**: solo Soccorso e Carte, fino a 3 comparse, al massimo 2 dello stesso tipo; stesse percentuali e stessi nodi della campagna;
   il pacco resta per i suoi 12 s anche se parte l’ondata successiva; stesse ondate ammesse della campagna; un pacco aspetta che il precedente sia uscito.
-  **[Claude] [provvisorio]**: senza il nodo Soccorso nella Protezione non compare nessun pacco; ondate diverse anche qui; con il livello vinto il pacco in volo se ne va; la scelta delle Carte
+  **[deciso]** (Marco, 14/12/2026, risposte ai punti aperti della 1.46.0): senza il nodo Soccorso nella Protezione non compare nessun pacco; ondate diverse anche qui; con il livello vinto il pacco in volo se ne va; la scelta delle Carte
   va in testa alla coda delle scelte (come la ricompensa del mini-boss).
 - **“Continua”** **[deciso]**: se si esce prima che il premio di Soccorso o Carte sia stato salvato, il pacco **ricompare**; i premi permanenti già accreditati non tornano, come oggi.
-  **[Claude] [provvisorio]**: il premio di Soccorso e Carte è salvato con l’autosalvataggio successivo (inizio dell’ondata dopo in campagna; ondata ripulita o carta presa nella Protezione),
+  **[deciso]** (Marco, 14/12/2026, risposte ai punti aperti della 1.46.0): il premio di Soccorso e Carte è salvato con l’autosalvataggio successivo (inizio dell’ondata dopo in campagna; ondata ripulita o carta presa nella Protezione),
   insieme alla vita della barriera, alla carta e al tempo di potenza rimasto. Nella Protezione un pacco non risolto di un’ondata già ripulita ricompare 3 s dopo la ripresa.
 - **Grafica** **[deciso], da rivedere**: stesso drone-corriere a eliche, con **carico riconoscibile dalla sagoma** e non solo dal colore: Frammenti **tessera di puzzle** · Arsenale **cassa con chip** ·
   Sigilli **cofanetto a rombo** · Soccorso **capsula con scudo a cupola** · Carte **ventaglio di carte**. Classica e HD-2D.
-  Colori **[Claude] [provvisorio]**: Frammenti rosa `#ff5fa8` (quello di prima) · Arsenale azzurro acciaio `#8fb3ff` · Sigilli viola `#c9a2ff` · Soccorso verde `#3fe0a0` · Carte oro `#ffd166`.
+  Colori **[deciso]** (Marco, 14/12/2026, risposte ai punti aperti della 1.46.0): Frammenti rosa `#ff5fa8` (quello di prima) · Arsenale azzurro acciaio `#8fb3ff` · Sigilli viola `#c9a2ff` · Soccorso verde `#3fe0a0` · Carte oro `#ffd166`.
+  HD-2D **[deciso]** (Marco, 14/12/2026, risposte ai punti aperti della 1.46.0): Carte e Soccorso non si capivano; dalla 1.46.1 i carichi sono **meno pixellati** (griglia doppia 24 × 28, pixel da 1 invece di 2) per avere più dettaglio:
+  croce bianca grande sulla capsula e cupola di vetro col riflesso; carta centrale chiara col seme rosso, dorsi ai lati **[Claude]** (disegno).
   Nella scheda “Nemici del livello” una riga per pacco, con ondata e tipo; la scoperta resta una sola (“Pacco regalo”).
 - **Misure**: serve un bot che miri i pacchi: effetto sui muri della campagna e, nella Protezione, su ondate ripulite, mini-boss e frammenti. Aggiornare la stima delle ricompense
   (`pacco-stima.js`) e i tempi dei ranger. A semi fissi, le calibrazioni dei bot che ignorano i pacchi non devono cambiare. Risultati sotto, “Misura 1.46.0”.

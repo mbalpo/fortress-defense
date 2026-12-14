@@ -3,6 +3,25 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.46.1 — Pacco regalo: decisioni di Marco sui punti aperti, Conversione con tutto l’albero, carichi HD-2D più dettagliati
+
+- **Decisioni di Marco** (14/12/2026) sui punti [Claude] della 1.46.0, segnate [deciso] in DESIGN.md § 17 “Pacco regalo esteso”: vanno bene nomi dei nodi, Terzo pacco dopo il Secondo,
+  Frammenti fuori dalla scelta con i ranger al massimo e pacchi limitati ai tipi, “barriera piena” alla sconfitta, seconda potenza +20 s, 0,8 s sul risultato del rullo,
+  i tre punti della Protezione planetaria, “Continua” al salvataggio successivo, colori nella grafica classica. Tre cambi:
+- **Conversione dei Sigilli**: si apre solo con **tutto** l’albero completato, nodi del pacco compresi (prima li escludevo); totali dell’albero 1922 ◆ e 186 ✦.
+  Regola nuova in DESIGN.md § 16: se in futuro si aggiungono nodi dopo che qualcuno ha completato l’albero, la Conversione resta aperta. Nel codice i nodi dell’albero
+  completato si salvano in `progress.conv` (salvataggio **versione 13**, `SAVE_VERSION` 12 → 13); i salvataggi senza il campo (di prima) con l’albero di allora completo
+  (senza i nodi del pacco) la tengono aperta. “Azzera” la chiude ancora finché quei nodi non tornano al massimo **[Claude]**.
+- **Potenza del Soccorso anche ai ranger di supporto** (`rangerBonus`, +50% sommato ai loro bonus, al momento dell’effetto).
+- **Carichi HD-2D meno pixellati**: Carte e Soccorso non si capivano; ora griglia doppia 24 × 28 con pixel da 1 invece di 2 per tutti e cinque i carichi:
+  capsula con croce bianca grande e cupola di vetro col riflesso, carta centrale chiara col seme rosso e dorsi ai lati, puzzle con incastri tondi, cassa con chiodi e piedini del chip,
+  rombo a facce con la gemma (disegno **[Claude]**). Classica invariata.
+- Test: `tests/v146.js` (Conversione: senza i nodi del pacco chiusa, con aperta, nodo futuro che non la richiude, salvataggio 13 con `conv`, “Azzera”, salvataggi vecchi; potenza ai supporti);
+  `nodi200.js` e `v144.js` contano tutto l’albero (1922 ◆); i test dei salvataggi esportati passano alla versione 13, il rifiuto della versione futura alla 14. `npm test` tutti verdi.
+  Calibrazioni dei bot che ignorano i pacchi invariate (la potenza conta solo con un Soccorso preso). Screenshot 141 HD-2D controllato.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (anche HD-2D): carichi del pacco HD-2D nuovi.
+- Checklist: aggiornata (versione 111).
+
 ## 1.46.0 — Pacco regalo esteso: fino a 3 pacchi, cinque tipi, nodi della barriera, rullo
 
 - **Richiesta di Marco** (14/12/2026): estendere il pacco regalo. DESIGN.md aggiornato prima del codice: § 16 (costi, rami e “Regole generali” della barriera),

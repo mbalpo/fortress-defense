@@ -1044,39 +1044,60 @@ Object.assign(TURRET_ART, {
 });
 
 // FX: voci della grafica HD-2D (32)
-// carichi del pacco regalo a pixel (1.46.0): griglia 12 × 14 (le prime due righe sopra il carico), colore c del tipo; null = vuoto [disegno Claude]
+// carichi del pacco regalo a pixel (1.46.0; 1.46.1: griglia doppia 24 × 28, pixel da 1 invece di 2, per più dettaglio [deciso, Marco]).
+// Ogni funzione riceve (u, v): il centro del pixel in unità della griglia di prima (12 × 14, le prime righe sopra il carico) e c, il colore del tipo; null = vuoto [disegno Claude]
 const GIFT_PIX = {
-  frags(i, j, c) {                               // tessera di puzzle col nastro: incastro sopra e a destra, rientro a sinistra
-    const knobT = (i === 5 || i === 6) && (j === 1 || j === 2), knobR = i === 11 && (j === 7 || j === 8), notch = i <= 1 && (j === 7 || j === 8);
-    const body = i >= 1 && i <= 10 && j >= 3 && j <= 12 && !notch;
+  frags(u, v, c) {                               // tessera di puzzle col nastro: incastro tondo sopra e a destra, rientro a sinistra
+    const knobT = (u - 6) ** 2 + (v - 2.3) ** 2 <= 1.4, knobR = (u - 11.3) ** 2 + (v - 8) ** 2 <= 1.3, notch = (u - 0.9) ** 2 + (v - 8) ** 2 <= 1.4;
+    const body = u >= 1 && u <= 11 && v >= 3 && v <= 13 && !notch;
     if (!body && !knobT && !knobR) return null;
-    if (body && (i === 5 || i === 6 || j === 7 || j === 8)) return "#ffd166";
-    return j === 3 || i === 1 || j === 1 ? "#ff9cca" : j === 12 || i === 10 || i === 11 ? "#a8306e" : c;
+    if (body && (Math.abs(u - 6) < 0.8 || Math.abs(v - 8) < 0.8)) return Math.abs(u - 6) > 0.5 && Math.abs(v - 8) > 0.5 ? "#c99a2e" : "#ffd166";   // nastro con i bordi
+    if ((u - 3) ** 2 + (v - 5) ** 2 < 0.7) return "#ffe3f0";   // riflesso
+    return v < 3.6 || u < 1.6 || (knobT && v < 1.8) ? "#ff9cca" : v > 12.4 || u > 10.4 ? "#a8306e" : c;
   },
-  arsenal(i, j, c) {                             // cassa di assi con il chip
-    if (j < 3 || j > 12) return null;
-    if (i >= 4 && i <= 7 && j >= 6 && j <= 9) return (i === 5 || i === 6) && (j === 7 || j === 8) ? "#3fe0a0" : "#1a2442";
-    if ((i === 3 || i === 8) && (j === 7 || j === 8)) return "#e8eefc";
-    if (j === 6 || j === 9) return "#5a73b0";
-    return j === 3 || i === 0 ? "#cfdcff" : j === 12 || i === 11 ? "#3c5590" : c;
+  arsenal(u, v, c) {                             // cassa di assi con il chip e i suoi piedini
+    if (v < 3 || v > 13 || u < 0 || u > 12) return null;
+    if (u >= 4 && u <= 8 && v >= 6 && v <= 10) {   // chip
+      if (u >= 5 && u <= 7 && v >= 7 && v <= 9) return (u - 6) ** 2 + (v - 8) ** 2 < 0.35 ? "#d9fff0" : "#3fe0a0";
+      return u < 4.5 || v < 6.5 ? "#33416a" : "#141c34";
+    }
+    if ((u > 3 && u < 4 || u > 8 && u < 9) && [6.8, 8, 9.2].some((k) => Math.abs(v - k) < 0.3)) return "#e8eefc";   // piedini
+    if (v < 3.6 || u < 0.6) return "#cfdcff";
+    if (v > 12.4 || u > 11.4) return "#3c5590";
+    if (Math.abs(v - 5.9) < 0.3 || Math.abs(v - 10.1) < 0.3) return "#5a73b0";   // giunture delle assi
+    if ((u < 1.2 || u > 10.8) && [4.3, 11.7].some((k) => Math.abs(v - k) < 0.35)) return "#e8eefc";   // chiodi
+    return c;
   },
-  seals(i, j, c) {                               // cofanetto a rombo con la chiusura dorata
-    const d = Math.abs(i - 5.5) + Math.abs(j - 7.5); if (d > 6.5) return null;
-    if (j === 7 || j === 8) return d > 5.5 ? "#a87a1e" : "#ffd166";
-    if (d <= 2.5) return "#efe2ff";
-    return d > 5.5 ? (j < 7 ? "#e8d8ff" : "#5a3590") : c;
+  seals(u, v, c) {                               // cofanetto a rombo a facce, chiusura dorata con la gemma
+    const du = u - 6, dv = v - 8, d = Math.abs(du) + Math.abs(dv); if (d > 6.3) return null;
+    if (Math.abs(dv) < 0.65) { if (du * du + dv * dv < 1.1) return du * du + dv * dv < 0.3 ? "#ffffff" : "#ff5fa8"; return d > 5.6 ? "#a87a1e" : "#ffd166"; }
+    if (d > 5.6) return dv < 0 ? "#e8d8ff" : "#4a2a80";
+    return dv < 0 ? (du < 0 ? "#efe2ff" : c) : (du < 0 ? "#8f6ad0" : "#6a44a8");
   },
-  aid(i, j, c) {                                 // capsula con la cupola dello scudo e la croce bianca
-    if (j >= 8 && j <= 12) { if ((i === 0 || i === 11) && (j === 8 || j === 12)) return null;
-      if ((i === 5 || i === 6) && j >= 9 && j <= 11 || j === 10 && i >= 4 && i <= 7) return "#ffffff";
-      return j === 8 ? "#9ff5d0" : j === 12 ? "#1f8a62" : c; }
-    if (j >= 2 && j <= 7 && (i - 5.5) * (i - 5.5) + (j - 8) * (j - 8) <= 36) return (i - 5.5) * (i - 5.5) + (j - 8) * (j - 8) >= 25 ? "#3fe0a0" : "#bff8e4";
+  aid(u, v, c) {                                 // capsula medica con la croce bianca e la cupola di vetro dello scudo
+    if (v >= 8.3 && v <= 13 && u >= 0.4 && u <= 11.6) {   // capsula ad angoli tondi
+      const cx = Math.min(Math.max(u, 1.9), 10.1), cy = Math.min(Math.max(v, 9.8), 11.5); if ((u - cx) ** 2 + (v - cy) ** 2 > 2.25) return null;
+      if ((Math.abs(u - 6) < 0.85 && v > 8.9 && v < 12.4) || (Math.abs(v - 10.65) < 0.85 && Math.abs(u - 6) < 2.4)) return "#ffffff";
+      return v < 9 ? "#b6f7dc" : v > 12.3 ? "#1f8a62" : c;
+    }
+    const r2 = (u - 6) ** 2 + (v - 8.3) ** 2;
+    if (v < 8.3 && r2 <= 5.6 * 5.6) {           // cupola: bordo luminoso, vetro scuro, riflesso in alto a sinistra
+      if (r2 >= 4.8 * 4.8) return "#7ff6c8";
+      if (r2 >= 3.3 * 3.3 && r2 <= 4 * 4 && u < 5 && v < 6.5) return "#e8fff6";
+      return "#2a6e5c";
+    }
     return null;
   },
-  cards(i, j, c) {                               // tre carte a ventaglio: prima quella al centro (sopra), poi i lati
+  cards(u, v, c) {                               // tre carte a ventaglio: davanti quella al centro (faccia con il seme), ai lati i dorsi del colore del tipo
     for (const a of [0, -0.62, 0.62]) {
-      const dx = i + 0.5 - 5.5, dy = j + 0.5 - 13.5, u = dx * Math.cos(a) + dy * Math.sin(a), v = -dx * Math.sin(a) + dy * Math.cos(a);
-      if (Math.abs(u) <= 2.8 && v >= -12 && v <= -2) { const edge = Math.abs(u) > 1.8 || v < -11.2; return a ? (edge ? "#c9a24a" : "#fff4d6") : (edge ? "#a87a1e" : Math.abs(u) < 0.9 && v > -8.5 && v < -6 ? "#7a5a14" : c); }
+      const dx = u - 6, dy = v - 13.5, x = dx * Math.cos(a) + dy * Math.sin(a), y = -dx * Math.sin(a) + dy * Math.cos(a);
+      if (Math.abs(x) > 2.9 || y < -12 || y > -1.8) continue;
+      const edge = Math.abs(x) > 2.4 || y < -11.5 || y > -2.3;
+      if (a) return edge ? "#8a6216" : Math.abs(x) > 1.6 || y < -10.6 || y > -3.2 ? "#ffe9a8" : c;   // dorso: cornice chiara e centro colorato
+      if (edge) return "#a87a1e";
+      if (Math.abs(x) + Math.abs(y + 7) * 0.7 < 1.5) return "#e0405a";   // seme a rombo al centro
+      if ((x + 1.5) ** 2 + (y + 10.3) ** 2 < 0.25 || (x - 1.5) ** 2 + (y + 3.7) ** 2 < 0.25) return "#e0405a";   // semi piccoli negli angoli
+      return "#fff8e6";
     }
     return null;
   },
@@ -1284,8 +1305,9 @@ Object.assign(FX, {
   gift(g) {                                      // pacco regalo (1.21.0; carichi dalla 1.46.0); HD-2D: carico a pixel, eliche a pixel che girano, anello del timer a pixel, luce
     const age = g.age !== undefined ? g.age : clock, x = Math.round(g.x / PX) * PX, y = Math.round((g.y + Math.sin(age * 3) * 2) / PX) * PX, r = GIFT.r, n = 12, m = n / 2;
     const kind = g.kind || (g.def && g.def.kind) || "frags", col = GIFT_COLORS[kind], fl = g.flash > 0;
-    const sp = procSprite("gift:" + kind + ":" + (fl ? 1 : 0), n, n + 2, (i, j) => { const c = GIFT_PIX[kind](i, j, col); return c && fl ? "#ffffff" : c; });
-    blit(sp, x, y, m + 1, m + 2);
+    // 1.46.1: sprite a pixel da 1 (griglia doppia), più dettagliato degli altri sprite da PX
+    const sp = procSprite("gift2:" + kind + ":" + (fl ? 1 : 0), 2 * n, 2 * n + 4, (i, j) => { const c = GIFT_PIX[kind]((i + 0.5) / 2, (j + 0.5) / 2, col); return c && fl ? "#ffffff" : c; });
+    ctx.imageSmoothingEnabled = false; ctx.drawImage(sp, x - (2 * m + 1), y - (2 * m + 3)); ctx.imageSmoothingEnabled = true;
     for (const sg of [-1, 1]) {                    // bracci e eliche
       const ax = x + sg * r * 0.95, ay = y - r * 0.95, w = r * 0.62 * (Math.abs(Math.sin(age * 38 + sg)) * 0.85 + 0.15);
       pxLine(x + sg * 7, y - 9, ax, ay, "#8a94ad", 1);

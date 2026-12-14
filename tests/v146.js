@@ -48,8 +48,20 @@ const done = (g) => errors.push(...g.errors);
     ok(r.out.join(";") === "ready,req,req;ready,req;req;req;ready" && r.on.join("|") === "frags|frags+arsenal|frags+arsenal+seals|frags+arsenal+seals+aid|frags+arsenal+seals+aid+cards"
       && r.sub[0] === "Livello 1: + Arsenale, pezzo o Modulo" && r.sub[1] === "Arsenale → + Sigilli, 5 ◆ o 1 ✦" && r.sub[2].endsWith("→ + Carte, una carta in più") && r.sub[3] === "Arsenale, Sigilli, Soccorso e Carte"
       && r.msg === "Prima il nodo “Tipi di pacco” al livello 3" && r.fx[0].includes("66%") && r.fx[1].includes("90%") && 500 - r.seals === 4 + 8 + 12 + 16 + 10));
-  const full = J(ev, `(() => { for (const n of Object.values(TREE_NODE)) progress.tree[n.id] = n.gift ? 0 : n.max; const a = treeFull(); for (const n of Object.values(TREE_NODE)) if (n.gift) progress.tree[n.id] = n.max; return [a, treeFull()]; })()`);
-  console.log("albero completo: senza i nodi del pacco", full[0], "· con", full[1], ok(full[0] && full[1]));
+  // Conversione (1.46.1) [deciso, Marco]: si apre solo con TUTTO l’albero, nodi del pacco compresi; nodi aggiunti dopo non la richiudono, “Azzera” sì
+  const full = J(ev, `(() => { const out = []; progress.conv = null;
+    for (const n of Object.values(TREE_NODE)) progress.tree[n.id] = n.gift ? 0 : n.max; out.push(treeFull());
+    for (const n of Object.values(TREE_NODE)) if (n.gift) progress.tree[n.id] = n.max; out.push(treeFull(), progress.conv.length === Object.keys(TREE_NODE).length);
+    TREE_NODE["prova:nuovo"] = { id: "prova:nuovo", max: 1, costs: [1], mcosts: [0], req: [] }; out.push(treeFull()); delete TREE_NODE["prova:nuovo"];   // nodo di una versione futura
+    const sv = JSON.parse(JSON.stringify(makeSave())); out.push(sv.version, Array.isArray(sv.progress.conv), !!parseSave(JSON.stringify(sv)).conv);
+    progress.tree["barrier:gift:third"] = 0; out.push(treeFull()); progress.tree["barrier:gift:third"] = 1; out.push(treeFull());
+    // salvataggio di prima della 1.46.1 (senza conv) con l’albero di allora completo: resta aperta; uno della 1.46.1 (conv: null) no
+    const old = { cleared: 200, r143: true, r144: true, tree: Object.fromEntries(Object.values(TREE_NODE).filter((n) => !n.gift).map((n) => [n.id, n.max])) };
+    out.push(!!cleanSeals(old).conv, !!cleanSeals(Object.assign({ conv: null }, old)).conv);
+    return out; })()`);
+  console.log("Conversione: albero senza i nodi del pacco", full[0], "· con", full[1], "· nodi ricordati", full[2], "· nodo nuovo aggiunto dopo", full[3],
+    "· salvataggio versione", full[4], "con conv", full[5], full[6], "· “Azzera” del Terzo pacco", full[7], "→ ricomprato", full[8], "· salvataggio vecchio completo", full[9], "· della 1.46.1 senza conv", full[10],
+    ok(full.join() === "false,true,true,true,13,true,true,false,true,true,false"));
   g.frame(); done(g);
 }
 
@@ -118,14 +130,14 @@ const done = (g) => errors.push(...g.errors);
     ok(r1.state === "giftReel" && r1.rows === 16 && r1.last.kind === "aid" && still.y === y0 && still.state === "giftReel" && afterTap.state === "giftReel" && !afterTap.spin && end.state === "play"));
   console.log("cura: vita prima", Math.round(hp0), "· durante il rullo", Math.round(r1.hp), "· dopo", Math.round(end.hp), "(+5% di", end.max + ") · avviso", end.note && end.note.aid, "· risolto ma non ancora salvato:", r1.done, !r1.saved,
     ok(r1.hp === hp0 && Math.abs(end.hp - hp0 - Math.round(end.max * 0.05)) < 1e-6 && end.note.aid === "heal" && r1.done && !r1.saved));
-  // potenza: +50% al danno di guardiano e torrette, sommata agli altri bonus
+  // potenza: +50% al danno di guardiano, torrette e ranger di supporto (1.46.1), sommata agli altri bonus
   ev(START("standard", 100) + READY("aid") + ` domeHp = domeMax; slots[0] = makeShooter(TURRETS.sky, SLOT_X[0], GROUND_Y - 14);`);
-  const d0 = J(ev, "[dmgM(player), dmgM(slots[0])]");
+  const d0 = J(ev, "[dmgM(player), dmgM(slots[0]), rangerBonus('fire')]");
   ev("giftHit(1e9); update(0.02); giftReelTap(); giftReelTap();");
-  const d1 = J(ev, "[dmgM(player), dmgM(slots[0]), giftPowT, state]");
+  const d1 = J(ev, "[dmgM(player), dmgM(slots[0]), giftPowT, state, rangerBonus('fire')]");
   ev("powerBonus = 0.15"); const d2 = J(ev, "dmgM(player)"); ev("powerBonus = 0");
-  console.log("potenza: guardiano", d0[0].toFixed(2), "→", d1[0].toFixed(2), "· Sky Guard", d0[1].toFixed(2), "→", d1[1].toFixed(2), "· tempo", d1[2], "s · con la Potenziante +15%:", d2.toFixed(2),
-    ok(Math.abs(d1[0] - d0[0] * 1.5) < 1e-9 && Math.abs(d1[1] / d0[1] - 1.5) < 1e-9 && d1[2] === 20 && d1[3] === "play" && Math.abs(d2 - d0[0] * 1.65) < 1e-9));
+  console.log("potenza: guardiano", d0[0].toFixed(2), "→", d1[0].toFixed(2), "· Sky Guard", d0[1].toFixed(2), "→", d1[1].toFixed(2), "· tempo", d1[2], "s · con la Potenziante +15%:", d2.toFixed(2), "· supporti (1.46.1)", d0[2].toFixed(2), "→", d1[4].toFixed(2),
+    ok(Math.abs(d1[4] - d0[2] - 0.5) < 1e-9 && Math.abs(d1[0] - d0[0] * 1.5) < 1e-9 && Math.abs(d1[1] / d0[1] - 1.5) < 1e-9 && d1[2] === 20 && d1[3] === "play" && Math.abs(d2 - d0[0] * 1.65) < 1e-9));
   // il tempo scorre solo con nemici a schermo e passa all’ondata dopo
   ev("queue = [{ t: 999, enemy: 'drone', x: 10 }]; enemies = []; for (let i = 0; i < 100; i++) update(0.02);");
   const t1 = ev("giftPowT");

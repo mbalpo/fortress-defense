@@ -120,7 +120,7 @@ console.log("— Rimborso del Danno maggiorato del guardiano —");
   // livelli 1-6: 1×5 + 2 = 7 Sigilli, maggiori ai livelli 1 e 6 = 2
   console.log("importato versione 10 (nodo al 6): Sigilli", d10.seals, "maggiori", d10.majors, "nodo", d10.tree["player:std:dmg"] || 0, "· avviso", imp.ev("unlockNotes.length"),
     "| esportato: versione", exp.version, "r143", exp.progress.r143, "| versione 11: nodo", d11.tree["player:std:dmg"], "rimborso", d11.refund143,
-    ok(d10.seals === 7 && d10.majors === 2 && !d10.tree["player:std:dmg"] && imp.ev("unlockNotes.length") === 1 && exp.version === 12 && exp.progress.r143 === true && d11.tree["player:std:dmg"] === 6 && !d11.refund143));
+    ok(d10.seals === 7 && d10.majors === 2 && !d10.tree["player:std:dmg"] && imp.ev("unlockNotes.length") === 1 && exp.version === 13 && exp.progress.r143 === true && d11.tree["player:std:dmg"] === 6 && !d11.refund143));
 }
 
 console.log("— Crescita nella pausa —");

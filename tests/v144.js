@@ -27,8 +27,8 @@ console.log("— Nodi e testi —");
     tr.mcosts.map((m, i) => m ? i + 1 : 0).filter(Boolean).join(","), "· testo al 20:", fx[2], "· ultimo della sezione:", ev("TREE.types[TREE.types.length - 1].id"),
     ok(tr.max === 20 && tr.costs.reduce((a, b) => a + b) === 50 && tr.mcosts.reduce((a, b) => a + b) === 4 && tr.mcosts.map((m, i) => m ? i + 1 : 0).filter(Boolean).join() === "1,6,11,16"
       && fx[2] === "danno dei supporti +120%" && ev("TREE.types[TREE.types.length - 1].id") === "types:train"));
-  const t = J(ev, "[Object.values(TREE).flat().filter((n) => !n.gift).reduce((a, n) => a + n.costs.reduce((x, y) => x + y, 0), 0), Object.values(TREE).flat().filter((n) => !n.gift).reduce((a, n) => a + n.mcosts.reduce((x, y) => x + y, 0), 0), TREE.types.reduce((a, n) => a + n.costs.reduce((x, y) => x + y, 0), 0), TREE.types.reduce((a, n) => a + n.mcosts.reduce((x, y) => x + y, 0), 0)]");
-  console.log("totali: ramo Tipi", t[2], "◆", t[3], "✦ · albero intero", t[0], "◆", t[1], "✦", ok(t[2] === 230 && t[3] === 23 && t[0] === 1832 && t[1] === 186));
+  const t = J(ev, "[Object.values(TREE).flat().reduce((a, n) => a + n.costs.reduce((x, y) => x + y, 0), 0), Object.values(TREE).flat().reduce((a, n) => a + n.mcosts.reduce((x, y) => x + y, 0), 0), TREE.types.reduce((a, n) => a + n.costs.reduce((x, y) => x + y, 0), 0), TREE.types.reduce((a, n) => a + n.mcosts.reduce((x, y) => x + y, 0), 0)]");
+  console.log("totali: ramo Tipi", t[2], "◆", t[3], "✦ · albero intero", t[0], "◆", t[1], "✦", ok(t[2] === 230 && t[3] === 23 && t[0] === 1922 && t[1] === 186));
 }
 
 console.log("— Addestramento bloccato prima del 90 (dalla 1.44.1; la Protezione planetaria resta al 60) —");
@@ -107,7 +107,7 @@ console.log("— Rimborso dei nodi per tipo —");
   const d12 = J(imp.ev, "parseSave(" + JSON.stringify(v12) + ")");
   console.log("importato versione 11 (Force al 12): Sigilli", d11.seals, "maggiori", d11.majors, "nodo", d11.tree["types:dmg:force"] || 0, "· Danno maggiorato delle torrette", d11.tree["types:std:dmg"], "· avviso", /21 ◆ e 3 ✦/.test(t),
     "| esportato: versione", exp.version, "r144", exp.progress.r144, "| versione 12: nodo", d12.tree["types:dmg:force"], "rimborso", d12.refund144,
-    ok(d11.seals === 23 && d11.majors === 4 && !d11.tree["types:dmg:force"] && d11.tree["types:std:dmg"] === 3 && /21 ◆ e 3 ✦/.test(t) && exp.version === 12 && exp.progress.r144 === true && d12.tree["types:dmg:force"] === 7 && !d12.refund144));
+    ok(d11.seals === 23 && d11.majors === 4 && !d11.tree["types:dmg:force"] && d11.tree["types:std:dmg"] === 3 && /21 ◆ e 3 ✦/.test(t) && exp.version === 13 && exp.progress.r144 === true && d12.tree["types:dmg:force"] === 7 && !d12.refund144));
   const v10 = JSON.stringify({ game: "fortress-defense", version: 10, progress: { cleared: 120, seen: [], seals: 0, majors: 0, tree: { "player:std:dmg": 6, "types:dmg:physical": 2 } } });
   imp.ev("closeUnlocks(); applySave(parseSave(" + JSON.stringify(v10) + "))"); imp.g.texts.length = 0; imp.g.frame(); const t10 = imp.g.texts.join("|");
   const p10 = J(imp.ev, "[progress.seals, progress.majors, unlockNotes.length]");
