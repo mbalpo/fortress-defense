@@ -3,6 +3,14 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## Decisioni del 14/12/2026 sul pacco regalo (nessun cambio al gioco)
+
+- Marco conferma gli ultimi cinque punti [Claude] della 1.46.1, ora [deciso] in DESIGN.md: nodi del pacco dopo la Carta extra e prima del Tetto della riduzione;
+  tempo della potenza che scorre con nemici a schermo come la frenesia; “Potenza +50% · N s” sopra la barra della barriera; titolo “Pacco regalo · Carte”;
+  “Azzera” di una sezione che chiude la Conversione finché l’albero non torna completo (§ 16).
+- Nessun cambio al codice: versione, test e catalogo grafico invariati (catalogo grafico: non cambiato).
+- Checklist: aggiornata (versione 112): tolta la voce delle letture di Claude sul pacco regalo esteso.
+
 ## 1.46.1 — Pacco regalo: decisioni di Marco sui punti aperti, Conversione con tutto l’albero, carichi HD-2D più dettagliati
 
 - **Decisioni di Marco** (14/12/2026) sui punti [Claude] della 1.46.0, segnate [deciso] in DESIGN.md § 17 “Pacco regalo esteso”: vanno bene nomi dei nodi, Terzo pacco dopo il Secondo,

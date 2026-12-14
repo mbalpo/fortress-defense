@@ -1342,7 +1342,7 @@ Regole di calcolo **[Claude] [da rivedere]**:
 - **Regola dello sblocco** **[deciso]** (Marco, 14/12/2026): per aprire la Conversione **tutto** l’albero deve essere completato: non devono restare nodi in cui spendere Sigilli,
   compresi quelli del pacco regalo. Se in una versione futura si aggiungono nodi **dopo** che qualcuno ha completato l’albero, la Conversione **resta aperta**.
   Nel codice (1.46.1): al completamento l’elenco dei nodi di allora va nel salvataggio (`conv`, salvataggio versione 13); la scheda resta finché quei nodi sono al massimo.
-  Chi l’aveva aperta prima della 1.46 (senza i nodi del pacco, arrivati dopo) la tiene. **[Claude]**: “Azzera” di una sezione la chiude ancora finché quei nodi non tornano al massimo.
+  Chi l’aveva aperta prima della 1.46 (senza i nodi del pacco, arrivati dopo) la tiene. **[deciso]** (Marco, 14/12/2026): “Azzera” di una sezione la chiude ancora finché quei nodi non tornano al massimo.
 - Due conversioni: **pezzo** o **Modulo**. Prezzo: **5 ◆ oppure 1 ✦** per conversione. Conversioni **libere** (nessun tetto).
 - Esce sempre un oggetto **leggendario o ancestrale**: le probabilità sono quelle della tabella dei drop (§ 15) ristretta a queste due rarità
   (per esempio riga 180-219: leggendario 14, ancestrale 4 → 77,8% e 22,2%; riga 380 e oltre: 33 e 14 → 70,2% e 29,8%).
@@ -1803,7 +1803,7 @@ Testo di Marco del 14/12/2026: dove cambia una regola della sezione “Pacco reg
     Tipi di pacco 4 / 8 / 12 / 16 ◆ (40) · Secondo pacco 10 ◆ · Terzo pacco 20 ◆: **90 ◆** in tutto.
   - **[deciso]** (Marco, 14/12/2026, risposte ai punti aperti della 1.46.0): nomi “Pacco più probabile”, “Tipi di pacco”, “Secondo pacco”, “Terzo pacco”; il Terzo pacco richiede anche il Secondo.
     I nodi del pacco **contano** per l’albero completo che apre la Conversione (§ 16 “Conversione dei Sigilli”, regola dalla 1.46.1) e nei totali: albero intero **1922 ◆ e 186 ✦**
-    (1832 + 90). **[Claude]**: nella lista dopo la Carta extra e prima del Tetto della riduzione, che resta ultimo.
+    (1832 + 90). **[deciso]** (Marco, 14/12/2026): nella lista dopo la Carta extra e prima del Tetto della riduzione, che resta ultimo.
 - **Scelta del tipo**:
   - **[deciso]** pesi: **Frammenti 35 · Arsenale 25 · Sigilli 10 · Soccorso 20 · Carte 10**, ridistribuiti tra i tipi sbloccati.
   - **[deciso]** in campagna **tipi diversi** nello stesso livello, in **ondate diverse** (dalla 3 alla 19, escluse 5, 10, 15), mai due pacchi insieme a schermo.
@@ -1822,7 +1822,7 @@ Testo di Marco del 14/12/2026: dove cambia una regola della sezione “Pacco reg
   - **[deciso]** **Carte**: alla sconfitta del pacco (non a fine ondata) si sceglie **1 carta su 3**; valgono **Modulo 22** e “**Rinnova le carte**”, come nella Carta extra;
     eccezione al budget: una scelta in più per ogni pacco Carte sconfitto (§ 16 “Regole generali”).
   - **[deciso]** (Marco, 14/12/2026, risposte ai punti aperti della 1.46.0): “barriera piena” = vita al massimo nel momento della sconfitta del pacco; due potenze (solo nella Protezione, due Soccorso) non raddoppiano il bonus: la seconda
-    aggiunge 20 s al tempo rimasto. **[Claude] [provvisorio]**: “nemici a schermo” = almeno un nemico vivo entrato nello schermo (come la frenesia); indicatore “Potenza +50% · N s”
+    aggiunge 20 s al tempo rimasto. **[deciso]** (Marco, 14/12/2026): “nemici a schermo” = almeno un nemico vivo entrato nello schermo (come la frenesia); indicatore “Potenza +50% · N s”
     sopra la barra della barriera; scelta delle Carte con il titolo “Pacco regalo · Carte”, la battaglia si ferma come per la ricompensa del mini-boss e riprende dopo la scelta.
 - **Slot**:
   - **[deciso]** alla sconfitta di ogni pacco, **tranne Carte**, la partita si ferma e sulla schermata di battaglia gira un **rullo come quello di “Converti”**: **1,6 s**, un tocco lo salta, poi il premio si applica.
