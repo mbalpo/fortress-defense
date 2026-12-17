@@ -277,6 +277,7 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
   additive, cielo stellato fino all’orizzonte, sprite generati dal codice; testi nello stesso carattere (leggibilità). Aspetto **[Claude]** (proposta approvata
   da Marco a fasi, catalogo `docs/catalogo-grafico-alternativo.html`). Fluidità sul telefono da provare: contatore dei fotogrammi al secondo sotto “Liv…”
   nell’HUD, acceso e spento toccando la versione in basso a destra nel menu. **[da provare]**
+  Dalla 1.47.0 grafica e contatore fps si cambiano dal popup “Opzioni” (sotto); il tocco sulla versione accende e spegne ancora il contatore.
 
 - **Vibrazione** **[deciso]** (Marco, 17/12/2026): leggera e
   opzionale, con `navigator.vibrate`. Eventi: colpo alla barriera,
@@ -291,6 +292,10 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
   frenesia, barriera; un evento meno importante non interrompe
   la vibrazione in corso. Senza supporto, non fa nulla.
   **[da provare]**
+  Costruita nella 1.47.0: `vibe(evento)` in index.html (impostazione `vibra`), chiamata in `domeHit` dopo che la barriera perde vita, alla sconfitta di mini-boss
+  e boss finale (con l’Asteroide maggiore all’ultimo pezzo, come le carte) e quando la carica della frenesia arriva a 1. Tempi in tempo reale, non di gioco:
+  a 1,5x e 2x vibra come a 1x. Letture di Claude **[Claude]**: a pari importanza la vibrazione nuova riparte (es. due mini-boss di fila); accendendo l’interruttore
+  il telefono vibra una volta (pattern della frenesia) come prova; senza supporto (iPhone) la riga del popup è spenta con “Non supportata su questo dispositivo”.
 
 - **Prova WebGL** **[deciso]** (Marco, 17/12/2026): due livelli,
   il Canvas disegna e uno strato WebGL aggiunge gli effetti.
@@ -303,8 +308,20 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
   stessa scena affollata, bloom acceso e spento. Prima di
   decidere il passaggio completo, misurare quanto pesano
   disegno, copia del Canvas ed effetto. **[da provare]**
+  Costruita nella 1.47.0 (`app/bloom.js`, impostazione `bloom`): secondo canvas `#fx` sopra il gioco, senza tocchi, fuso con “screen” (schiarisce soltanto).
+  Il mondo della battaglia si copia **prima dell’HUD** in un canvas da 180 × 320 (metà della risoluzione logica); WebGL estrae le parti luminose
+  (soglia 0,62 sul canale più forte, morbidezza 0,28), le sfoca a 90 × 160 con due giri di gaussiana orizzontale e verticale e le somma all’85%.
+  Letture di Claude **[Claude]**: bloom acceso solo durante l’ondata (`state === "play"`): nei menu, in pausa, nelle carte e nel rullo del pacco lo strato si nasconde,
+  perché la copia è presa prima dei veli scuri di quelle schermate; testi dell’HUD senza bagliore; soglia, risoluzioni e intensità sono valori miei, da rivedere sul telefono.
+  Senza WebGL, o se il browser perde il contesto, lo strato si spegne e resta il disegno di prima; in grafica classica lo strato non si crea.
+  **Misure**: con il contatore fps acceso, sotto gli fps compare “disegno X · copia Y · bloom Z ms” (medie ogni 500 ms); per misurare l’effetto si aspetta la GPU
+  leggendo un pixel, solo con il contatore acceso (con il contatore spento non c’è attesa).
 
-- **Popup opzioni** **[deciso]** (Marco, 17/12/2026): nella schermata principale, accorpare tutte le opzioni di attivazione/disattivazione in una schermata che si apre a popup in sovraimpressione, con switch a lato del nome dell'opzione (o barra, nel caso del volume)
+- **Popup opzioni** **[deciso]** (Marco, 17/12/2026): nella schermata principale, accorpare tutte le opzioni di attivazione/disattivazione in una schermata che si apre a popup in sovraimpressione, con switch a lato del nome dell’opzione (o barra, nel caso del volume)
+  Costruito nella 1.47.0 (`optionsScreen` in draw.js): pulsante “Opzioni” al posto della riga “Classica ⇄ · volume · Campioni” in fondo al menu (anche tasto O).
+  Righe **[Claude]**: Grafica HD-2D (ricarica la pagina), Bloom (prova WebGL; spenta in classica o senza WebGL), Volume (barra a passi del 5%), Suoni campionati
+  (spento = sintetici), Vibrazione, Contatore fps. Un tocco sulla riga o sull’interruttore cambia l’opzione; si chiude con “Chiudi”, toccando fuori dal riquadro,
+  con Esc, Invio o O; mentre è aperto i pulsanti e i tasti del menu non rispondono. Il bersaglio (“Più vicino” / “Vita più alta”) resta dov’era, nella battaglia.
 
 ## 7. Salvataggio e PWA
 
@@ -2004,6 +2021,7 @@ Testo di Marco del 14/12/2026: dove cambia una regola della sezione “Pacco reg
   - **Caricamento**: alla prima volta che il contesto è sbloccato con “campioni” scelto (o al passaggio a “campioni” dopo lo sblocco), una volta sola. Finché un file non è pronto l’evento suona sintetico;
     un file mancante o non decodificabile è contato in `stats.failed` (`"suoni/<file>.ogg"`) e le sue varianti sono saltate; senza varianti pronte resta il sintetico. `stats.sampled` conta i suoni fatti con i file.
   - **Menu**: “Classica ⇄” (88 px), cursore del volume (84 px) e tasto “Sintetici” / “Campioni” (56 px) nella stessa riga; vale subito, senza ricaricare.
+    Dalla 1.47.0 i tre comandi stanno nel popup “Opzioni” (§ 6): interruttore “Suoni campionati” (acceso = campioni) e barra del volume.
   - **Catalogo sonoro**: sezione “Prova dei campioni”: per guardiano, esplosione grande e cupola (pesi 1-3) un tasto “sintetico” e uno per variante (20 tasti). Il catalogo si apre dalla cartella (file://), dove
     il browser non lascia leggere i file: li prende da `docs/catalogo-sonoro-campioni.js` (base64, generato da `npm run catalog-sonoro`; un test lo vuole al passo con `app/suoni/`).
   - **Misure**: peso in cache **231,4 KB** (237 004 byte, 14 file); memoria dei campioni decodificati circa **1,4 MB** (7,5 s mono in virgola mobile a 48 kHz, la frequenza tipica di Android); decodifica di tutti

@@ -6,6 +6,7 @@ CONTENUTO
   app/draw.js             il disegno (grafica del canvas), usato da index.html
   app/draw-hd2d.js        la grafica HD-2D: solo le differenze, innestate su draw.js se scelta nel menu
   app/audio.js            il sonoro (eventi, timbri, mix)
+  app/bloom.js            prova WebGL: bloom della grafica HD-2D su uno strato sopra il gioco
   app/suoni/              campioni della prova dei campioni (OGG, Kenney CC0, crediti in CREDITI.md)
   app/manifest.json       nome, colori e icone dell'app
   app/sw.js               service worker: fa partire il gioco anche offline

@@ -671,6 +671,9 @@ function drawFps() {
   FPS.n++; if (now - FPS.t >= 500) { FPS.v = Math.round(FPS.n * 1000 / (now - FPS.t)); FPS.t = now; FPS.n = 0; }
   if (!settings.fps) return;
   txt(FPS.v + " fps", W - 10, 80, 10, FPS.v >= 50 ? "#3fe0a0" : FPS.v >= 30 ? "#ffd166" : "#ff5a5a", "right", "700");
+  // prova WebGL (1.47.0): tempi medi per fotogramma di disegno, copia del Canvas ed effetto (con il bloom acceso)
+  const P = typeof PERF !== "undefined" && PERF.show, ms = (v) => v.toFixed(1).replace(".", ",");
+  if (P) txt("disegno " + ms(P.draw) + (P.bloom ? " · copia " + ms(P.copy) + " · bloom " + ms(P.fx) : "") + " ms", W - 10, 92, 9, "#9fb4d9", "right", "600");
 }
 // barre dell’HUD: vita del boss finale (k da 0 a 1) e carica della frenesia (f = in frenesia); punti di aggancio della grafica HD-2D
 function bossBar(k, col) {
@@ -1034,23 +1037,61 @@ function menuScreen() {
   txt("Boss finale all’ondata 20 dei livelli 10, 20, 30…", 36, 546, 10, "#ffd166", "left", "500");
   button(60, 562, 154, 36, "Salvataggio", openSave, { size: 13, stroke: "#7fa0e0" });
   button(220, 562, 80, 36, "Guida", openGuide, { size: 13, stroke: "#3fe0a0" });
-  // grafica (1.13.0): solo qui nel menu principale, perché vale dal caricamento successivo (la pagina si ricarica da sola)
-  button(60, 603, 88, 22, (GFX_ON === "hd2d" ? "HD-2D" : "Classica") + " ⇄", toggleGraphics, { size: 11, stroke: "#c9a2ff" });
-  volumeSlider(154, 603, 84, 22);
-  // suoni (1.31.0, prova dei campioni): sintetici o campioni per guardiano, esplosione grande e cupola
-  button(244, 603, 56, 22, settings.suoni === "campioni" ? "Campioni" : "Sintetici", toggleSounds, { size: 10, stroke: "#3fe0a0" });
+  // opzioni (1.47.0, DESIGN.md § 6): grafica, bloom, volume, suoni, vibrazione e contatore fps in un popup (optionsScreen)
+  button(60, 603, 240, 22, "Opzioni", openOptions, { size: 12, stroke: "#c9a2ff" });
   txt("Invio = Standard · E = Epica · ←/→ = livello", W / 2, 634, 10, "#5f7299", "center", "500");
   txt("v" + APP_VERSION + (LAUNCH ? " · " + LAUNCH : "") + (settings.fps ? " · fps" : ""), W - 8, 634, 9, settings.fps ? "#3fe0a0" : "#3a4a70", "right", "500");   // LAUNCH: tipo di avvio
   buttons.push({ x: W - 50, y: 626, w: 50, h: 14, onTap: toggleFps });   // tocco sulla versione: contatore dei fotogrammi al secondo
 }
-// cursore del volume (1.25.0): si tocca o si trascina; riempimento = volume, “Muto” a 0
-function volumeSlider(x, y, w, h) {
+// POPUP OPZIONI (1.47.0, DESIGN.md § 6): sopra il menu principale; interruttore accanto al nome, barra per il volume.
+// Un tocco sulla riga (nome o interruttore) cambia l’opzione; fuori dal riquadro o su “Chiudi” si chiude (anche Esc).
+function optSwitch(x, y, on, enabled) {
+  ctx.globalAlpha = enabled ? 1 : 0.35;
+  rr(x, y, 46, 24, 12); ctx.fillStyle = on ? "rgba(63,224,160,0.85)" : "rgba(27,42,77,0.95)"; ctx.fill();
+  ctx.lineWidth = 1.5; ctx.strokeStyle = on ? "#3fe0a0" : "#2c4272"; ctx.stroke();
+  disc(x + (on ? 34 : 12), y + 12, 9, on ? "#f4fff9" : "#9fb4d9");
+  ctx.globalAlpha = 1;
+}
+function optionsScreen() {
+  buttons.length = 0;                            // i pulsanti del menu sotto non rispondono finché il popup è aperto
+  dim(0.78);
+  const x0 = 20, w = 320, y0 = 113, rowH = 50, h = 414;
+  rr(x0, y0, w, h, 12); ctx.fillStyle = "rgba(14,24,48,0.97)"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#c9a2ff"; ctx.stroke();
+  txt("Opzioni", W / 2, y0 + 30, 20, "#e8eefc", "center", "800");
+  const hd = GFX_ON === "hd2d", bl = typeof BLOOM !== "undefined" && !!BLOOM && BLOOM.ok, vb = vibeOk();
+  const rows = [
+    { name: "Grafica HD-2D", sub: "Pixel art con luci · ricarica la pagina", on: hd, en: true, tap: toggleGraphics },
+    { name: "Bloom (prova WebGL)", sub: !hd ? "Solo con la grafica HD-2D" : !bl ? "WebGL non disponibile" : "Bagliore delle luci durante l’ondata", on: bl && settings.bloom, en: bl, tap: toggleBloom },
+    { name: "Volume", vol: true },
+    { name: "Suoni campionati", sub: "Spento: suoni sintetici", on: settings.suoni === "campioni", en: true, tap: toggleSounds },
+    { name: "Vibrazione", sub: vb ? "Barriera, boss, frenesia pronta" : "Non supportata su questo dispositivo", on: vb && settings.vibra, en: vb, tap: toggleVibra },
+    { name: "Contatore fps", sub: "Con il bloom anche i tempi in ms", on: settings.fps, en: true, tap: toggleFps },
+  ];
+  rows.forEach((r, i) => {
+    const y = y0 + 52 + i * rowH;
+    if (i) { ctx.fillStyle = "rgba(44,66,114,0.55)"; ctx.fillRect(x0 + 12, y - 4, w - 24, 1); }
+    if (r.vol) {
+      txt(r.name, x0 + 16, y + 21, 14, "#e8eefc", "left", "700");
+      volumeSlider(150, y + 9, 174, 26, true);
+      return;
+    }
+    txt(r.name, x0 + 16, y + 14, 14, r.en ? "#e8eefc" : "#6f82ad", "left", "700");
+    txt(r.sub, x0 + 16, y + 31, 10, "#6f82ad", "left", "500");
+    optSwitch(x0 + w - 62, y + 10, r.on, r.en);
+    if (r.en) buttons.push({ x: x0 + 4, y: y - 2, w: w - 8, h: rowH - 4, onTap: r.tap });
+  });
+  button(100, y0 + h - 56, 160, 40, "Chiudi", closeOptions, { size: 14, stroke: "#c9a2ff" });
+  buttons.push({ x: x0, y: y0, w, h, onTap() {} });   // tocco nel riquadro fuori dalle righe: niente
+  buttons.push({ x: 0, y: 0, w: W, h: H, onTap: closeOptions });   // tocco fuori: si chiude
+}
+// cursore del volume (1.25.0): si tocca o si trascina; riempimento = volume, “Muto” a 0 (short: solo il numero, nel popup opzioni)
+function volumeSlider(x, y, w, h, short) {
   const v = settings.volume / 100;
   buttons.push({ x, y, w, h, onTap() {}, drag: (p) => setVolume((p.x - x - 6) / (w - 12) * 100) });
   rr(x, y, w, h, 8); ctx.fillStyle = "rgba(18,30,58,0.92)"; ctx.fill();
   if (v > 0) { rr(x, y, Math.max(16, w * v), h, 8); ctx.fillStyle = "rgba(63,224,160,0.28)"; ctx.fill(); }
   rr(x, y, w, h, 8); ctx.lineWidth = 1.5; ctx.strokeStyle = "#3fe0a0"; ctx.stroke();
-  txt(v > 0 ? "Volume " + settings.volume + "%" : "Volume: muto", x + w / 2, y + h / 2 + 1, 11, "#e8eefc", "center");
+  txt(v > 0 ? (short ? "" : "Volume ") + settings.volume + "%" : short ? "Muto" : "Volume: muto", x + w / 2, y + h / 2 + 1, short ? 12 : 11, "#e8eefc", "center", short ? "700" : undefined);
 }
 /* ---------- PROTEZIONE PLANETARIA (1.16.0): griglia dei continenti ---------- */
 // sagome dei continenti sul globo (1.19.1): contorni geografici semplificati, proiezione ortografica centrata sul continente, coordinate da −1 a 1
@@ -1833,6 +1874,7 @@ function draw() {
     drawWorld();
     for (const f of floaters) drawFloater(f);
     ctx.globalAlpha = 1;
+    if (typeof bloomCapture === "function") bloomCapture();   // prova WebGL (1.47.0): copia del mondo per il bloom, prima dell’HUD
     drawHud();
     drawFps();
     if (state === "play") { drawAlert(); drawGiftNote(); }
@@ -1853,7 +1895,11 @@ function draw() {
     }
   }
   else drawMenuBack();
-  if (state === "menu" || state === "save") { menuScreen(); if (state === "menu" && unlockNotes.length) unlockScreen(); }   // il pannello del salvataggio sta sopra al menu; avviso del rimborso (1.43.0)
+  if (state === "menu" || state === "save") {
+    menuScreen();
+    if (state === "menu" && unlockNotes.length) unlockScreen();   // avviso del rimborso (1.43.0)
+    else if (state === "menu" && typeof optsOpen !== "undefined" && optsOpen) optionsScreen();   // popup opzioni (1.47.0)
+  }   // il pannello del salvataggio sta sopra al menu; avviso del rimborso (1.43.0)
   else if (state === "upgrade") upgradeScreen();
   else if (state === "giftReel") giftReelScreen();   // rullo del pacco regalo (1.46.0)
   else if (state === "won") { wonScreen(); if (unlockNotes.length) unlockScreen(); }
@@ -2280,6 +2326,6 @@ if (GFX_ON === "hd2d") eval("(" + FORTRESS_DRAW_HD + ")")();
 // quello che serve fuori: il gioco usa draw, FX, thunderDraw e teslaDraw; il catalogo anche il resto
 return { draw, FX, thunderDraw, teslaDraw, TURRET_ART, BODY, BODY2, DARK, STATUS_ICONS, statusIcon, drawStatus, drawEnemy, enemyIcon,
   drawTurret, drawPlayer, guardianShape, drawCrosshair, levelEnemies, unlockScreen, drawFloater, ICON_SHAPE, drawDomeFill, drawDomeEdge, drawGround, drawFortress, drawHud, drawAlert, ballLightning,
-  menuScreen, upgradeScreen, rewardScreen, pauseScreen, wonScreen, lostScreen, ENEMY_NAME, txt, segs, rr, disc, glow, poly, button,
+  menuScreen, optionsScreen, upgradeScreen, rewardScreen, pauseScreen, wonScreen, lostScreen, ENEMY_NAME, txt, segs, rr, disc, glow, poly, button,
   PIECE_ART, pieceIcon, modIcon, rarColor, cardMark, cardBadge, typeSymbol, comboSpark, drawSky, GFX_ON, GFX_INFO };
 }

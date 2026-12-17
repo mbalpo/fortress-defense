@@ -400,3 +400,11 @@ window.__x = { player: () => player, slots: () => slots, makeShooter, TURRETS, S
   for (let k = 0; k < 3; k++) g.frame();
   g.save("146-pacco-potenza.png");
 }
+{ // 1.47.0 (DESIGN.md § 6): pulsante “Opzioni” nel menu e popup con gli interruttori, in classica e in HD-2D
+  for (const settings of [null, { graphics: "hd2d", fps: true }]) {
+    const hd = settings ? "-hd2d" : "";
+    const ev = (h) => h.replace("requestAnimationFrame(frame);\n})();", "requestAnimationFrame(frame);\nwindow.__ev = (c) => eval(c);\n})();");
+    const g = game({ progress: { cleared: 23, seen: ALL_SEEN }, settings, src: ev(settings ? require("../src").gameHtml(undefined, "hd2d") : SRC) });
+    g.save("147-menu-opzioni" + hd + ".png"); g.w.__ev("openOptions()"); g.frame(); g.save("148-popup-opzioni" + hd + ".png");
+  }
+}

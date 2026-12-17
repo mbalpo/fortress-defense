@@ -3,6 +3,28 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.47.0 — Popup opzioni, vibrazione, prova WebGL (bloom HD-2D)
+
+- **Popup opzioni** (DESIGN.md § 6): in fondo al menu un solo pulsante “Opzioni” (anche tasto O) al posto della riga “Classica ⇄ · volume · Campioni”.
+  Il popup in sovraimpressione ha un interruttore accanto al nome per Grafica HD-2D, Bloom (prova WebGL), Suoni campionati, Vibrazione e Contatore fps, e la barra
+  del volume. Si chiude con “Chiudi”, toccando fuori, Esc, Invio o O; mentre è aperto il menu sotto non risponde. Righe e sottotitoli **[Claude]**.
+- **Vibrazione**: `vibe()` con `navigator.vibrate`, impostazione `vibra` (accesa di base, fuori dall’esportazione). Barriera che perde vita [15] al massimo ogni 500 ms,
+  frenesia pronta [20,60,20], mini-boss [40,50,40], boss finale [60,60,60,60,150]; un evento meno importante non interrompe quello in corso. Tempo reale, non di gioco.
+  Senza supporto (iPhone) non fa nulla e la riga del popup è spenta. Letture **[Claude]**: a pari importanza la nuova riparte; accendendola vibra una volta come prova.
+- **Prova WebGL**: nuovo `app/bloom.js` (in `ASSETS`). Solo in HD-2D e solo durante l’ondata: il mondo si copia prima dell’HUD in un canvas da 180 × 320, WebGL
+  estrae le luci, le sfoca a 90 × 160 e le mostra su un secondo canvas `#fx` fuso con “screen”. Impostazione `bloom` (acceso di base, fuori dall’esportazione).
+  Senza WebGL o con il contesto perso resta il disegno di prima; nessuna regola cambia. Con il contatore fps acceso sotto gli fps compare
+  “disegno · copia · bloom” in ms, per il confronto sul telefono. Soglia, risoluzioni e intensità **[Claude]**.
+- Versione 1.47.0 (`APP_VERSION` e `sw.js`).
+- Test: nuovo `tests/v147.js` (popup, interruttori, chiusure, impostazioni lette e fuori dall’esportazione, vibrazione: pattern, priorità, 500 ms, spenta, senza supporto,
+  partita al 30 con lo stesso esito con e senza vibrazione, frenesia pronta; bloom: senza WebGL, in classica, WebGL finto con 6 passaggi a fotogramma, strato
+  nascosto in menu e pausa e con il bloom spento, lettura di un pixel solo con il contatore, riga delle misure, contesto perso).
+  `sonoro.js` usa volume e suoni dal popup; `swtest.js` conta 11 file; `tests/src.js` incorpora `bloom.js`. `npm test` tutti verdi.
+  Screenshot 147-148 (menu e popup, classica e HD-2D) controllati. Provato anche nel browser integrato (Chromium): bloom visibile nell’ondata, strato allineato
+  al canvas, nascosto in pausa, nessun errore in console; resta da misurare sul telefono.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (anche HD-2D): scena nuova “Popup opzioni”.
+- Checklist: aggiornata (versione 114).
+
 ## Decisioni del 17/12/2026: vibrazione, prova WebGL, popup opzioni (nessun cambio al gioco)
 
 - DESIGN.md § 6: tre voci nuove in fondo alla sezione, testo di Marco dal progetto su claude.ai: **Vibrazione** (eventi, pattern, priorità, impostazione fuori

@@ -21,6 +21,9 @@
     touch-action: none; user-select: none; -webkit-user-select: none;
     -webkit-tap-highlight-color: transparent;
   }
+  /* strato WebGL del bloom (1.47.0, prova WebGL, solo HD-2D): sopra il gioco, non riceve i tocchi, schiarisce soltanto (“screen”) */
+  #fx { position: fixed; left: 0; top: 0; background: #000; pointer-events: none; mix-blend-mode: screen; z-index: 1; }
+  #fx[hidden] { display: none; }
   /* schermata Salvataggio: pannello HTML sopra il gioco (servono veri pulsanti per file, condivisione e appunti) */
   .panel { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(7,11,22,0.72); z-index: 5; }
   .panel[hidden] { display: none; }
@@ -54,7 +57,9 @@
 </head>
 <body>
 <canvas id="c" aria-label="Campo di battaglia"></canvas>
+<canvas id="fx" aria-hidden="true" hidden></canvas>
 <script src="audio.js"></script>
+<script src="bloom.js"></script>
 <script src="draw-hd2d.js"></script>
 <script src="draw.js"></script>
 <div id="splash" role="button" aria-label="Planet Defense">
@@ -87,6 +92,7 @@
 const W = 360, H = 640;
 const cv = document.getElementById("c");
 const ctx = cv.getContext("2d");
+const FXC = document.getElementById("fx");      // strato WebGL del bloom (1.47.0)
 // DISEGNO: sta in draw.js (condiviso con il catalogo grafico). Si valuta qui, dentro l’ambito del gioco, così vede lo stato.
 const DRAW = eval("(" + FORTRESS_DRAW + ")")();
 const { draw, FX, thunderDraw, teslaDraw } = DRAW;
@@ -846,7 +852,8 @@ const SPEEDS = [1, 1.5, 2];
 const VOLUME0 = 70;
 // suoni (1.31.0, prova dei campioni, DESIGN.md § 18): "sintetici" (di partenza) o "campioni" per guardiano, esplosione grande e cupola; non entra nell’esportazione
 const SOUND_MODES = ["sintetici", "campioni"];
-const settings = { targeting: "closest", graphics: "classic", fps: false, speed: 1, volume: VOLUME0, suoni: "campioni" };   // campioni di partenza dalla 1.40.0 (Marco)     // la mira è solo automatica: un vecchio campo "aim" viene ignorato
+// vibrazione (1.47.0, DESIGN.md § 6): accesa di base; bloom (1.47.0, prova WebGL, solo HD-2D): acceso di base. Nessuno dei due entra nell’esportazione
+const settings = { targeting: "closest", graphics: "classic", fps: false, speed: 1, volume: VOLUME0, suoni: "campioni", vibra: true, bloom: true };   // campioni di partenza dalla 1.40.0 (Marco)     // la mira è solo automatica: un vecchio campo "aim" viene ignorato
 try {
   const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null");
   if (s && (s.targeting === "closest" || s.targeting === "highest")) settings.targeting = s.targeting;
@@ -854,6 +861,8 @@ try {
   if (s && s.fps === true) settings.fps = true;
   if (s && SPEEDS.includes(s.speed)) settings.speed = s.speed;
   if (s && Number.isInteger(s.volume) && s.volume >= 0 && s.volume <= 100) settings.volume = s.volume;   // valore non valido: 70
+  if (s && s.vibra === false) settings.vibra = false;                                                    // solo un false salvato la spegne
+  if (s && s.bloom === false) settings.bloom = false;
   if (s && SOUND_MODES.includes(s.suoni)) settings.suoni = s.suoni;                                       // valore non valido o assente: "campioni" (1.40.0); chi aveva scelto “Sintetici” lo tiene
 } catch (e) { /* storage non disponibile: si gioca lo stesso */ }
 function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {} }
@@ -889,6 +898,30 @@ function toggleGraphics() {
   reloadPage();
 }
 function toggleFps() { if (state === "menu") { settings.fps = !settings.fps; saveSettings(); } }
+// POPUP OPZIONI (1.47.0, DESIGN.md § 6): nel menu principale un solo pulsante “Opzioni” apre in sovraimpressione tutte le opzioni
+// da accendere e spegnere, con l’interruttore accanto al nome (il volume con la sua barra). Il disegno sta in draw.js (optionsScreen).
+let optsOpen = false;
+const openOptions = () => { if (state === "menu") optsOpen = true; };
+const closeOptions = () => { optsOpen = false; };
+function toggleVibra() { if (state !== "menu") return; settings.vibra = !settings.vibra; saveSettings(); if (settings.vibra) vibe("frenzy", true); }   // accendendola: una prova
+function toggleBloom() { if (state !== "menu" || !BLOOM) return; settings.bloom = !settings.bloom; saveSettings(); }
+// VIBRAZIONE (1.47.0, DESIGN.md § 6): leggera, con navigator.vibrate; senza supporto non fa nulla. Pattern in ms (vibra, pausa, …).
+// Priorità boss > mini-boss > frenesia pronta > barriera: un evento meno importante non interrompe la vibrazione in corso.
+// La barriera vibra solo se perde vita, al massimo una volta ogni 500 ms. Tempo reale (non quello di gioco): vale uguale a 1,5x e 2x.
+const VIBE = { barrier: [15], frenzy: [20, 60, 20], mini: [40, 50, 40], boss: [60, 60, 60, 60, 150] };
+const VIBE_PRIO = { barrier: 1, frenzy: 2, mini: 3, boss: 4 }, VIBE_GAP = 500;
+const vibeOk = () => typeof navigator !== "undefined" && typeof navigator.vibrate === "function";
+const VB = { until: 0, prio: 0, barrierAt: -1e9 };
+function vibe(ev, test) {
+  if ((!settings.vibra && !test) || !vibeOk()) return false;
+  const now = performance.now(), p = VIBE_PRIO[ev];
+  if (ev === "barrier" && now - VB.barrierAt < VIBE_GAP) return false;
+  if (now < VB.until && p < VB.prio) return false;
+  if (ev === "barrier") VB.barrierAt = now;
+  try { navigator.vibrate(VIBE[ev]); } catch (e) { return false; }
+  VB.until = now + VIBE[ev].reduce((a, b) => a + b, 0); VB.prio = p;
+  return true;
+}
 // tiro verticale: mentre il dito è premuto sul campo il guardiano lo segue e spara dritto in alto, senza bersaglio
 let pressing = false;
 const press = { x: W / 2, y: 300 };              // il punto premuto (non più in basso di 50 px sopra il suolo): altezza del mirino
@@ -2692,7 +2725,9 @@ function playerTick(p, dt) {
   if (has(p, "frenzy1")) {
     if (frenzyOn(p)) { if (engaged) { p.st.frenzyT -= dt; if (p.st.frenzyT <= 0) { p.st.frenzyT = 0; p.st.charge = 0; } } }
     else {
-      p.st.charge = Math.min(1, (p.st.charge || 0) + dt / (FRENZY.fill[has(p, "fill") ? 1 : 0] + 2 * (p.frzL || 0)));   // Frenesia potenziata: +2 s per livello
+      const was = p.st.charge || 0;
+      p.st.charge = Math.min(1, was + dt / (FRENZY.fill[has(p, "fill") ? 1 : 0] + 2 * (p.frzL || 0)));   // Frenesia potenziata: +2 s per livello
+      if (was < 1 && p.st.charge >= 1) vibe("frenzy");                   // frenesia pronta (vibrazione, 1.47.0)
       if (p.st.charge >= 1 && engaged) p.st.frenzyT = frenzyDur(p);      // parte solo se si sta combattendo
     }
   }
@@ -3795,7 +3830,7 @@ function domeHit(e) {
   if (Math.random() < TREE_VAL.ignore * treeLv("barrier:ignore")) { ring(e.x, Math.min(e.y, GROUND_Y), 18, "#c9a2ff", 0.3); return; }   // colpo ignorato (albero)
   if (AB.reflectT > 0) damage(e, dmg * AB.reflectK, "force", false, "dome");    // Barriera riflettente
   if (domeImmT > 0) { ring(e.x, Math.min(e.y, GROUND_Y), 20, "#e8eefc", 0.35); return; }   // Modulo 14: immunità sotto il 20%
-  domeHp -= dmg; domeFlash = 0.25; domeSince = 0; sfx("cupola", e.boss ? 3 : e.def.special === "kami" ? 2 : 1);
+  domeHp -= dmg; domeFlash = 0.25; domeSince = 0; sfx("cupola", e.boss ? 3 : e.def.special === "kami" ? 2 : 1); vibe("barrier");
   if (GEAR.lowImm && !lowImmUsed && domeHp > 0 && domeHp < 0.2 * domeMax) { lowImmUsed = true; domeImmT = GEAR.lowImm; ring(DOME.cx, DOME.cy, DOME.ry, "#e8eefc", 0.8); }
   ring(e.x, Math.min(e.y, GROUND_Y), 22, "#7fe8ff", 0.3);
 }
@@ -3861,6 +3896,7 @@ function update(dt) {
   let bossNow = 0;                                 // campagna: mini-boss sconfitti in questo passo, carte subito (1.41.0, come nella Protezione planetaria)
   for (const e of enemies) if (e.dead && e.boss && !e.rewarded) {
     e.rewarded = true; if (e.grp && --e.grp.left > 0) continue;   // Scissione: tutto alla morte dell’ultimo pezzo (1.23.0)
+    vibe(e.final ? "boss" : "mini");
     if (!e.final) { if (pw) { pw.mb++; pw.choices.unshift("boss"); } else bossNow++; } ring(e.x, e.y, e.final ? 110 : 70, "#ffd166", 0.6);
     if (GEAR.heal && healLeft > 0 && domeHp > 0) { healLeft--; domeHp = Math.min(domeMax, domeHp + domeMax * GEAR.heal); }   // Modulo 16 (al massimo 4 volte)
     if (mode === "epic") majorDrop(e);
@@ -4169,7 +4205,7 @@ window.addEventListener("keydown", (e) => {
   if (state === "planet") { if (k === "escape") closePlanet(); else if (k >= "1" && k <= "5" && k.length === 1) startPlanet(PLANET.order[+k - 1]); return; }
   if (state === "upgrade" && (k === "b" || k === "tab")) { e.preventDefault(); upBuild = !upBuild; return; }
   if (state === "upgrade" && upBuild) { if (k === "escape" || k === "enter") upBuild = false; return; }
-  if (state === "menu" && (k === "arrowleft" || k === "arrowright" || k === "a" || k === "d"))
+  if (state === "menu" && !optsOpen && (k === "arrowleft" || k === "arrowright" || k === "a" || k === "d"))
     setSel(menuMode, selOf(menuMode) + (k === "arrowright" || k === "d" ? 1 : -1));
   if (k === "arrowleft" || k === "a") keys.left = 1;
   else if (k === "arrowright" || k === "d") keys.right = 1;
@@ -4182,6 +4218,8 @@ window.addEventListener("keydown", (e) => {
   else if (state === "upgrade" && k === "r") refreshCards();
   else if (state === "menu" && unlockNotes.length && (k === "enter" || k === " " || k === "escape")) closeUnlocks();   // avviso del rimborso (1.43.0)
   else if (state === "menu" && unlockNotes.length) return;
+  else if (state === "menu" && optsOpen) { if (k === "escape" || k === "enter" || k === "o") closeOptions(); }   // popup opzioni: i tasti del menu non valgono
+  else if (state === "menu" && k === "o") openOptions();
   else if (state === "menu" && (k === "enter" || k === " ")) startOrArm("standard");
   else if (state === "menu" && k === "e") { if (epicUnlocked()) startOrArm("epic"); }
   else if (state === "menu" && k === "c" && suspended) continueRun();
@@ -4203,6 +4241,8 @@ function resize() {
   cv.style.width = (W * scale) + "px"; cv.style.height = (H * scale) + "px";
   cv.width = Math.round(W * scale * dpr); cv.height = Math.round(H * scale * dpr);
   ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+  const r = cv.getBoundingClientRect();          // strato del bloom esattamente sopra il gioco (il catalogo grafico non ce l’ha)
+  if (FXC) Object.assign(FXC.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
 }
 window.addEventListener("resize", resize);
 document.addEventListener("visibilitychange", () => { if (document.hidden) { pauseGame(); if (SOUND) SOUND.setActive(false); } });   // se cambi app, il gioco si mette in pausa (e il sonoro si sospende subito)
@@ -4212,7 +4252,7 @@ resize();
    SALVATAGGIO: esporta e importa progressi e impostazioni
    File (JSON leggibile) oppure codice di testo "FD1:…" da copiare e incollare.
    ===================================================================== */
-const APP_VERSION = "1.46.1";
+const APP_VERSION = "1.47.0";
 const SAVE_GAME = "fortress-defense", SAVE_VERSION = 13, CODE_PREFIX = "FD1:";   // "fortress-defense" e "FD1:": nomi del primo nome del gioco, restano per i salvataggi già fatti (1.13.1)
 // versioni: 2: Sigilli, premi, nodi dell’albero, torrette equipaggiate · 3: equipaggiamento · 4: Sigilli maggiori · 5: blocchi (gear.lock, lk)
 // · 6: clearedEpic (livelli di Epica completati; dalle versioni precedenti si ricava dalle chiavi “e<N>” dei premi)
@@ -4331,6 +4371,31 @@ const LAUNCH = (() => {
   } catch (e) { return ""; }
 })();
 
+// PROVA WEBGL (1.47.0, DESIGN.md § 6): bloom solo in HD-2D, su uno strato WebGL sopra il Canvas (app/bloom.js). Il mondo della battaglia
+// si copia prima dell’HUD (bloomCapture, chiamata da draw()), l’effetto parte dopo il disegno; acceso solo durante l’ondata (state "play"):
+// nei menu, in pausa e nelle carte lo strato si nasconde. Senza WebGL BLOOM è null e resta il disegno di sempre. Nessuna regola cambia.
+const BLOOM = DRAW.GFX_ON === "hd2d" && typeof window.FORTRESS_BLOOM_CREATE === "function" ? window.FORTRESS_BLOOM_CREATE(cv, FXC) : null;
+const bloomOn = () => !!(BLOOM && BLOOM.ok && settings.bloom);
+// misure per il confronto sul telefono (contatore fps acceso): disegno, copia del Canvas ed effetto, in ms medi ogni 500 ms
+const PERF = { t: 0, n: 0, draw: 0, copy: 0, fx: 0, curCopy: 0, show: null };
+function bloomCapture() {
+  if (!bloomOn() || state !== "play") return;
+  const t0 = performance.now(); BLOOM.capture(); PERF.curCopy += performance.now() - t0;
+}
+function bloomRender(drawMs) {
+  let fx = 0, shown = false;
+  if (bloomOn() && state === "play") {
+    const t0 = performance.now(); shown = BLOOM.render(settings.fps); fx = performance.now() - t0;
+  } else if (BLOOM) BLOOM.drop();
+  if (FXC && FXC.hidden === shown) FXC.hidden = !shown;
+  PERF.draw += drawMs - PERF.curCopy; PERF.copy += PERF.curCopy; PERF.fx += fx; PERF.n++; PERF.curCopy = 0;
+  const now = performance.now();
+  if (now - PERF.t >= 500) {
+    PERF.show = PERF.n ? { draw: PERF.draw / PERF.n, copy: PERF.copy / PERF.n, fx: PERF.fx / PERF.n, bloom: shown } : null;
+    PERF.t = now; PERF.n = 0; PERF.draw = PERF.copy = PERF.fx = 0;
+  }
+}
+
 let last = 0;
 function frame(t) {
   const dt = Math.min(0.05, (t - last) / 1000 || 0);
@@ -4344,7 +4409,10 @@ function frame(t) {
     const total = dt * settings.speed, n = Math.max(1, Math.ceil(total / 0.05 - 1e-9));
     for (let i = 0; i < n && state === "play"; i++) { clock += total / n; update(total / n); }
   } else clock += dt;
+  const t0 = performance.now();
   draw();
+  const t1 = performance.now();
+  bloomRender(t1 - t0);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

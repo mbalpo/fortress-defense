@@ -129,6 +129,8 @@ function scenes(turretIds) {
   const add = (sec, id, title, desc, cfg, fns) => S.push({ sec, id, title, desc, cfg, fns: fns || [] });
   // § 1 schermate del canvas
   add(1, "menu", "Menu", "Livello, Standard/Epica, sblocchi, salvataggio, versione.", { progress: P1 }, ["menuScreen", "button", "txt"]);
+  add(1, "opzioni", "Popup opzioni (1.47.0)", "Pulsante “Opzioni” del menu principale: grafica, bloom (prova WebGL, solo HD-2D), volume, suoni campionati, vibrazione e contatore fps, con interruttori e barra del volume.",
+    { progress: P1, setup: "optsOpen = true;", frames: 1 }, ["optionsScreen"]);
   add(1, "battaglia", "Battaglia", "Livello 20, quattro torrette potenziate, ondate vere.",
     { progress: P1, setup: START(20) + TOWERS([["sky", 2, { split1: 1, fire: 1 }], ["laser", 2, { multi1: 1 }], ["hive", 2, { wave1: 1 }], ["rail", 2, { split1: 1 }]]) +
       " Object.assign(player.up, { dmg: 1, frenzy1: 1, fan: 1 });", each: GO_ON, frames: 330 }, ["draw", "drawHud", "drawTurret", "drawEnemy", "FX"]);
