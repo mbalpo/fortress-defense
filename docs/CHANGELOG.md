@@ -3,6 +3,23 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.48.0 — Nemici della campagna ridisegnati, griglia di 1 px per i nemici in HD-2D
+
+- **Nemici della campagna** (DESIGN.md § 6, decisione di Marco del 17/12/2026) nello stile della Protezione planetaria: sagome a strati in `FOE_LAYERS`
+  (`draw.js`), le stesse in classica e HD-2D. Navicella di metallo con l’anello del tipo, la cupola e tre luci a turno; cristallo-cometa con un nucleo di roccia;
+  asteroide, meteora e frammento di roccia neutra (`rockLayers`, ruoli nuovi `r1`/`r2`) con il colore del tipo in cristalli, lava e filoni, crateri con l’ombra
+  dentro, la forma dai raggi del nemico e la rotazione di prima (in HD-2D 16 pose in cache); nave aliena e nave madre di metallo con i fianchi del tipo e il bordo
+  dorato, motori con le fiamme, cabina che pulsa e luci di posizione. Ritocchi chiesti da Marco: venature più grandi; nave madre con scafo più lungo, tre motori
+  e due file di oblò. Disegni **[Claude] [da rivedere]**.
+- **HD-2D**: i nemici (non i boss giganti) su una griglia di 1 px (`FOE_PX`, parametro `grid` di `layerBody`), come chiesto da Marco per avere nei piccoli il dettaglio
+  dei mini-boss. Tolti gli sprite vecchi (`rockSprite`, `saucerSprite`, `shardSprite`, `shipSprite`, `hdEnemy`, `hdEnemy2`): tutti i nemici passano da `hdFoe`.
+  Tolto l’alone dorato a cerchio dei mini-boss maggiori (deciso da Marco; nella classica resta il bordo dorato).
+- Nessuna regola cambia (raggi, vita, colpi come prima). Versione 1.48.0 (`APP_VERSION` e `sw.js`).
+- Test: `npm test` tutti verdi (63, 175 s). Screenshot rigenerati e controllati (pausa con le icone dei nemici, battaglie e mini-boss maggiori in HD-2D),
+  tavole di confronto prima/dopo in `docs/anteprime/` (non nel repository).
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (anche HD-2D): nemici della campagna, nave aliena e nave madre ridisegnati.
+- Checklist: aggiornata (versione 115): gruppo nuovo “Nemici della campagna ridisegnati (1.48)” e voce nei valori scelti da Claude.
+
 ## 1.47.0 — Popup opzioni, vibrazione, prova WebGL (bloom HD-2D)
 
 - **Popup opzioni** (DESIGN.md § 6): in fondo al menu un solo pulsante “Opzioni” (anche tasto O) al posto della riga “Classica ⇄ · volume · Campioni”.

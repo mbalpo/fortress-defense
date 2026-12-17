@@ -297,7 +297,7 @@ const TYPE_GRID = {
   energy:   ["...c...", "..ccd..", ".cccdd.", ".cccdd.", ".cccdd.", "..ccd..", "...c..."],     // cristallo: due facce, la destra più scura
   force:    [".cccc..", "c....c.", "c.cc..c", "c.c.c.c", "c.c..c.", "c..cc..", ".c....."],     // spirale: un tratto, circa 1,6 giri dal centro verso fuori
 };
-// HD-2D: rocce che ruotano (16 pose, luce fissa), navicella con le luci a turno; la meteora ha la coda di fiamme a pixel
+// HD-2D: identificativo della forma delle rocce, per la cache delle 16 pose (hdFoe)
 const HD_SHAPE_ID = new WeakMap();
 
 /* ---------- funzioni nuove: motore (sprite, luci, fondo), sprite di torrette, guardiano e nemici, effetti a pixel ---------- */
@@ -422,39 +422,6 @@ function motes() {
   ctx.restore();
 }
 // roccia girata di rot, luce fissa in alto a sinistra: si vede ruotare il volume, non l’immagine
-function rockSprite(e, look, col, frame, nFrames) {
-  const R = Math.max(4, Math.round(e.def.r * (look === "asteroid" ? 1.0 : 0.95) / PX)), rot = frame / nFrames * 6.2832, S = e.shape, n = S.length;
-  if (!e.__hdId) e.__hdId = (HD.ids = (HD.ids || 0) + 1);
-  const key = "rock:" + look + ":" + col + ":" + e.__hdId + ":" + frame, P = ramp(col), size = R * 2 + 1;
-  const craters = look === "asteroid" ? [[0.6, 0.45, 0.32], [2.4, 0.35, 0.25], [4.1, 0.6, 0.22], [5.3, 0.15, 0.2]] : look === "rock" ? [[1.2, 0.4, 0.3], [3.8, 0.5, 0.24]] : [[2, 0.4, 0.26]];
-  return procSprite(key, size, size, (i, j) => {
-    const dx = i - R, dy = j - R, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx) - rot;
-    const u = ((a / 6.2832) % 1 + 1) % 1 * n, i0 = Math.floor(u) % n, f = u - Math.floor(u);
-    const rr = (S[i0] * (1 - f) + S[(i0 + 1) % n] * f) * R * (1 + 0.09 * Math.sin(a * 5 + e.__hdId) + 0.06 * Math.sin(a * 11 + e.__hdId * 2));   // bitorzoli
-    if (d > rr + 0.3) return null;
-    const nz = Math.sqrt(Math.max(0, 1 - (d / (R + 0.5)) ** 2)), lam = (-dx * 0.55 - dy * 0.62) / (R + 0.5) + nz * 0.58;
-    let k = lam > 0.78 ? 5 : lam > 0.52 ? 4 : lam > 0.22 ? 3 : lam > -0.08 ? 2 : 1;
-    for (const [ca, cd, cr] of craters) {                    // crateri che girano con la roccia
-      const cx = Math.cos(ca + rot) * cd * R, cy = Math.sin(ca + rot) * cd * R, q = Math.hypot(dx - cx, dy - cy) / (cr * R);
-      if (q < 0.75) k = Math.max(1, k - 2); else if (q < 1.05 && (dx - cx) + (dy - cy) > 0) k = Math.min(5, k + 1);
-    }
-    if (look === "meteor" && hash2(i + frame * 3, j) > 0.86 && lam < 0.45) return "#fff0a8";    // crepe incandescenti
-    if (d > rr - 1.2 && dx * 0.6 + dy * 0.7 > R * 0.35) return P[4];                            // controluce sul bordo in basso a destra
-    if (hash2(i * 7 + e.__hdId, j * 3) > 0.9 && k > 1) k -= 1;                                   // grana
-    return P[k];
-  });
-}
-function saucerSprite(col, blink) {
-  const P = ramp(col), w = 13, h = 8;
-  return procSprite("saucer:" + col + ":" + blink, w, h, (i, j) => {
-    const x = i - 6, y = j - 4.5;
-    if (j <= 3) { const d = Math.hypot(x / 3.6, (j - 3.6) / 3.4); if (d <= 1) return d < 0.45 && x < 0 ? "#f4fbff" : x + (j - 3) < -1 ? "#bfe6ff" : x > 1.5 ? "#4c7aa8" : "#86b8e0"; return null; }   // cupola di vetro
-    const d = Math.hypot(x / 6.6, (y - 0.3) / 2.6); if (d > 1) return null;
-    if (j === 5 && (i === 2 || i === 6 || i === 10)) return (i / 4 + blink) % 2 < 1 ? "#fff6b0" : P[1];            // luci che si accendono a turno
-    const lam = -y * 0.5 - x * 0.12;
-    return lam > 0.6 ? P[5] : lam > 0.1 ? P[4] : lam > -0.45 ? P[3] : lam > -0.9 ? P[2] : P[1];
-  });
-}
 // lettere: k contorno · a-e metallo dal più scuro · 1-5 colore del tipo (rampa, 3 = base) · w bianco caldo · y luce gialla · v vuoto · o arancione · n elastico
 function turretPal(c) { const P = ramp(c); return Object.assign({ k: OUTLINE, w: "#fffbea", y: "#ffd27a", v: "#0a0418", o: "#ff9a4a", n: "#c9b28a" }, METAL, { 1: P[1], 2: P[2], 3: P[3], 4: P[4], 5: P[5] }); }
 function turretSprite(id, c) { return gridSprite("t:" + id + ":" + c, TURRET_GRID[id], turretPal(c)); }
@@ -550,86 +517,9 @@ function hdTurretExtra(id, x, g, c, a, s) {
     ctx.globalAlpha = a; light(x, g - 27, 20, "#ffe14d", 0.8 * a); light(x, g - 14, 14, c, 0.35 * a);
   }
 }
-function shardSprite(col) {
-  const P = ramp(col);
-  return procSprite("shard:" + col, 9, 13, (i, j) => {
-    const dx = i - 4, dy = j - 5;
-    if (Math.abs(dx) / 4.1 + (dy < 0 ? -dy / 5.2 : dy / 7.2) > 1) return null;
-    if (dx === 0 && dy < 3) return "#ffffff";                      // spigolo centrale illuminato
-    if (dy === 0) return P[4];
-    return dy < 0 ? (dx < 0 ? P[5] : P[3]) : (dx < 0 ? P[3] : P[1]);
-  });
-}
-// nave: scafo a punta verso il basso (scende), bordo dorato, cabina luminosa, motori in alto con le fiamme; la nave madre ha le ali
-function shipSprite(col, mother, r) {
-  const P = ramp(col), R = r / PX, wf = mother ? 1.2 : 1.05;
-  const hull = [[0, 1], [wf, -0.15], [0.55, -0.85], [-0.55, -0.85], [-wf, -0.15]];
-  const wings = mother ? [[[0.9, -0.35], [1.55, -0.75], [1.2, 0.1]], [[-0.9, -0.35], [-1.55, -0.75], [-1.2, 0.1]]] : [];
-  const inPoly = (pts, x, y) => { let c = false; for (let a = 0, b = pts.length - 1; a < pts.length; b = a++) { const [xa, ya] = pts[a], [xb, yb] = pts[b]; if ((ya > y) !== (yb > y) && x < (xb - xa) * (y - ya) / (yb - ya) + xa) c = !c; } return c; };
-  const ext = mother ? 1.6 : 1.1, w = Math.ceil(R * ext) * 2 + 1, top = Math.ceil(R * 0.9), h = top + Math.ceil(R) + 1, cx = (w - 1) / 2;
-  const part = (i, j) => { const x = (i - cx) / R, y = (j - top) / R; return inPoly(hull, x, y) ? 1 : wings.some((p) => inPoly(p, x, y)) ? 2 : 0; };
-  return procSprite("ship:" + col + ":" + (mother ? 1 : 0), w, h, (i, j) => {
-    const p = part(i, j); if (!p) return null;
-    const x = (i - cx) / R, y = (j - top) / R;
-    if (!part(i - 1, j) || !part(i + 1, j) || !part(i, j - 1) || !part(i, j + 1) || (p === 2 && part(i, j + 1) === 1)) return x < 0.05 ? "#ffd166" : "#b8862a";   // bordo dorato
-    if (Math.hypot(x, y - 0.1) < 0.14) return "#fff6b0";            // cabina
-    if (Math.hypot(x, y - 0.1) < 0.3) return Math.hypot(x, y - 0.1) < 0.22 ? "#5a3a6a" : "#1a1030";
-    for (const d of [-0.3, 0.3]) if (Math.hypot(x - d, y + 0.82) < 0.13) return "#ffd18a";   // motori
-    for (const d of [-0.55, 0.55]) if (Math.hypot(x - d, y + 0.25) < 0.1) return "#1a1030";  // oblò
-    if (Math.abs(y + 0.45) < 0.035 || (p === 2 && Math.abs(Math.abs(x) - 1.2) < 0.04)) return P[1];   // giunture
-    if (Math.abs(x) < 0.04) return P[4];                                                           // costola centrale
-    const lam = -x * 0.55 - y * 0.35 + (hash2(i, j) - 0.5) * 0.15;
-    return lam > 0.35 ? P[4] : lam > 0 ? P[3] : lam > -0.35 ? P[2] : P[1];
-  });
-}
-function hdEnemy2(e, c, look) {
-  const x = e.x, y = e.y, r = e.def.r, a = ctx.globalAlpha;
-  if (look === "shard") {
-    const t0 = Math.floor(clock * 14);           // coda di scintille sopra (scende)
-    for (let k = 0; k < 9; k++) { const q = k / 9; if (hash2(k, t0) < q * 0.8) continue;
-      pxDot(x + (hash2(k + 3, t0) - 0.5) * r * (0.5 + q), y - r * 1.1 - k * PX * 1.5, q < 0.3 ? "#ffffff" : "#7ff6ff", a * (1 - q * 0.8)); }
-    ctx.globalAlpha = a;
-    blit(shardSprite(c), x, y, 5, 6);
-    light(x, y - 2, r * 2.6, c, 0.6 * a); light(x, y - 4, r * 0.8, "#ffffff", 0.3 * a);
-    return;
-  }
-  const mother = look === "mothership", sp = shipSprite(c, mother, r), cx = (sp.width - 1) / 2, top = Math.ceil(r / PX * 0.9) + 1;
-  for (const d of [-0.3, 0.3]) pixelFlame(x + d * r, y - r * 0.85, (mother ? 14 : 10) + 4 * Math.sin(clock * 11 + d * 7), mother ? 4.5 : 3.5, a, d > 0 ? 3 : 9);
-  blit(sp, x, y, cx + 0.5, top + 0.5);
-  light(x, y + r * 0.1, r * 1.3, "#fff6b0", 0.5 * a); light(x, y, r * 2.6, c, 0.4 * a);
-  for (const d of [-0.3, 0.3]) light(x + d * r, y - r * 0.9, r * 0.9, "#ffb070", 0.6 * a);
-}
 function guardPal(f) {
   return f ? { k: OUTLINE, s: "#4a2620", S: "#7a3f2c", H: "#b0643c", t: "#ffb36a", T: "#8a4a32", V: "#ffd166", m: "#3a2a2a", M: "#8c6a5a", G: "#fff6d0", g: "#ffb347", b: "#24141a", L: "#ffd166" }
            : { k: OUTLINE, s: "#1d2a52", S: "#2f4785", H: "#4f6fb8", t: "#d5dce8", T: "#3d5a9a", V: "#7fe8ff", m: "#252c44", M: "#6f7fa6", G: "#ffffff", g: "#7fe8ff", b: "#141a30", L: "#7fe8ff" };
-}
-function hdEnemy(e, c, look) {
-  const x = e.x, y = e.y, r = e.def.r, a = ctx.globalAlpha;
-  if (look === "saucer") {
-    const blink = Math.floor(clock * 3) % 2, s = saucerSprite(c, blink);
-    blit(s, x, y + Math.sin(clock * 3 + x) * 1.5, 7.5, 6);
-    light(x, y + 6, r * 2.4, c, 0.55 * a); light(x, y + 2, r * 0.9, "#fff6b0", 0.35 * a);
-    return;
-  }
-  if (!HD_SHAPE_ID.has(e.shape)) HD_SHAPE_ID.set(e.shape, (HD.ids = (HD.ids || 0) + 1));
-  const id = HD_SHAPE_ID.get(e.shape), N = 16, fr = Math.floor((((e.rot % 6.2832) + 6.2832) % 6.2832) / 6.2832 * N) % N;
-  const sp = rockSprite({ def: e.def, shape: e.shape, __hdId: id }, look, c, fr, N), o = (sp.width - 1) / 2;
-  if (look === "meteor") {                        // coda di fiamme sopra (la meteora scende): quadratini dal giallo al rosso che tremolano
-    const n = Math.round(r * 2.4 / PX), t0 = Math.floor(clock * 14);
-    for (let k = 0; k < n; k++) {
-      const q = k / n, wd = Math.max(1, Math.round((r * 0.85 / PX) * (1 - q * 0.8))), yy = y - r * 0.5 - k * PX;
-      for (let i = -wd; i <= wd; i++) {
-        const h = hash2(i + t0, k + t0 * 0.37); if (h > 1 - q * 0.9 + 0.15 || Math.abs(i) > wd * (0.6 + 0.4 * h)) continue;
-        const z = q + Math.abs(i) / (wd + 1) * 0.5 + h * 0.2;
-        ctx.fillStyle = z < 0.35 ? "#fff3b0" : z < 0.6 ? "#ffc155" : z < 0.85 ? "#ff7a3d" : "#b8384a";
-        ctx.globalAlpha = a * (1 - q * 0.7);
-        ctx.fillRect(Math.round(x / PX) * PX + i * PX, Math.round(yy / PX) * PX, PX, PX);
-      }
-    }
-    ctx.globalAlpha = a; light(x, y - r * 0.3, r * 3.2, "#ff8a3d", 0.8 * a);
-  }
-  blit(sp, x, y, o + 0.5, o + 0.5);
-  if (look !== "meteor") light(x - r * 0.4, y - r * 0.5, r * 1.2, "#fff1d0", 0.12 * a);   // riflesso della luce ambiente sul lato illuminato
 }
 // HD-2D: barra a pixel (contorno scuro, fondo, riempimento con la riga chiara in alto, tacche ogni 10%)
 function pxBar(x, y, w, h, k, col, notch) {
@@ -907,7 +797,7 @@ drawWorld = function drawWorld() {
 };
 drawMenuBack = function drawMenuBack() { drawGround(); grade(); motes(); };   // i menu sul cielo, con la piattaforma
 // nemici: tutti e sette gli aspetti come sprite; un aspetto nuovo senza sprite usa il disegno classico
-const ROCK_LOOKS = ["rock", "asteroid", "meteor", "saucer"], SHIP_LOOKS = ["shard", "ship", "mothership"], baseEnemyBody = enemyBody;
+const baseEnemyBody = enemyBody;
 // continenti (1.19.1): globo a pixel con il retino, mare scuro, continente nella rampa del tipo, luce dall’alto a sinistra, atmosfera a pixel
 landIcon = function landIcon(t, x, y, r, dimmed) {
   const c = TYPES[t].color, P = ramp(c), n = Math.round(r * 2 / PX), h = n / 2;
@@ -928,10 +818,11 @@ function layerBox(layers) {
   for (const L of layers) for (const [u, v] of L.e ? [[L.e[0] - L.e[2], L.e[1] - L.e[3]], [L.e[0] + L.e[2], L.e[1] + L.e[3]]] : L.p) { u0 = Math.min(u0, u); v0 = Math.min(v0, v); u1 = Math.max(u1, u); v1 = Math.max(v1, v); }
   return (layers.bb = [u0, v0, u1, v1]);
 }
-layerBody = function layerBody(key, layers, x, y, sx, sy, c) {
-  const [u0, v0, u1, v1] = layerBox(layers), nx = Math.max(2, Math.round((u1 - u0) * sx / PX)), ny = Math.max(2, Math.round((v1 - v0) * sy / PX));
+layerBody = function layerBody(key, layers, x, y, sx, sy, c, lw, grid) {
+  const G = grid || PX;   // grid: lato del pixel dello sprite (1 per i nemici dalla 1.48.0, 2 per il resto)
+  const [u0, v0, u1, v1] = layerBox(layers), nx = Math.max(2, Math.round((u1 - u0) * sx / G)), ny = Math.max(2, Math.round((v1 - v0) * sy / G));
   const fl = c === "#ffffff", du = (u1 - u0) / nx, dv = (v1 - v0) / ny, cu = (u0 + u1) / 2, cv = (v0 + v1) / 2, hu = (u1 - u0) / 2, hv = (v1 - v0) / 2;
-  const sp = procSprite("lay:" + key + ":" + c + ":" + nx + "x" + ny, nx, ny, (i, j) => {
+  const sp = procSprite("lay:" + key + ":" + c + ":" + nx + "x" + ny + ":" + G, nx, ny, (i, j) => {
     const u = u0 + (i + 0.5) * du, v = v0 + (j + 0.5) * dv;
     const topAt = (uu, vv, below) => { for (let k = (below == null ? layers.length : below) - 1; k >= 0; k--) if (inLayer(layers[k], uu, vv)) return k; return -1; };
     const colorOf = (k) => {
@@ -944,19 +835,55 @@ layerBody = function layerBody(key, layers, x, y, sx, sy, c) {
     };
     const k = topAt(u, v); return k < 0 ? null : colorOf(k);
   });
+  if (G !== PX) { ctx.imageSmoothingEnabled = false;   // griglia fine: allineata ai pixel di G
+    ctx.drawImage(sp, Math.round((x + u0 * sx) / G) * G - G, Math.round((y + v0 * sy) / G) * G - G, sp.width * G, sp.height * G); ctx.imageSmoothingEnabled = true; return; }
   blit(sp, x + u0 * sx, y + v0 * sy, 1, 1);
 };
+// rocce della campagna (1.48.0): 16 pose della rotazione, sagome a strati in cache per forma e posa
+const HD_ROCK = new Map();
+const FOE_PX = 1;   // nemici (non i giganti) su una griglia di 1 px: più dettaglio, alla pari dei mini-boss [Marco, 17/12/2026]
 function hdFoe(e, c, look) {
-  const r = e.def.r, a = ctx.globalAlpha;
-  if (look === "bomb") for (const d of [-0.3, 0.3]) pixelFlame(e.x + d * r, e.y - r * 0.7, 8 + 3 * Math.sin(clock * 11 + d * 7), 3, a, d > 0 ? 5 : 2);
-  if (look === "spark") for (let k = 1; k <= 3; k++) pxDot(e.x + (k % 2 ? 2 : -2), e.y - r - k * 5, "#fff6b0", 0.6 * a / k);
-  if (look === "mshard") for (let k = 1; k <= 4; k++) pxDot(e.x + (k % 2 ? PX : -PX), e.y - r - k * 6, c, 0.55 * a / k);   // scia del Cristallo maggiore
+  const r = e.def.r, a = ctx.globalAlpha, x = e.x;
+  if (look === "bomb") for (const d of [-0.3, 0.3]) pixelFlame(x + d * r, e.y - r * 0.7, 8 + 3 * Math.sin(clock * 11 + d * 7), 3, a, d > 0 ? 5 : 2);
+  if (look === "spark") for (let k = 1; k <= 3; k++) pxDot(x + (k % 2 ? 2 : -2), e.y - r - k * 5, "#fff6b0", 0.6 * a / k);
+  if (look === "mshard") for (let k = 1; k <= 4; k++) pxDot(x + (k % 2 ? PX : -PX), e.y - r - k * 6, c, 0.55 * a / k);   // scia del Cristallo maggiore
+  if (look === "shard") {                          // cristallo-cometa: coda di scintille sopra (scende)
+    const t0 = Math.floor(clock * 14);
+    for (let k = 0; k < 9; k++) { const q = k / 9; if (hash2(k, t0) < q * 0.8) continue;
+      pxDot(x + (hash2(k + 3, t0) - 0.5) * r * (0.5 + q), e.y - r * 1.1 - k * PX * 1.5, q < 0.3 ? "#ffffff" : "#7ff6ff", a * (1 - q * 0.8)); }
+  }
+  if (look === "meteor") {                         // coda di fiamme sopra: quadratini dal giallo al rosso che tremolano
+    const n = Math.round(r * 2.4 / PX), t0 = Math.floor(clock * 14), y = e.y;
+    for (let k = 0; k < n; k++) {
+      const q = k / n, wd = Math.max(1, Math.round((r * 0.85 / PX) * (1 - q * 0.8))), yy = y - r * 0.5 - k * PX;
+      for (let i = -wd; i <= wd; i++) {
+        const h = hash2(i + t0, k + t0 * 0.37); if (h > 1 - q * 0.9 + 0.15 || Math.abs(i) > wd * (0.6 + 0.4 * h)) continue;
+        const z = q + Math.abs(i) / (wd + 1) * 0.5 + h * 0.2;
+        ctx.fillStyle = z < 0.35 ? "#fff3b0" : z < 0.6 ? "#ffc155" : z < 0.85 ? "#ff7a3d" : "#b8384a";
+        ctx.globalAlpha = a * (1 - q * 0.7);
+        ctx.fillRect(Math.round(x / PX) * PX + i * PX, Math.round(yy / PX) * PX, PX, PX);
+      }
+    }
+  }
+  const ship = look === "ship" || look === "mothership";
+  if (ship) for (const d of SHIP_ENGINES[look]) pixelFlame(x + d * r, e.y - r * 0.98, (look === "mothership" ? 14 : 10) + 4 * Math.sin(clock * 11 + d * 7), look === "mothership" ? 4.5 : 3.5, a, d > 0 ? 3 : 9);
   ctx.globalAlpha = a;
-  layerBody(look, FOE_LAYERS[look], e.x, e.y, r, r, c);
-  if (e.def.major) pxEllipse(e.x, e.y, r * 1.3, r * 1.3, "#ffd166", 0.45 * a, 0, 6.2832, 3);   // mini-boss maggiori (1.23.0): alone dorato a pixel
+  const y0 = e.y; if (look === "saucer") e.y += Math.sin(clock * 3 + x) * 1.5;   // la navicella ondeggia (solo disegno)
+  if (CAMP_ROCKS.includes(look)) {
+    if (!HD_SHAPE_ID.has(e.shape)) HD_SHAPE_ID.set(e.shape, (HD.ids = (HD.ids || 0) + 1));
+    const fr = Math.floor((((e.rot % 6.2832) + 6.2832) % 6.2832) / 6.2832 * 16) % 16, key = "rock:" + look + ":" + HD_SHAPE_ID.get(e.shape) + ":" + fr;
+    let L = HD_ROCK.get(key); if (!L) { L = rockLayers(e, look, fr / 16 * 6.2832); HD_ROCK.set(key, L); }
+    layerBody(key, L, x, e.y, r, r, c, 0, FOE_PX);
+  } else layerBody(look, FOE_LAYERS[look], x, e.y, r, r, c, 0, FOE_PX);
   ctx.globalAlpha = a;
   foeDetails(e, c, look);
-  light(e.x, e.y, r * 2.2, c, 0.45 * a);
+  if (look === "meteor") light(x, e.y - r * 0.3, r * 3.2, "#ff8a3d", 0.8 * a);
+  else if (CAMP_ROCKS.includes(look)) { light(x - r * 0.4, e.y - r * 0.5, r * 1.2, "#fff1d0", 0.12 * a); light(x, e.y, r * 1.6, c, 0.25 * a); }   // luce ambiente e riflesso delle venature
+  else if (ship) { light(x, e.y + r * 0.12, r * 1.3, "#fff6b0", 0.5 * a); light(x, e.y, r * 2.6, c, 0.4 * a); for (const d of SHIP_ENGINES[look]) light(x + d * r, e.y - r * 0.95, r * 0.9, "#ffb070", 0.6 * a); }
+  else if (look === "saucer") { light(x, e.y + 6, r * 2.4, c, 0.55 * a); light(x, e.y + 2, r * 0.9, "#fff6b0", 0.35 * a); }
+  else if (look === "shard") { light(x, e.y - 2, r * 2.6, c, 0.6 * a); light(x, e.y - 4, r * 0.8, "#ffffff", 0.3 * a); }
+  else light(x, e.y, r * 2.2, c, 0.45 * a);
+  e.y = y0;
 }
 // boss giganti (1.19.0; a strati dalla 1.19.1): sprite a pixel della sagoma, il meteorite con il rumore della roccia; dettagli e luci sopra
 const hdRockR = (a) => 0.9 + 0.08 * Math.sin(a * 5) + 0.04 * Math.sin(a * 11);
@@ -997,8 +924,7 @@ orbitRing = function orbitRing(x, y, rx, ry, c, t) {   // HD-2D: anello a pixel,
 };
 enemyBody = function enemyBody(e, c, look) {
   if (e.def.giant) { hdGiant(e, c, look); return; }
-  if (ROCK_LOOKS.includes(look)) hdEnemy(e, c, look); else if (SHIP_LOOKS.includes(look)) hdEnemy2(e, c, look);
-  else if (FOE_LAYERS[look]) hdFoe(e, c, look); else baseEnemyBody(e, c, look);
+  if (FOE_LAYERS[look] || CAMP_ROCKS.includes(look)) hdFoe(e, c, look); else baseEnemyBody(e, c, look);   // dalla 1.48.0 anche i nemici della campagna sono a strati
 };
 // barra della vita a pixel con il contorno, il fondo scuro e la riga chiara in alto
 enemyBar = function enemyBar(e, look) {

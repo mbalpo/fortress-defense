@@ -282,11 +282,11 @@ function drawEnemy(e) {
 /* ---------- SAGOME A STRATI (1.19.1): nemici della Protezione planetaria e boss giganti ----------
    Uno strato è un poligono { p: [[u, v], …] } o un’ellisse { e: [cu, cv, ru, rv] } (top: solo la metà di sopra) in unità della sagoma
    (raggio del nemico, o semilarghezza e semialtezza del gigante; y verso il basso, cioè verso la cupola), con un ruolo di colore r:
-   c = colore del tipo, m1/m2/m3 = metallo scuro/medio/chiaro, g = vetro, gd = vetro scuro, k = nero, w = bianco;
+   c = colore del tipo, m1/m2/m3 = metallo scuro/medio/chiaro, g = vetro, gd = vetro scuro, k = nero, w = bianco, r1/r2 = roccia scura/media;
    d = più scuro (0-1) o più chiaro (negativo), a = opacità, st = colore del bordo, s: 0 = senza bordo.
    La classica li riempie in ordine (drawLayers); la HD-2D ne fa uno sprite a pixel ombreggiato con lo stesso disegno (layerBody in draw-hd2d.js).
    Disegni [Claude, da rivedere]. */
-const ROLE = { m1: "#353c56", m2: "#646f8f", m3: "#a6b0c9", g: "#a9dcff", gd: "#26304c", k: "#11162a", w: "#f2f6ff" };
+const ROLE = { m1: "#353c56", m2: "#646f8f", m3: "#a6b0c9", g: "#a9dcff", gd: "#26304c", k: "#11162a", w: "#f2f6ff", r1: "#2e272d", r2: "#6a5d5f" };   // r1/r2: roccia scura/media (1.48.0)
 const roleCol = (r, c) => (r === "c" ? c : ROLE[r]);
 const mir = (p) => p.map(([u, v]) => [-u, v]);   // copia specchiata (lato sinistro)
 function inPoly(pts, u, v) { let o = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > v) !== (yj > v) && u < (xj - xi) * (v - yi) / (yj - yi) + xi) o = !o; } return o; }
@@ -363,6 +363,79 @@ const FOE_LAYERS = {
 };
 FOE_LAYERS.mclaw = FOE_LAYERS.tank.map((L, i) => (i === 3 ? Object.assign({}, L, { st: "#ffd166" }) : L));    // Artiglio maggiore: l’Artiglio grande
 FOE_LAYERS.mprism = FOE_LAYERS.prism.map((L, i) => (i === 0 ? Object.assign({}, L, { st: "#ffd166" }) : L));  // Prisma maggiore: il Prisma grande
+/* ---------- nemici della campagna a strati (1.48.0), nello stile della Protezione planetaria [deciso: Marco, 17/12/2026; disegni Claude, da rivedere] ----------
+   Navi di metallo con gli accenti del tipo; rocce di pietra neutra con il colore del tipo nelle venature, nei cristalli e nella lava; il bordo dorato resta ai mini-boss. */
+const shipHull = (w, mother) => (mother ? [[0, 1.3], [0.42, 0.72], [w, -0.12], [0.62, -0.85], [-0.62, -0.85], [-w, -0.12], [-0.42, 0.72]] : [[0, 1], [w, -0.15], [0.55, -0.85], [-0.55, -0.85], [-w, -0.15]]);
+const SHIP_ENGINES = { ship: [-0.3, 0.3], mothership: [-0.4, 0, 0.4] };   // motori in alto (le fiamme escono da lì)
+function shipLayers(w, mother) {                    // nave aliena (mini-boss) e nave madre (boss finale): scafo di metallo, fianchi del tipo, dorso chiaro, cabina
+  const side = mother ? [[0.15, -0.85], [0.62, -0.85], [w, -0.12], [0.42, 0.72], [0.16, 0.95], [0.15, 0.6]] : [[0.15, -0.85], [0.55, -0.85], [w, -0.15], [0.22, 0.7], [0.15, 0.5]];
+  const edge = mother ? [[w, -0.12], [0.42, 0.72], [0.38, 0.6], [w * 0.84, -0.1]] : [[w, -0.15], [0.22, 0.7], [0.19, 0.58], [w * 0.84, -0.13]];
+  const L = [];
+  for (const u of SHIP_ENGINES[mother ? "mothership" : "ship"]) L.push({ p: [[u - 0.12, -1], [u + 0.12, -1], [u + 0.1, -0.72], [u - 0.1, -0.72]], r: "m1" });
+  if (mother) for (const sg of [1, -1]) {             // ali della nave madre: metallo con la punta del tipo
+    const wing = [[0.8, -0.3], [1.55, -0.78], [1.22, 0.12]].map(([u, v]) => [sg * u, v]);
+    L.push({ p: wing, r: "m2", st: "#ffd166" }, { p: [[1.55, -0.78], [1.3, -0.12], [1.12, -0.36]].map(([u, v]) => [sg * u, v]), r: "c", s: 0 });
+  }
+  const spine = mother ? [[0, 1.26], [0.15, 0.9], [0.14, -0.85], [-0.14, -0.85], [-0.15, 0.9]] : [[0, 0.98], [0.15, 0.62], [0.14, -0.85], [-0.14, -0.85], [-0.15, 0.62]];
+  L.push({ p: shipHull(w, mother), r: "m2", st: "#ffd166" },
+    { p: side, r: "c", d: 0.12 }, { p: mir(side), r: "c", d: 0.12 },
+    { p: edge, r: "c", d: 0.4, s: 0 }, { p: mir(edge), r: "c", d: 0.4, s: 0 },
+    { p: spine, r: "m2" },
+    { p: [[-0.14, -0.5], [0.14, -0.5], [0.14, -0.42], [-0.14, -0.42]], r: "m1", s: 0 },
+    { p: [[-0.5, -0.58], [-0.38, -0.58], [-0.62, -0.08], [-0.74, -0.12]], r: "w", a: 0.4, s: 0 });
+  const ports = mother ? [[0.34, -0.56], [0.52, -0.56], [0.7, -0.56], [0.4, -0.26], [0.6, -0.26], [0.8, -0.26]] : [[0.58, -0.3]];   // la nave madre ha due file di oblò
+  for (const [u, v] of ports) { const q = mother ? 0.065 : 0.12; L.push({ e: [u, v, q, q], r: "gd" }, { e: [-u, v, q, q], r: "gd" }); }
+  L.push({ e: [0, 0.12, 0.3, 0.3], r: "m1" }, { e: [0, 0.12, 0.21, 0.21], r: "g", s: 0 }, { e: [-0.07, 0.04, 0.08, 0.06], r: "w", a: 0.8, s: 0 });
+  if (mother) L.push({ e: [0, 0.68, 0.12, 0.12], r: "m1" }, { e: [0, 0.68, 0.07, 0.07], r: "c", d: -0.3, s: 0 });   // seconda luce del tipo verso la punta
+  return L;
+}
+Object.assign(FOE_LAYERS, {
+  saucer: [                                        // Navicella: disco di metallo con l’anello del tipo e la cupola di vetro
+    { e: [0, 0.14, 1.15, 0.5], r: "c", d: 0.25 }, { e: [0, 0.02, 0.98, 0.36], r: "m2" }, { e: [0, 0.36, 0.38, 0.13], r: "c", d: -0.3, s: 0 },
+    { e: [0, -0.06, 0.56, 0.66], r: "g", top: true }, { e: [-0.2, -0.36, 0.14, 0.1], r: "w", a: 0.75, s: 0 }],
+  shard: [                                         // Cristallo-cometa: cristallo del tipo incastonato in un nucleo di roccia (la coda esce dalla roccia)
+    { p: [[0, 1.25], [0.78, -0.1], [0, -1.05], [-0.78, -0.1]], r: "c" }, { p: [[0, 1.25], [0.78, -0.1], [0, -0.3]], r: "c", d: 0.3, s: 0 },
+    { p: [[0, 0.95], [0.16, 0.1], [0, -0.3], [-0.16, 0.1]], r: "w", a: 0.55, s: 0 },
+    { p: [[-0.52, -0.42], [-0.34, -0.86], [0, -1.12], [0.34, -0.86], [0.52, -0.42], [0.2, -0.56], [0, -0.46], [-0.2, -0.56]], r: "r2" },
+    { e: [0.14, -0.8, 0.11, 0.09], r: "r1", s: 0 }],
+  ship: shipLayers(1.05, false),
+  mothership: shipLayers(1.2, true),
+});
+// rocce della campagna: sagoma dai raggi del nemico (e.shape, come prima), crateri con l’ombra dentro e il colore del tipo nelle venature;
+// ruotano con e.rot (la luce resta in alto a sinistra)
+const CAMP_ROCK = {
+  asteroid: { k: 1, d: 0.15, cr: [[-0.32, -0.22, 0.22], [0.32, 0.22, 0.17], [-0.05, 0.52, 0.12], [0.4, -0.38, 0.1]],
+    vein: [[[-0.6, 0.12], [-0.3, 0.06], [-0.08, 0.24], [0.12, 0.08]]], gem: [[0.08, -0.1, 0.26], [-0.42, 0.36, 0.17], [0.4, 0.42, 0.12]] },   // cristalli del tipo che spuntano
+  meteor: { k: 0.95, d: 0.35, cr: [[-0.28, -0.24, 0.18], [0.32, 0.3, 0.14]],                                                          // crepe di lava
+    vein: [[[-0.62, -0.02], [-0.22, 0.06], [0.04, -0.18], [0.46, -0.08]], [[-0.22, 0.06], [-0.06, 0.4], [0.18, 0.56]], [[0.04, -0.18], [0.12, -0.56]]], lava: true },
+  rock: { k: 0.95, d: 0.15, cr: [[-0.26, -0.2, 0.22], [0.3, 0.26, 0.15]], vein: [[[-0.52, 0.26], [-0.16, 0.42], [0.12, 0.3]], [[0.18, -0.52], [0.42, -0.2]]] },   // filoni di minerale
+};
+const CAMP_ROCKS = Object.keys(CAMP_ROCK);
+function strip(pts, w) {                           // linea spezzata → poligono sottile largo w
+  const A = [], B = [];
+  pts.forEach(([u, v], i) => {
+    const [pu, pv] = pts[Math.max(0, i - 1)], [nu, nv] = pts[Math.min(pts.length - 1, i + 1)], d = Math.hypot(nu - pu, nv - pv) || 1, ox = -(nv - pv) / d * w / 2, oy = (nu - pu) / d * w / 2;
+    A.push([u + ox, v + oy]); B.unshift([u - ox, v - oy]);
+  });
+  return A.concat(B);
+}
+function rockLayers(e, look, rot) {
+  const R = CAMP_ROCK[look], S = e.shape, n = S.length, cs = Math.cos(rot), sn = Math.sin(rot), seed = (S[0] * 97) % 6.2832;
+  const rp = ([u, v]) => [u * cs - v * sn, u * sn + v * cs], body = [];
+  for (let i = 0; i < 27; i++) {
+    const a = i / 27 * 6.2832, q = a / 6.2832 * n, i0 = Math.floor(q) % n, f = q - Math.floor(q);
+    const rr = (S[i0] * (1 - f) + S[(i0 + 1) % n] * f) * R.k * (1 + 0.07 * Math.sin(a * 5 + seed));
+    body.push(rp([Math.cos(a) * rr, Math.sin(a) * rr]));
+  }
+  const L = [{ p: body, r: "r2", d: R.d }];
+  for (const [u, v, q] of R.cr) {                  // cratere: fondo scuro, luce sul bordo in basso a destra (la luce non gira)
+    const [cu, cv] = rp([u, v]);
+    L.push({ e: [cu, cv, q, q], r: "r1", s: 0 }, { e: [cu + q * 0.24, cv + q * 0.24, q * 0.7, q * 0.7], r: "r2", d: 0.12, s: 0 });
+  }
+  for (const vn of R.vein) L.push({ p: strip(vn.map(rp), 0.24), r: "c", d: R.lava ? -0.1 : 0.05, s: 0 });
+  for (const [u, v, q] of R.gem || []) { const [cu, cv] = rp([u, v]); L.push({ p: [[cu, cv - q], [cu + q * 0.7, cv], [cu, cv + q], [cu - q * 0.7, cv]], r: "c", d: -0.1 }); }
+  return L;
+}
 // boss giganti (1.19.0; Nave madre e Disco volante ridisegnati nella 1.19.1) in unità della box: u × semilarghezza, v × semialtezza
 const FLAG_HULL = [[-1, -0.3], [-0.7, -0.8], [0.7, -0.8], [1, -0.3], [0.8, 0.2], [0.35, 0.35], [0.15, 1], [-0.15, 1], [-0.35, 0.35], [-0.8, 0.2]];   // sagoma dell’Ammiraglia (la stessa dalla 1.19.0)
 const CARRIER_HULL = [[-0.74, -1], [0.74, -1], [0.95, -0.82], [1, -0.2], [0.88, 0.4], [0.6, 0.78], [0.3, 1], [-0.3, 1], [-0.6, 0.78], [-0.88, 0.4], [-1, -0.2], [-0.95, -0.82]];
@@ -572,6 +645,12 @@ function foeDetails(e, c, look) {                  // dettagli animati comuni a 
     ctx.strokeStyle = "rgba(255,255,255,0.6)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y - r * 1.05); ctx.lineTo(x, y + r * 1.08); ctx.stroke();
     disc(x, y + r * 0.2, r * 0.2 * (0.9 + 0.15 * Math.sin(t * 5 + ph)), "#ffffff", 0.7);
     orbitRing(x, y - r * 0.05, r * 0.95, r * 0.18, c, t + ph, 1.2);
+  } else if (look === "saucer") {                  // Navicella (1.48.0): tre luci sull’anello che si accendono a turno
+    for (let k = 0; k < 3; k++) disc(x + (k - 1) * r * 0.6, y + r * 0.22, r * 0.11, Math.floor(t * 3 + ph) % 3 === k ? "#fff6b0" : "#3a3020", 0.95);
+  } else if (look === "ship" || look === "mothership") {   // nave aliena e nave madre (1.48.0): la cabina pulsa, luci di posizione sulle punte
+    disc(x, y + r * 0.12, r * 0.1 * (1 + 0.25 * Math.sin(t * 5 + ph)), "#fff6b0", 0.85);
+    const on = Math.floor(t * 2 + ph) % 2, w = look === "mothership" ? 1.55 : 1.05, v = look === "mothership" ? -0.78 : -0.15;
+    disc(x - r * w * 0.96, y + r * v, r * 0.06, "#ff4d6a", on ? 1 : 0.3); disc(x + r * w * 0.96, y + r * v, r * 0.06, "#3fe08a", on ? 0.3 : 1);
   } else if (look === "crab") {                    // zampe e segmenti del carapace
     crabLegs(x, y, r, c, 1);
     ctx.strokeStyle = "rgba(7,11,22,0.55)"; ctx.lineWidth = 1; for (const u of [-0.35, 0.35]) { ctx.beginPath(); ctx.moveTo(x + u * r, y - r * 0.8); ctx.lineTo(x + u * r * 1.3, y + r * 0.4); ctx.stroke(); }
@@ -588,20 +667,12 @@ function crabLegs(x, y, r, c, dir) {               // zampe del carapace (dir �
 }
 // corpo del nemico (c = colore del tipo, bianco nel lampo del colpo) e barra della vita: punti di aggancio della grafica HD-2D
 function enemyBody(e, c, look) {
-  const r = e.def.r, x = e.x, y = e.y, shade = "rgba(7,11,22,0.38)";
-  if (look === "rock" || look === "asteroid" || look === "meteor") {
+  const r = e.def.r, x = e.x, y = e.y;
+  if (CAMP_ROCKS.includes(look)) {                // rocce della campagna (1.48.0): a strati, l’ombra della metà in basso a destra non gira
     if (look === "meteor") tail(e, r, 2.6, "rgba(255,180,90,0.7)");
-    rockPath(e, r); ctx.fillStyle = c; ctx.fill(); ctx.lineWidth = 1.4; ctx.strokeStyle = "rgba(7,11,22,0.6)"; ctx.stroke();
-    const cr = look === "asteroid" ? [[-0.3, -0.2, 0.26], [0.34, 0.14, 0.2], [-0.05, 0.42, 0.15]] : [[-0.25, -0.15, 0.24], [0.3, 0.26, 0.16]];
-    for (const q of cr) disc(x + q[0] * r, y + q[1] * r, q[2] * r, shade);
-  } else if (look === "shard") {               // cristallo-cometa
-    tail(e, r, 2.2, "rgba(120,235,255,0.55)");
-    poly([[x, y + r * 1.25], [x + r * 0.78, y - r * 0.1], [x, y - r * 1.05], [x - r * 0.78, y - r * 0.1]], c, "rgba(7,11,22,0.6)", 1.3);
-    ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y - r * 1.05); ctx.lineTo(x, y + r * 1.25); ctx.moveTo(x - r * 0.78, y - r * 0.1); ctx.lineTo(x + r * 0.78, y - r * 0.1); ctx.stroke();
-  } else if (look === "saucer") {              // navicella
-    ctx.beginPath(); ctx.ellipse(x, y - r * 0.2, r * 0.6, r * 0.62, 0, Math.PI, 6.2832); ctx.fillStyle = "rgba(223,233,255,0.9)"; ctx.fill();
-    ctx.beginPath(); ctx.ellipse(x, y, r * 1.15, r * 0.48, 0, 0, 6.2832); ctx.fillStyle = c; ctx.fill(); ctx.lineWidth = 1.3; ctx.strokeStyle = "rgba(7,11,22,0.6)"; ctx.stroke();
-    for (const dx of [-0.6, 0, 0.6]) disc(x + dx * r, y + r * 0.1, r * 0.13, shade);
+    const L = rockLayers(e, look, e.rot); drawLayers(L, x, y, r, r, c, 1.2);
+    if (c !== "#ffffff") { ctx.save(); layerPath(L[0], x, y, r, r); ctx.clip(); ctx.fillStyle = "rgba(7,11,22,0.22)";
+      ctx.beginPath(); ctx.moveTo(x + r * 1.3, y - r * 1.1); ctx.lineTo(x + r * 1.3, y + r * 1.3); ctx.lineTo(x - r * 1.1, y + r * 1.3); ctx.closePath(); ctx.fill(); ctx.restore(); }
   } else if (e.def.giant) {                    // boss giganti della Protezione planetaria
     giantBehind(e, c, look);
     if (look === "bigrock") { rockPath(e, r); ctx.fillStyle = c; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = "rgba(7,11,22,0.6)"; ctx.stroke(); }
@@ -611,15 +682,10 @@ function enemyBody(e, c, look) {
     if (look === "bomb") tail(e, r, 2.2, "rgba(255,170,80,0.6)");
     if (look === "spark") tail(e, r, 2, "rgba(255,240,140,0.45)");
     if (look === "mshard") tail(e, r, 2.2, "rgba(120,235,255,0.5)");
-    layerBody(look, FOE_LAYERS[look], x, y, r, r, c, 1.2);
+    if (look === "shard") tail(e, r, 2.2, "rgba(120,235,255,0.55)");
+    if (look === "ship" || look === "mothership") for (const d of SHIP_ENGINES[look]) flame(x + d * r, y - r * 0.98, r * (look === "ship" ? 0.42 : 0.48) * (0.85 + 0.15 * Math.sin((typeof clock === "number" ? clock : 0) * 25 + d * 9)), r * 0.11, 0.95);
+    layerBody(look, FOE_LAYERS[look], x, y, r, r, c, look === "ship" || look === "mothership" ? 1.6 : 1.2);
     foeDetails(e, c, look);
-  } else {                                     // nave aliena (mini-boss) e nave madre (boss finale): contorno dorato
-    const w = look === "mothership" ? 1.2 : 1.05;
-    if (look === "mothership") for (const sgn of [-1, 1]) poly([[x + sgn * r * 0.9, y - r * 0.35], [x + sgn * r * 1.55, y - r * 0.75], [x + sgn * r * 1.2, y + r * 0.1]], c, "#ffd166", 2);
-    poly([[x, y + r], [x + r * w, y - r * 0.15], [x + r * 0.55, y - r * 0.85], [x - r * 0.55, y - r * 0.85], [x - r * w, y - r * 0.15]], c, "#ffd166", 2.6);
-    disc(x, y + r * 0.1, r * 0.3, "rgba(7,11,22,0.6)"); disc(x, y + r * 0.1, r * 0.14, "#fff6b0", 0.9);
-    for (const dx of [-0.3, 0.3]) disc(x + dx * r, y - r * 0.85, r * 0.13, "#ffd18a");
-    for (const dx of [-0.55, 0.55]) disc(x + dx * r, y - r * 0.25, r * 0.1, shade);
   }
 }
 function enemyBar(e, look) {

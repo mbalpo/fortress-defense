@@ -323,6 +323,20 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
   (spento = sintetici), Vibrazione, Contatore fps. Un tocco sulla riga o sull’interruttore cambia l’opzione; si chiude con “Chiudi”, toccando fuori dal riquadro,
   con Esc, Invio o O; mentre è aperto i pulsanti e i tasti del menu non rispondono. Il bersaglio (“Più vicino” / “Vita più alta”) resta dov’era, nella battaglia.
 
+- **Nemici della campagna ridisegnati** (1.48.0) **[deciso]** (Marco, 17/12/2026): navicella, cristallo-cometa, asteroide, meteora, frammento roccioso,
+  nave aliena e nave madre nello stile dei nemici della Protezione planetaria (sagome a strati `FOE_LAYERS` in `draw.js`, le stesse in classica e HD-2D).
+  Rocce e cristallo: **roccia neutra grigio-bruna con il colore del tipo** nelle venature, nei cristalli o nella lava; crateri con l’ombra dentro e la luce sul bordo.
+  Venature più grandi e nave madre più diversa dalla nave aliena (ritocchi chiesti da Marco). In HD-2D i nemici (non i boss giganti) stanno su una
+  **griglia di 1 px** invece di 2, come chiesto da Marco per avere nei nemici piccoli lo stesso dettaglio dei mini-boss; torrette, guardiano, effetti e giganti restano a 2 px.
+  I mini-boss maggiori in HD-2D non hanno più l’alone dorato a cerchio (nella classica restano col bordo dorato).
+  Disegni **[Claude] [da rivedere]**:
+  - navicella: disco di metallo con l’anello del tipo, cupola di vetro e tre luci che si accendono a turno (in HD-2D ondeggia);
+  - cristallo-cometa: cristallo del tipo con un nucleo di roccia in alto, da cui esce la coda;
+  - rocce: forma dai raggi del nemico come prima, ruotano con la luce fissa in alto a sinistra (in HD-2D 16 pose); asteroide con tre cristalli viola e una venatura,
+    meteora più scura con le crepe di lava e la coda di fiamme, frammento con due filoni chiari;
+  - nave aliena: stessa sagoma, scafo di metallo con bordo dorato, fianchi del tipo, dorso di metallo, cabina che pulsa, due motori con le fiamme, luci di posizione rossa e verde;
+  - nave madre: scafo più lungo (punta più in basso), tre motori, due file di tre oblò per lato, seconda luce del tipo verso la punta, ali di metallo con la punta del tipo.
+
 ## 7. Salvataggio e PWA
 
 - Menu → “Salvataggio · esporta o importa”: file JSON (sul telefono si apre la condivisione) o codice `FD1:…` (base64 del JSON).
@@ -1746,7 +1760,7 @@ Il corto raggio si misura **dal ranger** (non dal centro in basso come per le to
   - **Quale maggiore**: con k = ondata ÷ 5, tipo (livello + k) mod 5 come oggi (`bossDef`) e abilità (livello + ⌊livello ÷ 5⌋ + k) mod 5 nell’ordine Scissione, Adattamento, Incremento,
     Invisibilità, Deviazione (`majorOf`, `miniDef` in `index.html`): nello stesso livello le abilità sono diverse; la differenza tra abilità e tipo cambia ogni 5 livelli, quindi in 25 livelli
     di fila (ondata 15) escono tutte le 25 combinazioni; nei continenti, con il tipo fisso, tutte le abilità nei livelli dal 3 al 7. Nella campagna “livello” è quello della modalità (in Epica il livello di Epica).
-  - **Sagome** (`FOE_LAYERS` in `draw.js`, contorno dorato come la nave aliena; in HD-2D sprite dalle stesse sagome con un alone dorato a pixel): Asteroide maggiore raggio 26, Cristallo 24
+  - **Sagome** (`FOE_LAYERS` in `draw.js`, contorno dorato come la nave aliena; in HD-2D sprite dalle stesse sagome, dalla 1.48.0 senza l’alone dorato a pixel **[deciso]** Marco): Asteroide maggiore raggio 26, Cristallo 24
     (scia e nucleo chiaro; il corpo prende il colore della resistenza attiva, con un anello al cambio; barra e scheda della pausa restano del tipo di partenza), Artiglio 26 (l’Artiglio con le luci),
     Prisma 24 (con l’anello), Riflesso 24 (gemma d’argento con vetro e due anelli del tipo a X che ruotano, con una luce ciascuno).
   - **Scissione**: pezzi di raggio ×0,72 (il Meteorite gigante ×0,5 come prima); `grp` conta i pezzi vivi: ricompensa, contatore della Protezione planetaria, Sigillo maggiore, anello dorato
