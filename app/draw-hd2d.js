@@ -257,8 +257,8 @@ const GUARD_BODY = GUARD_GRID.map((r, j) => [...r].map((ch, i) =>
   j < 8 ? "." : j === 8 ? (i >= 7 && i <= 10 ? ch : ".") : j <= 16 ? (i >= 12 || i < (j <= 9 ? 6 : j <= 12 ? 5 : j <= 14 ? 6 : j === 15 ? 5 : 4) ? "." : ch) : ch).join(""));
 const GUARD_PIV = { x: 13, y: 17 }, GUARD_STEP = Math.PI / 30, GUARD_HAND = { u: -4, v: -9.5 };
 function guardArmSprite(f, q) {                 // q = passi di 6° dalla verticale (positivi verso destra); u di traverso, v lungo il braccio (in su negativo)
-  return procSprite("guardArm:" + (f ? 1 : 0) + ":" + q, 40, 40, (i, j) => {
-    const P = guardPal(f), th = q * GUARD_STEP, du = i + 0.5 - 20, dv = j + 0.5 - 20;
+  return procSprite("guardArm2:" + (f ? 1 : 0) + ":" + q, 80, 80, (i, j) => {   // dalla 1.50.0 a risoluzione doppia (pixel da 1), stesse misure
+    const P = guardPal(f), th = q * GUARD_STEP, du = (i + 0.5) / 2 - 20, dv = (j + 0.5) / 2 - 20;
     const u = du * Math.cos(th) + dv * Math.sin(th), v = -du * Math.sin(th) + dv * Math.cos(th);
     if (v > -17 && v <= -16 && Math.abs(u) < 1) return P.g;                    // bocca
     if (v > -16 && v <= -15 && Math.abs(u) < 1) return P.G;
@@ -275,10 +275,10 @@ function guardLeftArm(x, th, d, pal, back) {
   const { u, v } = GUARD_HAND, [tx, ty] = P(GUARD_PIV.x + u * Math.cos(th) - v * Math.sin(th), GUARD_PIV.y + u * Math.sin(th) + v * Math.cos(th));
   const [ax, ay] = P(3.5, 16.5), l1 = 5.5 * PX, l2 = 7.5 * PX, D = Math.hypot(tx - ax, ty - ay), k = Math.min(1, (l1 + l2 - 0.5) / D);
   const hx = ax + (tx - ax) * k, hy = ay + (ty - ay) * k, [ex, ey] = elbow(ax, ay, hx, hy, l1, l2, d);
-  const sq = (px, py, w, col) => { ctx.fillStyle = col; ctx.fillRect(Math.round(px / PX - w / 2) * PX, Math.round(py / PX - w / 2) * PX, w * PX, w * PX); };
-  if (!back) { sq(hx, hy, 4, pal.k); sq(hx, hy, 2, pal.S); ctx.fillStyle = pal.H; ctx.fillRect(Math.round(hx / PX - 1) * PX, Math.round(hy / PX - 1) * PX, PX, PX); return; }
-  for (const [w, col] of [[3, pal.k], [1, pal.S]]) for (const [x0, y0, x1, y1] of [[ax, ay, ex, ey], [ex, ey, hx, hy]]) {
-    const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / PX) + 1;
+  const sq = (px, py, w, col) => { ctx.fillStyle = col; ctx.fillRect(Math.round(px - w / 2), Math.round(py - w / 2), w, w); };   // pixel da 1 (1.50.0), contorno da 1
+  if (!back) { sq(hx, hy, 6, pal.k); sq(hx, hy, 4, pal.S); ctx.fillStyle = pal.H; ctx.fillRect(Math.round(hx - 2), Math.round(hy - 2), 2, 2); return; }
+  for (const [w, col] of [[4, pal.k], [2, pal.S]]) for (const [x0, y0, x1, y1] of [[ax, ay, ex, ey], [ex, ey, hx, hy]]) {
+    const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0)) + 1;
     for (let i = 0; i <= n; i++) sq(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, w, col);
   }
 }
@@ -425,10 +425,37 @@ function motes() {
 // roccia girata di rot, luce fissa in alto a sinistra: si vede ruotare il volume, non l’immagine
 // lettere: k contorno · a-e metallo dal più scuro · 1-5 colore del tipo (rampa, 3 = base) · w bianco caldo · y luce gialla · v vuoto · o arancione · n elastico
 function turretPal(c) { const P = ramp(c); return Object.assign({ k: OUTLINE, w: "#fffbea", y: "#ffd27a", v: "#0a0418", o: "#ff9a4a", n: "#c9b28a" }, METAL, { 1: P[1], 2: P[2], 3: P[3], 4: P[4], 5: P[5] }); }
-function turretSprite(id, c) { return gridSprite("t:" + id + ":" + c, TURRET_GRID[id], turretPal(c)); }
+// griglia doppia (1.50.0): ogni pixel diventa 2×2; contorno sottile da 1 px (resta solo il lato verso il fuori, le righe interne
+// tengono il lato in alto e a sinistra) e rilievo lungo il contorno (luce in alto a sinistra, ombra in basso a destra) [Claude]
+const FINE_UP = { a: "b", b: "c", c: "d", d: "e", 1: "2", 2: "3", 3: "4", 4: "5" }, FINE_DN = { b: "a", c: "b", d: "c", e: "d", 2: "1", 3: "2", 4: "3", 5: "4" };
+const FINE = new Map();
+function fineGrid(rows) {
+  let out = FINE.get(rows); if (out) return out;
+  const h = rows.length, w = Math.max(...rows.map((r) => r.length)), at = (i, j) => (i < 0 || j < 0 || j >= h || i >= w ? "." : rows[j][i] || ".");
+  const o = Array.from({ length: h * 2 }, () => new Array(w * 2).fill("."));
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const ch = at(i, j); if (ch === ".") continue;
+    const edge = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([u, v]) => at(i + u, j + v) === ".");
+    for (let dj = 0; dj < 2; dj++) for (let di = 0; di < 2; di++) {
+      const sx = di ? 1 : -1, sy = dj ? 1 : -1, H = at(i + sx, j), V = at(i, j + sy), D = at(i + sx, j + sy);
+      let c = ch;
+      if (ch === "k") {
+        if (edge) c = H === "." || V === "." || D === "." ? "k" : H !== "k" ? H : V !== "k" ? V : "k";
+        else c = di && H !== "k" ? H : dj && V !== "k" ? V : "k";
+      } else {                                    // rilievo solo lungo il contorno: lato in alto o a sinistra più chiaro, in basso o a destra più scuro
+        const eH = H === "k" || H === ".", eV = V === "k" || V === ".";
+        if (((!di && eH) || (!dj && eV)) && FINE_UP[ch]) c = FINE_UP[ch];
+        else if (((di && eH) || (dj && eV)) && FINE_DN[ch]) c = FINE_DN[ch];
+      }
+      o[j * 2 + dj][i * 2 + di] = c;
+    }
+  }
+  out = o.map((r) => r.join("")); FINE.set(rows, out); return out;
+}
+function turretSprite(id, c) { return gridSprite("t2:" + id + ":" + c, fineGrid(TURRET_GRID[id]), turretPal(c)); }
 function hdTurret(id, x, g, c, s) {
   groundShadow(x + 3, g - 1, 15, 0.45);
-  blit(turretSprite(id, c), x, g, 8, 16);
+  blit(turretSprite(id, c), x, g, 16, 32, false, 1);
   const a = ctx.globalAlpha;
   if (id === "sky") { light(x - 5, g - 27, 12, "#ffb070", 0.7 * a); light(x + 5, g - 27, 12, "#ffb070", 0.7 * a); light(x, g - 5, 16, "#ffd27a", 0.45 * a); }
   else if (id === "laser") { const f = 0.85 + 0.15 * Math.sin(clock * 5); light(x, g - 26, 34, c, 0.9 * f * a); light(x, g - 27, 9, "#ffffff", 0.6 * a); }
@@ -459,8 +486,8 @@ function pixelOrb(x, y, R, col, t) {   // R in pixel da PX, come prima; disegnat
 // la luce resta fissa in alto a sinistra mentre la canna gira
 function aeroBarrel(c, fr, N) {
   const a = fr / N * 6.2832, ca = Math.cos(a), sa = Math.sin(a), P = ramp(c), M = [METAL.a, METAL.b, METAL.c, METAL.d, METAL.e];
-  return procSprite("aeroBarrel:" + c + ":" + fr + ":" + N, 35, 35, (i, j) => {
-    const dx = i - 17, dy = j - 17, u = dx * ca + dy * sa, v = -dx * sa + dy * ca;
+  return procSprite("aeroBarrel2:" + c + ":" + fr + ":" + N, 70, 70, (i, j) => {   // dalla 1.50.0 a risoluzione doppia (pixel da 1)
+    const dx = (i - 34.5) / 2, dy = (j - 34.5) / 2, u = dx * ca + dy * sa, v = -dx * sa + dy * ca;
     const hw = u < -3.5 || u > 14.2 ? 0 : u < 1.5 ? 3.4 : u < 11 ? 2.4 : 3.1;
     if (Math.abs(v) > hw) return null;
     if (u > 13.3 && Math.abs(v) < 1.3) return "#0a0418";                         // bocca
@@ -476,7 +503,7 @@ function hdTurretExtra(id, x, g, c, a, s) {
   if (id === "disr") {
     for (const s of [-1, 1]) {
       const dy = Math.sin(clock * 2.6 + s) * 1.6;
-      blit(gridSprite("disrDrone:" + c, DISR_DRONE, turretPal(c)), x + s * 8, g - 21 + dy, 3.5, 3.5);
+      blit(gridSprite("disrDrone2:" + c, fineGrid(DISR_DRONE), turretPal(c)), x + s * 8, g - 21 + dy, 7, 7, false, 1);
       light(x + s * 8, g - 21 + dy, 14, c, 0.6 * a);
     }
     light(x, g - 15, 10, c, 0.5 * a);
@@ -492,8 +519,8 @@ function hdTurretExtra(id, x, g, c, a, s) {
       ang = s.__aim; rec = s.__rec;
     }
     const N = 48, fr = ((Math.round(ang / 6.2832 * N) % N) + N) % N, back = rec * 3;
-    blit(aeroBarrel(c, fr, N), x - Math.cos(ang) * back, g - 12 - Math.sin(ang) * back, 17, 17);
-    blit(procSprite("aeroCap", 5, 5, (i, j) => { const d = Math.hypot(i - 2, j - 2); return d > 2.4 ? null : i + j < 3 ? METAL.e : i + j < 5 ? METAL.d : METAL.b; }), x, g - 12, 3.5, 3.5);
+    blit(aeroBarrel(c, fr, N), x - Math.cos(ang) * back, g - 12 - Math.sin(ang) * back, 35.5, 35.5, false, 1);
+    blit(procSprite("aeroCap2", 10, 10, (i, j) => { const u = (i - 4.5) / 2, v = (j - 4.5) / 2, d = Math.hypot(u, v); return d > 2.4 ? null : u + v < -1 ? METAL.e : u + v < 1 ? METAL.d : METAL.b; }), x, g - 12, 6, 6, false, 1);
     if (rec > 0.3) { const mx = x + Math.cos(ang) * 30, my = g - 12 + Math.sin(ang) * 30; pixelOrb(mx, my, 2, "#fff6b0", clock); light(mx, my, 26, "#ffd27a", rec); }
     light(x - 9, g - 5, 8, "#ffd27a", 0.6 * a); light(x + 9, g - 5, 8, "#ffd27a", 0.6 * a);
   }
@@ -684,8 +711,8 @@ guardianShape = function guardianShape(x, mirror) {               // HD-2D: spri
   const f = frenzyOn(player), a = ctx.globalAlpha, d = mirror ? -1 : 1;
   if (!mirror) groundShadow(x + 3, GROUND_Y - 1, 13, 0.45 * a);
   const th = armAim(player) + Math.PI / 2, q = Math.round(th / GUARD_STEP);   // braccio verso la mira (1.43.3), a passi di 6°
-  blit(gridSprite("guardBody:" + (f ? 1 : 0), GUARD_BODY, guardPal(f)), x, GROUND_Y, 9.5, 30, mirror);
-  blit(guardArmSprite(f, q), x, GROUND_Y, 21 - (GUARD_PIV.x - 9.5), 21 - (GUARD_PIV.y - 30), mirror);   // procSprite: contorno di 1 pixel attorno
+  blit(gridSprite("guardBody2:" + (f ? 1 : 0), fineGrid(GUARD_BODY), guardPal(f)), x, GROUND_Y, 19, 60, mirror, 1);   // griglia doppia (1.50.0)
+  blit(guardArmSprite(f, q), x, GROUND_Y, 41 - (GUARD_PIV.x - 9.5) * 2, 41 - (GUARD_PIV.y - 30) * 2, mirror, 1);   // procSprite: contorno di 1 pixel attorno
   guardLeftArm(x, q * GUARD_STEP, d, guardPal(f), true);    // braccio sinistro davanti alla testa, come nella classica (1.43.4, Marco)
   guardLeftArm(x, q * GUARD_STEP, d, guardPal(f), false);
   const glowC = f ? "#ffb347" : "#7fe8ff", m = muzzle({ x: 0, aim: armAim(player) });   // luce sulla bocca del cannone
@@ -1149,7 +1176,7 @@ Object.assign(FX, {
     for (const tx of [14, W - 14]) {
       const px = x0 + (tx - x0) * k, py = y0 + (o.y - y0) * k;
       ctx.globalAlpha = k >= 1 ? a : 1;
-      blit(gridSprite("disrDrone:" + c, DISR_DRONE, turretPal(c)), px, py, 3.5, 3.5);
+      blit(gridSprite("disrDrone2:" + c, fineGrid(DISR_DRONE), turretPal(c)), px, py, 7, 7, false, 1);
       ctx.globalAlpha = 1; light(px, py, 16, c, 0.7 * (k >= 1 ? a : 1));
     }
   },

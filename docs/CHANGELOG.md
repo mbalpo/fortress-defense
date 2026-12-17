@@ -3,6 +3,17 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.50.0 — Torrette e guardiano HD-2D a 1 px
+
+- **Torrette e guardiano a 1 px** (DESIGN.md § 6, decisione di Marco del 17/12/2026): in `draw-hd2d.js` la nuova `fineGrid` raddoppia le griglie
+  di `TURRET_GRID`, `GUARD_BODY` e `DISR_DRONE` con contorno sottile da 1 px e rilievo lungo il contorno **[Claude]**; canna e cappuccio dell’Aeroblast
+  e braccio col cannone del guardiano sono calcolati a risoluzione doppia; braccio sinistro e mano del guardiano disegnati con pixel da 1. Stesse misure di prima.
+- Restano a 2 px: sprite dei proiettili, icone degli stati, barre, cielo e terreno.
+- Nessuna regola cambia. Versione 1.50.0 (`APP_VERSION` e `sw.js`).
+- Test: `npm test` tutti verdi. Schermate HD-2D rigenerate e controllate (`node tests/tools/hd2d-shots.js`), confronto prima/dopo in `docs/anteprime/torrette-*`.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (anche HD-2D): torrette e guardiano a 1 px.
+- Checklist: aggiornata (versione 117): gruppo “Torrette e guardiano a 1 px (1.50)” e voce nei valori scelti da Claude.
+
 ## 1.49.0 — Effetti HD-2D a 1 px
 
 - **Effetti a 1 px** (DESIGN.md § 6, decisione di Marco del 17/12/2026): nuova griglia degli effetti `FXP = 1` in `draw-hd2d.js`, usata da `pxDot`, `pxLine`,

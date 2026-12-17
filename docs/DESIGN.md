@@ -273,7 +273,7 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
   “Torri e potenziamenti” della pausa, poi “Torna alle carte”. Questi pulsanti e “Rinnova le carte” si attivano al rilascio, come le carte.
 
 - **Grafica: Classica o HD-2D** (1.13.0) **[deciso]** (Marco): pulsante “Grafica: … ⇄” nel **menu principale** (non durante le ondate): la scelta si salva
-  nelle impostazioni e la pagina si ricarica da sola, perché il disegno si sceglie al caricamento. Di base la classica. HD-2D: pixel art a 2 px logici (dalla 1.48-1.49 nemici ed effetti a 1 px, sotto) con luci
+  nelle impostazioni e la pagina si ricarica da sola, perché il disegno si sceglie al caricamento. Di base la classica. HD-2D: pixel art a 2 px logici (dalla 1.48-1.50 nemici, effetti, torrette e guardiano a 1 px, sotto) con luci
   additive, cielo stellato fino all’orizzonte, sprite generati dal codice; testi nello stesso carattere (leggibilità). Aspetto **[Claude]** (proposta approvata
   da Marco a fasi, catalogo `docs/catalogo-grafico-alternativo.html`). Fluidità sul telefono da provare: contatore dei fotogrammi al secondo sotto “Liv…”
   nell’HUD, acceso e spento toccando la versione in basso a destra nel menu. **[da provare]**
@@ -333,6 +333,11 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
   scintille, fiamme, fulmini e linee, anelli, sfere che crepitano, dischi, polvere della scena; stesse misure di prima, pixel più piccoli.
   Restano a 2 px **[Claude]**: icone degli stati e barre della vita, sprite dei proiettili (missili, bombe, mine, droni, colpi del Railgun, scudo: disegnati pixel
   per pixel, da rifare insieme alle torrette), torrette, guardiano, cielo e terreno. Da guardare sul telefono: anelli e bordi ora sono tratti sottili.
+  **Torrette e guardiano a 1 px** (1.50.0) **[deciso]** (Marco, 17/12/2026): torrette, canna e cappuccio dell’Aeroblast, droni della Disruption e guardiano
+  (corpo, braccio col cannone, braccio sinistro) stanno sulla griglia di 1 px, stesse misure. Metodo **[Claude]**: le griglie 16×16 non sono ridisegnate a mano;
+  `fineGrid` le raddoppia con il contorno sottile da 1 px e il rilievo lungo il contorno (lato in alto e a sinistra più chiaro, in basso e a destra più scuro);
+  canna dell’Aeroblast e braccio del cannone sono calcolati a risoluzione doppia. Restano a 2 px gli sprite dei proiettili, le icone degli stati, le barre, cielo e terreno.
+  Possibile passo successivo, non deciso: ridisegnare a mano più dettagli (tuta e zaino del guardiano, pannelli delle torrette).
   Disegni **[Claude] [da rivedere]**:
   - navicella: disco di metallo con l’anello del tipo, cupola di vetro e tre luci che si accendono a turno (in HD-2D ondeggia);
   - cristallo-cometa: cristallo del tipo con un nucleo di roccia in alto, da cui esce la coda;
