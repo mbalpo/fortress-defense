@@ -178,7 +178,7 @@ const T = [
      /^spenta: .* ✓/m, /^livello 30: esito .* ✓/m, /^frenesia pronta: .* ✓/m, /^HD-2D senza WebGL .* ✓/m, /^partita senza WebGL: .* ✓/m, /^nell’ondata: composizione visibile true .* ✓/m, /^strato senza fusione del browser: .* ✓/m,
      /^in pausa: .* ✓/m, /^bloom spento: .* ✓/m, /^contatore fps acceso: .* ✓/m, /^misure sotto il contatore: disegno .* ✓/m, /^contesto WebGL perso: .* ✓/m]],
   ["v157.js", "1.57.0: fuoco in shader HD-2D (scia del Firewheel e delle combo, fiammata di Alfa, dalla 1.57.1 Area infuocata, dalla 1.57.2 missile della Sky Guard): due passaggi per fotogramma, anche in pausa, ripiego a pixel",
-    [/^HD-2D con WebGL finto: .* ✓/m, /^ondata senza fuoco .* ✓/m, /^scia: sorgenti .* ✓/m, /^fiammata di Alfa: .* ✓/m, /^Area infuocata: sorgenti .* ✓/m, /^missile: sorgenti .* ✓/m, /^in pausa il fuoco resta: .* ✓/m,
+    [/^HD-2D con WebGL finto: .* ✓/m, /^ondata senza fuoco .* ✓/m, /^scia: sorgenti .* ✓/m, /^fiammata di Alfa: .* ✓/m, /^Area infuocata: sorgenti .* ✓/m, /^missile: sorgenti .* ✓/m, /^fuori dal mondo: sorgenti .* ✓/m, /^in pausa il fuoco resta: .* ✓/m,
      /^contesto WebGL del fuoco perso: .* ✓/m, /^classica con WebGL: nessun fuoco .* ✓/m, /^HD-2D senza WebGL \(jsdom\): FIRE .* ✓/m, /^errori JS: nessuno/m]],
   ["braccio.js", "1.43.3: braccio del guardiano verso il bersaglio (tetto, velocità, premendo dritto), colpi dalla bocca del cannone, Clone dalla bocca specchiata",
     [/bocca è GUN: .* ✓/, /senza nemici il braccio resta dritto: .* ✓/, /^in alto a destra .* ✓/m, /^in alto a sinistra .* ✓/m, /^quasi orizzontale .* ✓/m,

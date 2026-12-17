@@ -345,6 +345,9 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
   (6 nei mini-missili) che parte giallo chiaro e diventa rosso in fretta; scia di fumo e luce restano del Canvas; senza WebGL il puntino chiaro di prima.
   Correzione dello shader (1.57.2) **[Claude]**: una lingua prende calore solo dal fuoco che va nella sua stessa direzione, così i getti (missile, Alfa)
   non mandano più lingue verso l’alto dove la direzione non si legge.
+  **Firewheel, fiamma sulla forcella** (1.57.3, Marco 17/12/2026): la fiamma sempre accesa sopra la palla di fuoco della torretta è una lingua sola in shader
+  (raggio 4,5, calore 3,4 che tremola); palla e luce restano del Canvas. **Solo nel campo di battaglia** **[Claude]**: il fuoco in shader vale mentre si disegna
+  il mondo; le torrette disegnate altrove (icone nelle carte, menu) e ogni fuoco fuori dal mondo restano a pixel.
   **Ripiego**: in classica, senza WebGL o col contesto perso, le fiamme a pixel della 1.54.0 (scia), della 1.47.0 (fiammata) e di prima (Area infuocata); il catalogo grafico, fatto in Node
   senza WebGL, mostra il ripiego. Nessuna regola cambia. **[da provare]** sul telefono: fps con scie lunghe e due Alfa.
 

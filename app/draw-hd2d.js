@@ -733,7 +733,9 @@ function hdTurretExtra(id, x, g, c, a, s) {
   else if (id === "beam") { const f = 0.7 + 0.3 * Math.sin(clock * 6); pxDot(x - 1, g - 27, "#ffffff", a); ctx.globalAlpha = a; light(x - 1, g - 26, 22 * f, c, 0.9 * a); }
   else if (id === "wheel") {
     pixelOrb(x, g - 15, 2, "#ff8a3d", clock);
-    pixelFlame(x, g - 17, 8 + 3 * Math.sin(clock * 9), 3, a, 7);
+    const F = fireGL();                          // 1.57.3 [Claude]: la fiamma sempre accesa sulla forcella in shader (una lingua sola); senza WebGL a pixel
+    if (F) F.add(x, g - 15, 4.5, a * (3.4 + 0.6 * Math.sin(clock * 9)), 0, -1);
+    else pixelFlame(x, g - 17, 8 + 3 * Math.sin(clock * 9), 3, a, 7);
     light(x, g - 17, 26, "#ff8a3d", 0.8 * a);
   } else if (id === "hive") {
     for (let k = 0; k < 3; k++) {                // api che girano attorno all’alveare
@@ -1032,7 +1034,7 @@ drawSky = function drawSky() {
 // battaglia: terreno, effetti a terra, cupola, sprite; luci tutte insieme sopra una leggera penombra; atmosfera; zoccolo
 drawWorld = function drawWorld() {
   HD.lights = [];
-  const F = fireGL(); if (F) F.reset();            // fuoco in shader (1.57.0): sorgenti di questo fotogramma
+  fireOpen = true; const F = fireGL(); if (F) F.reset();   // fuoco in shader (1.57.0): sorgenti di questo fotogramma
   drawGround();
   for (const o of ents) if (o.under) o.draw();   // aree a terra (Area infuocata, varchi) sotto i nemici
   drawDomeFill();
@@ -1289,9 +1291,11 @@ const GIFT_PIX = {
 // di calore durante il mondo e si incollano tutte insieme (fireFlush, una volta per fotogramma, sopra le entità e sotto l’HUD); senza WebGL
 // fireGL() è null e si disegnano le fiamme a pixel di prima. Dove si aggiunge altro fuoco (ranger, combo): F.add(x, y, raggio, calore, dx, dy),
 // con le sorgenti distanti circa metà del raggio e calore fino a 1 (più fitte il cuore satura in bianco); una sorgente da sola (una lingua) vuole calore 2–4.
-const fireGL = () => (typeof FIRE !== "undefined" && FIRE && FIRE.ok ? FIRE : null);
+// 1.57.3: solo mentre si disegna il mondo (fireOpen); fuori (icone delle torrette nelle carte, menu) le fiamme restano a pixel
+let fireOpen = false;
+const fireGL = () => (fireOpen && typeof FIRE !== "undefined" && FIRE && FIRE.ok ? FIRE : null);
 function fireFlush() {
-  const F = fireGL(); if (!F || !F.count()) return;
+  const F = fireGL(); fireOpen = false; if (!F || !F.count()) return;
   const b = F.render(typeof clock === "number" ? clock : 0); if (!b) return;
   ctx.imageSmoothingEnabled = false; ctx.drawImage(F.canvas, b.x, b.y, b.w, b.h, b.x, b.y, b.w, b.h); ctx.imageSmoothingEnabled = true;
 }

@@ -3,6 +3,17 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.57.3 — Fiamma sulla forcella del Firewheel col fuoco in shader
+
+- Richiesta di Marco (DESIGN.md § 6, “Fuoco in shader”): in HD-2D con WebGL la fiamma sempre accesa sulla forcella della torretta Firewheel è una lingua in shader;
+  senza WebGL e in classica la fiamma a pixel di prima.
+- `app/draw-hd2d.js`: `fireOpen`, il fuoco in shader vale solo mentre si disegna il mondo (da `drawWorld` a `fireFlush`); fuori (icone delle torrette nelle carte,
+  menu) le fiamme restano a pixel, altrimenti sparivano.
+- Versione 1.57.3 (terzo numero: passo dello stesso blocco). Nessuna regola cambia.
+- Test: `npm test` tutti verdi; `tests/v157.js` controlla anche che fuori dal mondo non si aggiungano sorgenti. Prova nel browser con WebGL vero, a confronto con la fiamma a pixel.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (in Node non c’è WebGL: mostra il ripiego, invariato).
+- Checklist: aggiornata (versione 128): voce della forcella del Firewheel e delle icone nelle carte nel gruppo “Fuoco in shader (1.57)”.
+
 ## 1.57.2 — Fiamma del missile della Sky Guard col fuoco in shader
 
 - Prova chiesta da Marco, poi “più corta e chiara” (DESIGN.md § 6, “Fuoco in shader”): in HD-2D con WebGL `FX.missile` aggiunge un getto corto all’indietro

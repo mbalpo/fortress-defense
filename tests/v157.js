@@ -57,6 +57,9 @@ const spy = (F) => { const log = []; const add = F.add; F.add = function (...a) 
   const Mi = A.filter((a) => Math.abs(a[4] + Math.cos(-1)) < 1e-6 && Math.abs(a[5] + Math.sin(-1)) < 1e-6);
   const back = Mi.length && Mi.every((a) => (a[0] - 200) * Math.cos(-1) + (a[1] - 400) * Math.sin(-1) < 0);
   console.log("missile: sorgenti", Mi.length, "· dietro e all’indietro", back, "· più calde alla bocca", Mi.length > 1 && Mi[0][3] > Mi[Mi.length - 1][3], ok(Mi.length >= 4 && back && Mi[0][3] > Mi[Mi.length - 1][3]));
+  // 1.57.3: fuori dal disegno del mondo (icone, menu) niente sorgenti: le fiamme restano a pixel
+  A.length = 0; X.FX.fireTrail([{ x: 50, y: 50, t: 1 }, { x: 60, y: 50, t: 1 }], 2);
+  console.log("fuori dal mondo: sorgenti", A.length, ok(A.length === 0));
   X.pauseGame(); d0 = L.draws; g.frame();
   console.log("in pausa il fuoco resta:", L.draws - d0, "passaggi", ok(X.state() === "pause" && L.draws - d0 === 2));
   F.canvas.dispatchEvent(new g.win.Event("webglcontextlost")); d0 = L.draws; g.frame();
