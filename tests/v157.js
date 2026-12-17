@@ -1,4 +1,4 @@
-// 1.57.0 (DESIGN.md § 6 “Fuoco in shader”): le fiamme HD-2D (scia del Firewheel e delle combo, fiammata del ranger Alfa) disegnate da WebGL.
+// 1.57.0 (DESIGN.md § 6 “Fuoco in shader”): le fiamme HD-2D (scia del Firewheel e delle combo, fiammata del ranger Alfa; dalla 1.57.1 l’Area infuocata) disegnate da WebGL.
 // Con un WebGL finto: sorgenti raccolte durante il mondo e disegnate in due passaggi (calore, fiamme) una volta per fotogramma, anche col bloom
 // spento e in pausa; direzione del getto di Alfa; classica e senza WebGL: nessun fuoco in shader; contesto perso: si torna alle fiamme a pixel.
 const { makeGame } = require("./bot.js");
@@ -48,6 +48,10 @@ const spy = (F) => { const log = []; const add = F.add; F.add = function (...a) 
   const dir = J.length && J.every((a) => Math.abs(a[4] - Math.cos(-1.2)) < 1e-6 && Math.abs(a[5] - Math.sin(-1.2)) < 1e-6);
   const wid = J.length > 2 && J[J.length - 1][2] > J[0][2] * 2;
   console.log("fiammata di Alfa: sorgenti", J.length, "· nella direzione del getto", dir, "· più larga in punta", wid, ok(J.length > 8 && dir && wid));
+  // 1.57.1: Area infuocata della Sky Guard (raggio 34: 8 lingue sul bordo e 5 al centro)
+  A.length = 0; X.spawnEnt({ x: 120, y: 330, r: 34, t: 3, age: 1, dead: false, under: true, update() {}, draw() { X.FX.fireField(this); } }); g.frame();
+  const Z = A.filter((a) => a[3] > 1.5);   // le lingue isolate hanno calore oltre 1 (scia e getto al massimo 1)
+  console.log("Area infuocata: sorgenti", Z.length, "(8 sul bordo e 5 al centro) · verso l’alto", Z.every((a) => a[5] === -1), ok(Z.length === 13 && Z.every((a) => a[5] === -1)));
   X.pauseGame(); d0 = L.draws; g.frame();
   console.log("in pausa il fuoco resta:", L.draws - d0, "passaggi", ok(X.state() === "pause" && L.draws - d0 === 2));
   F.canvas.dispatchEvent(new g.win.Event("webglcontextlost")); d0 = L.draws; g.frame();

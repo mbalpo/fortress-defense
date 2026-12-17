@@ -337,8 +337,11 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
   verso l’alto. La luce morbida attorno resta quella di `light()`.
   Dove si usa: **scia del Firewheel** (e quindi le combo **Droni incendiari** e **Fulmini di fuoco**): una sorgente ogni 2 px di strada, raggio e calore dall’età
   della scia, fiamme verso l’alto; **fiammata del ranger Alfa**: getto di lanciafiamme verso il bersaglio, stretto e chiaro alla bocca, più largo, rosso e
-  sfrangiato in punta (prima era la scia del Firewheel stesa lungo il getto). Per altro fuoco (Area infuocata della Sky Guard, combo future) basta aggiungere sorgenti.
-  **Ripiego**: in classica, senza WebGL o col contesto perso, le fiamme a pixel della 1.54.0 (scia) e della 1.47.0 (fiammata); il catalogo grafico, fatto in Node
+  sfrangiato in punta (prima era la scia del Firewheel stesa lungo il getto); **Area infuocata della Sky Guard** (1.57.1, Marco 17/12/2026): una sorgente
+  per ogni lingua del disegno a pixel (sul bordo dell’ovale, una ogni 4,5 px circa, e cinque più grandi al centro) che pulsa; brace a terra, braci e luce restano
+  del Canvas **[Claude]** (un tappeto fitto di sorgenti dava una macchia senza lingue). Per altro fuoco (combo future) basta aggiungere sorgenti:
+  sorgenti fitte a metà raggio con calore fino a 1, una sorgente da sola (una lingua) con calore 2–4.
+  **Ripiego**: in classica, senza WebGL o col contesto perso, le fiamme a pixel della 1.54.0 (scia), della 1.47.0 (fiammata) e di prima (Area infuocata); il catalogo grafico, fatto in Node
   senza WebGL, mostra il ripiego. Nessuna regola cambia. **[da provare]** sul telefono: fps con scie lunghe e due Alfa.
 
 - **Popup opzioni** **[deciso]** (Marco, 17/12/2026): nella schermata principale, accorpare tutte le opzioni di attivazione/disattivazione in una schermata che si apre a popup in sovraimpressione, con switch a lato del nome dell’opzione (o barra, nel caso del volume)

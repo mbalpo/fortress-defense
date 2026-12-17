@@ -190,7 +190,8 @@ window.FORTRESS_FIRE_CREATE = function (W, H) {
     get ok() { return !lost; },
     count() { return n; },
     reset() { n = 0; x0 = y0 = 1e9; x1 = y1 = -1e9; },
-    // sorgente di calore: centro (x, y), raggio r, calore k (0–1), direzione della fiamma (dx, dy; verso l’alto: 0, -1)
+    // sorgente di calore: centro (x, y), raggio r, calore k (circa 0–1 con sorgenti fitte a metà raggio;
+    // una sorgente da sola, lingua isolata, vuole 2–4), direzione della fiamma (dx, dy; verso l’alto: 0, -1)
     add(x, y, r, k, dx, dy) {
       if (n >= MAX || k <= 0.01 || r <= 0) return;
       const l = Math.hypot(dx, dy) || 1, fx = dx / l, fy = dy / l, o = n * 48;

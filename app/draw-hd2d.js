@@ -1287,8 +1287,8 @@ const GIFT_PIX = {
 };
 // fuoco in shader (1.57.0, DESIGN.md § 6 “Fuoco in shader”, app/bloom.js): con WebGL le fiamme non si disegnano subito, si raccolgono come sorgenti
 // di calore durante il mondo e si incollano tutte insieme (fireFlush, una volta per fotogramma, sopra le entità e sotto l’HUD); senza WebGL
-// fireGL() è null e si disegnano le fiamme a pixel di prima. Dove si aggiunge altro fuoco (ranger, combo): F.add(x, y, raggio, calore 0–1, dx, dy),
-// con le sorgenti distanti circa metà del raggio (più fitte il cuore satura in bianco).
+// fireGL() è null e si disegnano le fiamme a pixel di prima. Dove si aggiunge altro fuoco (ranger, combo): F.add(x, y, raggio, calore, dx, dy),
+// con le sorgenti distanti circa metà del raggio e calore fino a 1 (più fitte il cuore satura in bianco); una sorgente da sola (una lingua) vuole calore 2–4.
 const fireGL = () => (typeof FIRE !== "undefined" && FIRE && FIRE.ok ? FIRE : null);
 function fireFlush() {
   const F = fireGL(); if (!F || !F.count()) return;
@@ -1367,8 +1367,11 @@ Object.assign(FX, {
     ctx.globalAlpha = 1; pixelOrb(x, y, 1, "#fff6b0", age);
     light(x, y, r * 1.6, c, 0.45 * k * fl);
   },
-  fireField(o) {                                 // Sky Guard · Area infuocata; HD-2D: brace a terra (ovale in prospettiva), lingue di fuoco a pixel, scintille, luce calda
-    const fade = Math.min(1, o.t / 0.5, o.age / 0.15), r = o.r, x = o.x, y = o.y, ry = r * 0.62;
+  fireField(o) {                                 // Sky Guard · Area infuocata; HD-2D: brace a terra (ovale in prospettiva), lingue di fuoco a pixel, scintille, luce calda;
+    // dalla 1.57.1 le fiamme in shader [Claude]: una sorgente di calore per ogni lingua del disegno a pixel (sul bordo dell’ovale
+    // e cinque più grandi al centro), che pulsa, fiamme verso l’alto;
+    // la brace a terra e la luce restano del Canvas. Senza WebGL le lingue a pixel di prima
+    const fade = Math.min(1, o.t / 0.5, o.age / 0.15), r = o.r, x = o.x, y = o.y, ry = r * 0.62, F = fireGL();
     const g = ctx.createRadialGradient(x, y, 0, x, y, r);
     g.addColorStop(0, "rgba(120,30,30,0.55)"); g.addColorStop(0.7, "rgba(70,18,40,0.4)"); g.addColorStop(1, "rgba(40,10,30,0)");
     ctx.save(); ctx.globalAlpha = fade; ctx.translate(x, y); ctx.scale(1, ry / r); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.2832); ctx.fill(); ctx.restore();
@@ -1379,6 +1382,20 @@ Object.assign(FX, {
       ctx.fillRect(Math.round((x + Math.cos(a) * d * r) / FXP) * FXP, Math.round((y + Math.sin(a) * d * ry) / FXP) * FXP, FXP, FXP);
     }
     ctx.globalAlpha = 1;
+    if (F) {
+      const n = Math.max(7, Math.round(r / 4.5));
+      for (let k = 0; k < n; k++) {               // fuochi sul bordo dell’ovale, uno per lingua come nel disegno a pixel
+        const an = Math.PI + k * 6.2832 / n, f = 0.5 + 0.5 * Math.sin(o.age * 9 + k * 1.7);
+        F.add(x + Math.cos(an) * r * 0.8, y + Math.sin(an) * ry * 0.8 + 2, 5, fade * (2 + 1.2 * f), 0, -1);   // da sola: calore oltre 1
+      }
+      for (let k = 0; k < 5; k++) {                // fuochi più grandi al centro
+        const an = k * 1.9 + 0.6, d = 0.12 + 0.12 * k, f = 0.5 + 0.5 * Math.sin(o.age * 11 + k * 2.3);
+        F.add(x + Math.cos(an) * d * r, y + Math.sin(an) * d * ry + 2, 6, fade * (2.8 + 1.2 * f), 0, -1);
+      }
+      const fl = 0.85 + 0.15 * Math.sin(o.age * 13) * Math.sin(o.age * 7 + 1);
+      light(x, y - 4, r * 2.4 * fl, "#ff7a3d", 0.75 * fade); light(x, y - 6, r * 1.1, "#ffd27a", 0.5 * fade * fl);
+      return;
+    }
     const n = Math.max(7, Math.round(r / 4.5));
     for (let k = 0; k < n; k++) {                 // lingue sul bordo dell’ovale (prima quelle dietro)
       const a = Math.PI + k * 6.2832 / n, f = 0.5 + 0.5 * Math.sin(o.age * 9 + k * 1.7);

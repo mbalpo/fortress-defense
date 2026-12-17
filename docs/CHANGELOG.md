@@ -3,6 +3,17 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.57.1 — Area infuocata della Sky Guard col fuoco in shader
+
+- Richiesta di Marco: anche l’Area infuocata passa al fuoco in shader (DESIGN.md § 6, “Fuoco in shader”). In HD-2D con WebGL `FX.fireField` aggiunge
+  una sorgente di calore per ogni lingua del disegno a pixel (bordo dell’ovale e cinque al centro), che pulsa; brace, braci e luce restano del Canvas.
+  Senza WebGL e in classica le lingue a pixel di prima. Commenti di `bloom.js` e `draw-hd2d.js`: quanto calore dare a una sorgente da sola (2–4).
+- Versione 1.57.1 (terzo numero: passo successivo dello stesso blocco). Nessuna regola cambia.
+- Test: `npm test` tutti verdi; `tests/v157.js` controlla anche l’Area infuocata (13 sorgenti con raggio 34, fiamme verso l’alto).
+  Prova nel browser con WebGL vero, a confronto con la versione a pixel.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (in Node non c’è WebGL: mostra il ripiego a pixel, invariato).
+- Checklist: aggiornata (versione 126): voce dell’Area infuocata nel gruppo “Fuoco in shader (1.57)”.
+
 ## 1.57.0 — Fuoco in shader: scia del Firewheel, combo e fiammata di Alfa
 
 - **Decisione** (DESIGN.md § 6, “Fuoco in shader”, Marco 17/12/2026): in HD-2D le fiamme le disegna WebGL; scelta la versione sfumata
