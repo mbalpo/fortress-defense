@@ -110,3 +110,124 @@ window.FORTRESS_BLOOM_CREATE = function (source, overlay) {
     drop() { grabbed = false; },
   };
 };
+
+// Planet Defense · fuoco in shader (1.57.0, DESIGN.md § 6 “Fuoco in shader”) [Claude]: le fiamme della grafica HD-2D (scia del Firewheel e delle combo
+// Droni incendiari e Fulmini di fuoco, fiammata del ranger Alfa; pronto per altre) disegnate da WebGL in un canvas a parte, grande quanto la griglia
+// logica (360 × 640: un pixel del gioco = un pixel del fuoco), che il Canvas 2D incolla nel mondo prima dell’HUD. Così il fuoco sta sotto l’HUD,
+// si vede anche col bloom spento e in pausa, e il bloom lo fa brillare come tutto il resto.
+// Chi disegna aggiunge “sorgenti di calore” (add: centro, raggio, calore 0–1, direzione in cui va la fiamma); il primo passaggio le somma in una mappa
+// del calore a metà risoluzione (con la direzione media), il secondo ne ricava le fiamme: lingue di rumore che scorrono nella direzione della fiamma,
+// colori dalla brace rossa al cuore chiaro e faville; la luce morbida attorno la mette chi disegna (light). Ai bordi, dove il calore è poco, le fiamme piegano verso l’alto.
+// Senza WebGL FORTRESS_FIRE_CREATE restituisce null e si disegnano le fiamme di prima (Canvas). Nessuna regola di gioco passa di qui.
+window.FORTRESS_FIRE_CREATE = function (W, H) {
+  const cv = document.createElement("canvas");
+  cv.width = W; cv.height = H;
+  let gl = null;
+  try { gl = cv.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: false }); } catch (e) { gl = null; }
+  if (!gl) return null;
+  const HW = Math.ceil(W / 2), HH = Math.ceil(H / 2), MAX = 1500;   // mappa del calore a metà risoluzione; sorgenti per fotogramma al massimo
+  const PREC = "#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n";
+  // sorgenti: un quadrato per sorgente; p in pixel del gioco (y verso il basso)
+  const VS_HEAT = "attribute vec2 p; attribute vec4 a; attribute vec2 f; uniform vec2 S; varying vec2 q; varying vec4 b; varying vec2 g;" +
+    " void main() { q = p; b = a; g = f; gl_Position = vec4(p.x / S.x * 2.0 - 1.0, 1.0 - p.y / S.y * 2.0, 0.0, 1.0); }";
+  const FS_HEAT = PREC + "varying vec2 q; varying vec4 b; varying vec2 g;" +
+    " void main() { vec2 d = (q - b.xy) / b.z; float w = b.w * 0.2 * exp(-2.5 * dot(d, d)); if (dot(d, d) > 1.0) w = 0.0;" +
+    " gl_FragColor = vec4(w, w * (0.5 + 0.5 * g.x), w * (0.5 + 0.5 * g.y), 1.0); }";
+  const VS_FIRE = "attribute vec2 p; uniform vec2 S; varying vec2 q; void main() { q = p; gl_Position = vec4(p.x / S.x * 2.0 - 1.0, 1.0 - p.y / S.y * 2.0, 0.0, 1.0); }";
+  const FS_FIRE = PREC + "varying vec2 q; uniform sampler2D h; uniform vec2 S; uniform float T;" +
+    " float hs(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }" +
+    " float ns(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);" +
+    "   return mix(mix(hs(i), hs(i + vec2(1.0, 0.0)), f.x), mix(hs(i + vec2(0.0, 1.0)), hs(i + vec2(1.0, 1.0)), f.x), f.y); }" +
+    " vec4 H(vec2 p) { return texture2D(h, vec2(p.x / S.x, 1.0 - p.y / S.y)); }" +
+    " void main() {" +
+    "   vec2 p = floor(q) + 0.5; vec4 h0 = H(p); float t = T;" +
+    "   vec4 hf = h0 + H(p + vec2(6.0, 0.0)) + H(p - vec2(6.0, 0.0)) + H(p + vec2(0.0, 6.0)) + H(p - vec2(0.0, 6.0));" +   // direzione media della fiamma
+    "   vec2 fl = vec2(0.0, -1.0); if (hf.r > 0.012) { vec2 g = hf.gb / hf.r * 2.0 - 1.0; if (length(g) > 0.2) fl = normalize(g); }" +    // dove non c’è calore: verso l’alto
+"   vec2 sd = vec2(-fl.y, fl.x); float s = dot(p, fl), u = dot(p, sd);" +
+    "   float L = 6.0 + 34.0 * pow(ns(vec2(u * 0.19 + sin(s * 0.05) * 0.4, t * 2.2 - s * 0.012)) * 0.75 + ns(vec2(u * 0.07, t * 0.9)) * 0.25, 2.0);" +   // altezza della lingua in questa colonna
+    "   vec2 pw = p + sd * (ns(vec2(s * 0.09 - t * 2.3, u * 0.05)) - 0.5) * 5.0;" +             // bordi che ondeggiano
+    "   float v = H(pw).r * 1.05;" +
+    "   for (int k = 1; k <= 10; k++) { float d = float(k) * 2.6; v = max(v, H(pw - fl * d).r * pow(max(0.0, 1.0 - d / L), 0.75)); }" +   // calore indietro, sfuma con la distanza
+    "   float n = ns(vec2(u * 0.4, s * 0.21 - t * 8.0));" +                                     // tremito che scorre lungo la fiamma
+    "   v = v * (0.7 + 0.6 * n) * 2.1;" +
+    "   v = floor(v * 12.0 + hs(p + floor(t * 12.0)) * 0.2) / 12.0;" +                       // gradini sottili (griglia a 1 px) con un filo di grana
+    // 1.57.0: Marco ha provato una via di mezzo più a pixel (fasce nette, retino, 15 al secondo) e ha preferito questa versione sfumata
+    "   vec3 c = mix(vec3(0.36, 0.07, 0.09), vec3(0.85, 0.27, 0.23), smoothstep(0.16, 0.34, v));" +
+    "   c = mix(c, vec3(1.0, 0.54, 0.24), smoothstep(0.34, 0.54, v)); c = mix(c, vec3(1.0, 0.82, 0.4), smoothstep(0.54, 0.76, v));" +
+    "   c = mix(c, vec3(1.0, 0.97, 0.84), smoothstep(0.78, 1.05, v));" +
+    "   float a = smoothstep(0.12, 0.26, v) * (0.6 + 0.4 * smoothstep(0.26, 0.46, v));" +
+"   vec2 cell = vec2(u / 5.0, (s - t * 26.0) / 5.0), ci = floor(cell), cf = fract(cell) - 0.5;" +       // faville che volano via
+    "   float sp = step(0.955, hs(ci)) * step(length(cf), 0.22) * smoothstep(0.08, 0.3, H(p - fl * 12.0).r) * (1.0 - smoothstep(0.2, 0.4, h0.r));" +
+    "   vec3 col = c * a; float al = a;" +
+    "   col = mix(col, vec3(1.0, 0.9, 0.6), sp); al = max(al, sp);" +
+    "   gl_FragColor = vec4(col, al); }";
+  function program(vs, fs, names) {
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+    const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    const u = {}; for (const n of names) u[n] = gl.getUniformLocation(p, n);
+    return { p, u, a: { p: gl.getAttribLocation(p, "p"), a: gl.getAttribLocation(p, "a"), f: gl.getAttribLocation(p, "f") } };
+  }
+  let PH, PF, heat, hfb, vb, qb;
+  try {
+    PH = program(VS_HEAT, FS_HEAT, ["S"]); PF = program(VS_FIRE, FS_FIRE, ["S", "h", "T"]);
+    heat = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, heat);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, HW, HH, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    hfb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, hfb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, heat, 0);
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error("framebuffer");
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    vb = gl.createBuffer(); qb = gl.createBuffer();
+  } catch (e) { return null; }
+  let lost = false;
+  cv.addEventListener("webglcontextlost", (e) => { e.preventDefault(); lost = true; });
+  const data = new Float32Array(MAX * 6 * 8);    // per vertice: posizione (2), centro, raggio, calore (4), direzione (2)
+  let n = 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  return {
+    canvas: cv,
+    get ok() { return !lost; },
+    count() { return n; },
+    reset() { n = 0; x0 = y0 = 1e9; x1 = y1 = -1e9; },
+    // sorgente di calore: centro (x, y), raggio r, calore k (0–1), direzione della fiamma (dx, dy; verso l’alto: 0, -1)
+    add(x, y, r, k, dx, dy) {
+      if (n >= MAX || k <= 0.01 || r <= 0) return;
+      const l = Math.hypot(dx, dy) || 1, fx = dx / l, fy = dy / l, o = n * 48;
+      const c = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]];
+      for (let i = 0; i < 6; i++) data.set([x + c[i][0] * r, y + c[i][1] * r, x, y, r, k, fx, fy], o + i * 8);
+      n++;
+      x0 = Math.min(x0, x - r); y0 = Math.min(y0, y - r); x1 = Math.max(x1, x + r); y1 = Math.max(y1, y + r);
+    },
+    // disegna le fiamme del fotogramma; restituisce il rettangolo da incollare (in pixel del gioco) o null; t = tempo del gioco in s
+    render(t) {
+      if (lost || !n) { this.reset(); return null; }
+      const M = 30, bx = Math.max(0, Math.floor(x0 - M)), by = Math.max(0, Math.floor(y0 - M)),   // margine per lingue, faville e velo
+        bw = Math.min(W, Math.ceil(x1 + M)) - bx, bh = Math.min(H, Math.ceil(y1 + M)) - by;
+      if (bw <= 0 || bh <= 0) { this.reset(); return null; }
+      // 1) mappa del calore: somma delle sorgenti
+      gl.bindFramebuffer(gl.FRAMEBUFFER, hfb); gl.viewport(0, 0, HW, HH);
+      gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+      gl.useProgram(PH.p); gl.uniform2f(PH.u.S, W, H);
+      gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, data.subarray(0, n * 48), gl.STREAM_DRAW);
+      gl.enableVertexAttribArray(PH.a.p); gl.vertexAttribPointer(PH.a.p, 2, gl.FLOAT, false, 32, 0);
+      gl.enableVertexAttribArray(PH.a.a); gl.vertexAttribPointer(PH.a.a, 4, gl.FLOAT, false, 32, 8);
+      gl.enableVertexAttribArray(PH.a.f); gl.vertexAttribPointer(PH.a.f, 2, gl.FLOAT, false, 32, 24);
+      gl.drawArrays(gl.TRIANGLES, 0, n * 6);
+      gl.disableVertexAttribArray(PH.a.a); gl.disableVertexAttribArray(PH.a.f);
+      // 2) fiamme, solo nel rettangolo che serve
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.disable(gl.BLEND);
+      gl.enable(gl.SCISSOR_TEST); gl.scissor(bx, H - by - bh, bw, bh); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.useProgram(PF.p); gl.uniform2f(PF.u.S, W, H); gl.uniform1f(PF.u.T, t % 600);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, heat); gl.uniform1i(PF.u.h, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, qb);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([bx, by, bx + bw, by, bx + bw, by + bh, bx, by, bx + bw, by + bh, bx, by + bh]), gl.STREAM_DRAW);
+      gl.enableVertexAttribArray(PF.a.p); gl.vertexAttribPointer(PF.a.p, 2, gl.FLOAT, false, 8, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+      gl.disable(gl.SCISSOR_TEST);
+      this.reset();
+      return { x: bx, y: by, w: bw, h: bh };
+    },
+  };
+};

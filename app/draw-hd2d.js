@@ -1032,6 +1032,7 @@ drawSky = function drawSky() {
 // battaglia: terreno, effetti a terra, cupola, sprite; luci tutte insieme sopra una leggera penombra; atmosfera; zoccolo
 drawWorld = function drawWorld() {
   HD.lights = [];
+  const F = fireGL(); if (F) F.reset();            // fuoco in shader (1.57.0): sorgenti di questo fotogramma
   drawGround();
   for (const o of ents) if (o.under) o.draw();   // aree a terra (Area infuocata, varchi) sotto i nemici
   drawDomeFill();
@@ -1045,6 +1046,7 @@ drawWorld = function drawWorld() {
   for (const o of ents) if (!o.under) o.draw();
   drawDomeEdge();
   ctx.fillStyle = "rgba(12,8,34,0.16)"; ctx.fillRect(0, 0, W, GROUND_Y + GROUND_H);   // penombra: le luci risaltano
+  fireFlush();                                     // fuoco in shader (1.57.0): tutte le fiamme insieme, sopra le entità e sotto le luci e l’HUD
   const L = HD.lights; HD.lights = null; drawLights(L);
   grade(); motes();
   drawFortress();
@@ -1283,6 +1285,57 @@ const GIFT_PIX = {
     return null;
   },
 };
+// fuoco in shader (1.57.0, DESIGN.md § 6 “Fuoco in shader”, app/bloom.js): con WebGL le fiamme non si disegnano subito, si raccolgono come sorgenti
+// di calore durante il mondo e si incollano tutte insieme (fireFlush, una volta per fotogramma, sopra le entità e sotto l’HUD); senza WebGL
+// fireGL() è null e si disegnano le fiamme a pixel di prima. Dove si aggiunge altro fuoco (ranger, combo): F.add(x, y, raggio, calore 0–1, dx, dy),
+// con le sorgenti distanti circa metà del raggio (più fitte il cuore satura in bianco).
+const fireGL = () => (typeof FIRE !== "undefined" && FIRE && FIRE.ok ? FIRE : null);
+function fireFlush() {
+  const F = fireGL(); if (!F || !F.count()) return;
+  const b = F.render(typeof clock === "number" ? clock : 0); if (!b) return;
+  ctx.imageSmoothingEnabled = false; ctx.drawImage(F.canvas, b.x, b.y, b.w, b.h, b.x, b.y, b.w, b.h); ctx.imageSmoothingEnabled = true;
+}
+// scia a pixel (1.54.0): il ripiego senza WebGL
+function fireTrailPx(pts, trailT) {
+  // una colonna di pixel da 1 per ogni pixel di strada: altezza dall’età della scia (q) e da un rumore che scorre; colori dal cuore chiaro alla punta rossa;
+  // i rettangoli si raccolgono per colore e opacità e si riempiono insieme (pochi fill anche con scie lunghe)
+  const B = new Map(), add = (col, a, x, y, h) => { if (h <= 0) return; const k = col + "|" + Math.round(a * 4); let r = B.get(k); if (!r) B.set(k, r = []); r.push(x, y, h); };
+  const t = clock, t0 = Math.floor(clock * 10);
+  const column = (x, y, q) => {
+    const X = Math.round(x), Y = Math.round(y + 5);
+    // lingue a punta: un’onda che si piega (tongue) più un tremito veloce, elevate a potenza per avere punte strette e valli basse
+    const tongue = 0.5 + 0.5 * Math.sin(X * 0.42 + Y * 0.2 + t * 9 + Math.sin(X * 0.13 - t * 2.1) * 3), jit = 0.5 + 0.5 * Math.sin(X * 1.3 - t * 14 + Y);
+    const nz = clamp(tongue * 0.8 + jit * 0.25, 0, 1), H = Math.round((4 + 17 * q) * (0.22 + 1.05 * Math.pow(nz, 1.7))), a = Math.min(1, q * 1.6);
+    const jb = (hash2(X, t0) - 0.5) * 0.14, cut = (f) => Math.round(H * clamp(f + jb, 0, 1));   // confini dei colori irregolari
+    add("#5a1a1a", a * 0.8, X, Y, 1);                                   // brace alla base
+    add(q > 0.45 ? "#fff6d0" : "#ffd166", a, X, Y - cut(0.22), cut(0.22));
+    add("#ffd166", a, X, Y - cut(0.45), cut(0.45) - cut(0.22));
+    add("#ff8a3d", a, X, Y - cut(0.7), cut(0.7) - cut(0.45));
+    add("#d8443a", a, X, Y - cut(0.9), cut(0.9) - cut(0.7));
+    add("#8a2a30", a * 0.6, X, Y - H, H - cut(0.9));
+    if (hash2(X, t0) > 0.93) add("#ff8a3d", a * 0.7, X, Y - H - 2 - Math.floor(hash2(t0, X) * 3), 1);   // lingua staccata che vola via
+  };
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i], q = clamp(p.t / trailT, 0, 1), n2 = pts[i + 1];
+    if (n2 && Math.hypot(n2.x - p.x, n2.y - p.y) <= 40) {           // tratto continuo fino al punto dopo (q sfuma tra i due)
+      const q2 = clamp(n2.t / trailT, 0, 1), n = Math.max(1, Math.round(Math.max(Math.abs(n2.x - p.x), Math.abs(n2.y - p.y))));
+      for (let k = 0; k < n; k++) column(p.x + (n2.x - p.x) * k / n, p.y + (n2.y - p.y) * k / n, q + (q2 - q) * k / n);
+    } else for (let k = -6; k <= 6; k++) column(p.x + k, p.y, q * (1 - Math.abs(k) / 9));   // punto da solo (o l’ultimo): una fiammata larga
+    const s0 = Math.floor(p.x * 7 + p.y * 3);
+    for (let k = 0; k < 2; k++) {              // faville che salgono e si spengono
+      const h = ((t * 22 + hash2(s0, k + 9) * 40) % 22), sx = p.x + (hash2(k, s0 + 3) - 0.5) * 12 + Math.sin(t * 5 + k) * 1.5;
+      pxDot(sx, p.y - 10 - h, h < 11 ? "#fff0b0" : "#ffb347", q * (1 - h / 22));
+    }
+    light(p.x, p.y, 20 * q + 4, "#ff7a3d", 0.45 * q);
+  }
+  for (const [k, r] of B) {
+    const [col, a] = k.split("|"); ctx.globalAlpha = a / 4; ctx.fillStyle = col; ctx.beginPath();
+    for (let i = 0; i < r.length; i += 3) ctx.rect(r[i], r[i + 1], 1, r[i + 2]);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+const baseRangerFlame = FX.rangerFlame;
 Object.assign(FX, {
   ring(o, x, y, r1, color, life) {               // anello che si stringe e svanisce (esplosioni, impatti); HD-2D: lampo e schegge a pixel
     const k = clamp(o.t / life, 0, 1), rr = r1 * (1 - k * 0.9);
@@ -1431,44 +1484,30 @@ Object.assign(FX, {
   beamLinks(o, pos) {                            // Beam · raggio continuo e ramificazioni; HD-2D: fascio con alone e scintille
     for (const [a, b] of o.links) hdBeam(a.x, a.y, b.x, b.y, TYPES.energy.color, 2.2, 1);
   },
-  fireTrail(pts, trailT) {                       // Firewheel Drone · scia di fuoco (anche delle combo); HD-2D, rework 1.54.0 [Claude]: muro di fiamme continuo lungo il percorso,
-    // una colonna di pixel da 1 per ogni pixel di strada: altezza dall’età della scia (q) e da un rumore che scorre; colori dal cuore chiaro alla punta rossa;
-    // i rettangoli si raccolgono per colore e opacità e si riempiono insieme (pochi fill anche con scie lunghe)
-    const B = new Map(), add = (col, a, x, y, h) => { if (h <= 0) return; const k = col + "|" + Math.round(a * 4); let r = B.get(k); if (!r) B.set(k, r = []); r.push(x, y, h); };
-    const t = clock, t0 = Math.floor(clock * 10);
-    const column = (x, y, q) => {
-      const X = Math.round(x), Y = Math.round(y + 5);
-      // lingue a punta: un’onda che si piega (tongue) più un tremito veloce, elevate a potenza per avere punte strette e valli basse
-      const tongue = 0.5 + 0.5 * Math.sin(X * 0.42 + Y * 0.2 + t * 9 + Math.sin(X * 0.13 - t * 2.1) * 3), jit = 0.5 + 0.5 * Math.sin(X * 1.3 - t * 14 + Y);
-      const nz = clamp(tongue * 0.8 + jit * 0.25, 0, 1), H = Math.round((4 + 17 * q) * (0.22 + 1.05 * Math.pow(nz, 1.7))), a = Math.min(1, q * 1.6);
-      const jb = (hash2(X, t0) - 0.5) * 0.14, cut = (f) => Math.round(H * clamp(f + jb, 0, 1));   // confini dei colori irregolari
-      add("#5a1a1a", a * 0.8, X, Y, 1);                                   // brace alla base
-      add(q > 0.45 ? "#fff6d0" : "#ffd166", a, X, Y - cut(0.22), cut(0.22));
-      add("#ffd166", a, X, Y - cut(0.45), cut(0.45) - cut(0.22));
-      add("#ff8a3d", a, X, Y - cut(0.7), cut(0.7) - cut(0.45));
-      add("#d8443a", a, X, Y - cut(0.9), cut(0.9) - cut(0.7));
-      add("#8a2a30", a * 0.6, X, Y - H, H - cut(0.9));
-      if (hash2(X, t0) > 0.93) add("#ff8a3d", a * 0.7, X, Y - H - 2 - Math.floor(hash2(t0, X) * 3), 1);   // lingua staccata che vola via
-    };
+  fireTrail(pts, trailT) {                       // Firewheel Drone · scia di fuoco (anche delle combo Droni incendiari e Fulmini di fuoco); HD-2D:
+    // dalla 1.57.0 in shader [Claude]: una sorgente di calore ogni 2 px di strada, raggio e calore dall’età della scia (q), fiamme verso l’alto;
+    // tra due punti lontani più di 40 px la scia si interrompe; luce morbida su ogni punto. Senza WebGL la scia a pixel della 1.54.0
+    const F = fireGL(); if (!F) return fireTrailPx(pts, trailT);
+    const heat = (q) => Math.min(1, q * 1.6) * (0.55 + 0.45 * q);
     for (let i = 0; i < pts.length; i++) {
       const p = pts[i], q = clamp(p.t / trailT, 0, 1), n2 = pts[i + 1];
-      if (n2 && Math.hypot(n2.x - p.x, n2.y - p.y) <= 40) {           // tratto continuo fino al punto dopo (q sfuma tra i due)
-        const q2 = clamp(n2.t / trailT, 0, 1), n = Math.max(1, Math.round(Math.max(Math.abs(n2.x - p.x), Math.abs(n2.y - p.y))));
-        for (let k = 0; k < n; k++) column(p.x + (n2.x - p.x) * k / n, p.y + (n2.y - p.y) * k / n, q + (q2 - q) * k / n);
-      } else for (let k = -6; k <= 6; k++) column(p.x + k, p.y, q * (1 - Math.abs(k) / 9));   // punto da solo (o l’ultimo): una fiammata larga
-      const s0 = Math.floor(p.x * 7 + p.y * 3);
-      for (let k = 0; k < 2; k++) {              // faville che salgono e si spengono
-        const h = ((t * 22 + hash2(s0, k + 9) * 40) % 22), sx = p.x + (hash2(k, s0 + 3) - 0.5) * 12 + Math.sin(t * 5 + k) * 1.5;
-        pxDot(sx, p.y - 10 - h, h < 11 ? "#fff0b0" : "#ffb347", q * (1 - h / 22));
-      }
+      if (n2 && Math.hypot(n2.x - p.x, n2.y - p.y) <= 40) {
+        const q2 = clamp(n2.t / trailT, 0, 1), n = Math.max(1, Math.round(Math.hypot(n2.x - p.x, n2.y - p.y) / 2));
+        for (let k = 0; k < n; k++) { const qk = q + (q2 - q) * k / n; F.add(p.x + (n2.x - p.x) * k / n, p.y + (n2.y - p.y) * k / n + 5, 3 + 2 * qk, heat(qk), 0, -1); }
+      } else for (let k = -6; k <= 6; k += 2) F.add(p.x + k, p.y + 5, 4, heat(q) * (1 - Math.abs(k) / 9), 0, -1);   // punto da solo (o l’ultimo): fiammata larga
       light(p.x, p.y, 20 * q + 4, "#ff7a3d", 0.45 * q);
     }
-    for (const [k, r] of B) {
-      const [col, a] = k.split("|"); ctx.globalAlpha = a / 4; ctx.fillStyle = col; ctx.beginPath();
-      for (let i = 0; i < r.length; i += 3) ctx.rect(r[i], r[i + 1], 1, r[i + 2]);
-      ctx.fill();
+  },
+  rangerFlame(o, r) {                            // ranger Alfa · fiammata; HD-2D dalla 1.57.0 in shader [Claude]: getto di lanciafiamme verso il bersaglio,
+    // stretto e chiaro alla bocca, più largo, rosso e sfrangiato in punta, con le lingue che vanno avanti; senza WebGL la fiammata di prima
+    const F = fireGL(); if (!F) return baseRangerFlame(o, r);
+    const q = clamp(o.t / 0.4, 0, 1) * clamp((o.life - o.t) / 0.15, 0, 1), ca = Math.cos(o.ang), sa = Math.sin(o.ang);
+    for (let i = 4; i <= o.len;) {
+      const k = i / Math.max(o.len, 1), rr = 3 + 12 * k;
+      F.add(r.x + ca * i, r.y + sa * i, rr, q * (1 - 0.55 * k), ca, sa);
+      i += Math.max(2, rr * 0.45);
     }
-    ctx.globalAlpha = 1;
+    light(r.x + ca * o.len * 0.3, r.y + sa * o.len * 0.3, 22, "#ffb347", 0.5 * q); light(r.x + ca * o.len * 0.75, r.y + sa * o.len * 0.75, 34, "#ff7a3d", 0.45 * q);
   },
   wheelDrone(o, opt, trailT) {                   // Firewheel Drone, rework 1.54.0 [Claude]: ruota di fuoco compatta (cerchione rovente con i punti caldi che girano,
     // sei raggi di metallo, mozzo acceso, lingue di fuoco verso fuori) e l’area mostrata da sfere di fuoco con la coda che le girano attorno, senza cerchio

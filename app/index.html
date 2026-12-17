@@ -4265,7 +4265,7 @@ resize();
    SALVATAGGIO: esporta e importa progressi e impostazioni
    File (JSON leggibile) oppure codice di testo "FD1:…" da copiare e incollare.
    ===================================================================== */
-const APP_VERSION = "1.56.0";
+const APP_VERSION = "1.57.0";
 const SAVE_GAME = "fortress-defense", SAVE_VERSION = 13, CODE_PREFIX = "FD1:";   // "fortress-defense" e "FD1:": nomi del primo nome del gioco, restano per i salvataggi già fatti (1.13.1)
 // versioni: 2: Sigilli, premi, nodi dell’albero, torrette equipaggiate · 3: equipaggiamento · 4: Sigilli maggiori · 5: blocchi (gear.lock, lk)
 // · 6: clearedEpic (livelli di Epica completati; dalle versioni precedenti si ricava dalle chiavi “e<N>” dei premi)
@@ -4390,6 +4390,9 @@ const LAUNCH = (() => {
 // altrimenti si vede il Canvas, senza costi. Senza WebGL BLOOM è null e resta il disegno di sempre. Nessuna regola cambia.
 const BLOOM = DRAW.GFX_ON === "hd2d" && typeof window.FORTRESS_BLOOM_CREATE === "function" ? window.FORTRESS_BLOOM_CREATE(cv, FXC) : null;
 const bloomOn = () => !!(BLOOM && BLOOM.ok && settings.bloom);
+// FUOCO IN SHADER (1.57.0, DESIGN.md § 6): in HD-2D le fiamme (scia del Firewheel e delle combo, fiammata di Alfa) le disegna WebGL in un canvas
+// a parte (app/bloom.js) e draw-hd2d.js le incolla nel mondo; indipendente dal bloom. Senza WebGL FIRE è null: le fiamme a pixel di prima.
+var FIRE = DRAW.GFX_ON === "hd2d" && typeof window.FORTRESS_FIRE_CREATE === "function" ? window.FORTRESS_FIRE_CREATE(W, H) : null;
 // misure per il confronto sul telefono (contatore fps acceso): disegno, copia del mondo e lavoro WebGL (tempi della CPU, senza aspettare la GPU),
 // in ms medi ogni 500 ms; il costo vero della GPU si legge dagli fps
 const PERF = { t: 0, n: 0, draw: 0, copy: 0, fx: 0, curCopy: 0, show: null };

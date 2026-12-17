@@ -327,6 +327,19 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
   **Misure** **[Claude]**: sotto gli fps “disegno X · copia Y · WebGL Z ms”, tempi della CPU senza attese della GPU (la lettura del pixel è tolta, falsava gli fps);
   il costo della GPU si legge dagli fps. **[da provare]** sul telefono: stessa scena affollata, bloom acceso e spento.
   Da qui gli effetti a shader si aggiungono uno alla volta sopra la composizione (primo candidato: la scia di fuoco, § 6 “Ritocchi della 1.54.0”).
+- **Fuoco in shader (1.57.0)** **[deciso]** (Marco, 17/12/2026: “procedi con la scia di fuoco in shader”, la fiammata serve anche al ranger Alfa e alle combo;
+  scelta la versione sfumata dopo aver visto una via di mezzo più a pixel). In HD-2D le fiamme le disegna WebGL (`FORTRESS_FIRE_CREATE` in `app/bloom.js`)
+  in un canvas a parte grande quanto la griglia logica (360 × 640, un pixel del fuoco per pixel del gioco); `draw-hd2d.js` lo incolla nel mondo una volta per
+  fotogramma (`fireFlush`), sopra le entità e sotto le luci e l’HUD. Indipendente dal bloom: si vede anche col bloom spento e in pausa.
+  Come funziona **[Claude]**: chi disegna aggiunge **sorgenti di calore** (`F.add(x, y, raggio, calore 0–1, dx, dy)`, distanti circa metà del raggio);
+  un passaggio le somma in una mappa del calore a metà risoluzione con la direzione media, il secondo ne ricava le fiamme: lingue di altezza diversa
+  (rumore) che scorrono nella direzione della fiamma, bordi che ondeggiano, colori sfumati dalla brace rossa al cuore chiaro, faville; ai bordi le fiamme piegano
+  verso l’alto. La luce morbida attorno resta quella di `light()`.
+  Dove si usa: **scia del Firewheel** (e quindi le combo **Droni incendiari** e **Fulmini di fuoco**): una sorgente ogni 2 px di strada, raggio e calore dall’età
+  della scia, fiamme verso l’alto; **fiammata del ranger Alfa**: getto di lanciafiamme verso il bersaglio, stretto e chiaro alla bocca, più largo, rosso e
+  sfrangiato in punta (prima era la scia del Firewheel stesa lungo il getto). Per altro fuoco (Area infuocata della Sky Guard, combo future) basta aggiungere sorgenti.
+  **Ripiego**: in classica, senza WebGL o col contesto perso, le fiamme a pixel della 1.54.0 (scia) e della 1.47.0 (fiammata); il catalogo grafico, fatto in Node
+  senza WebGL, mostra il ripiego. Nessuna regola cambia. **[da provare]** sul telefono: fps con scie lunghe e due Alfa.
 
 - **Popup opzioni** **[deciso]** (Marco, 17/12/2026): nella schermata principale, accorpare tutte le opzioni di attivazione/disattivazione in una schermata che si apre a popup in sovraimpressione, con switch a lato del nome dell’opzione (o barra, nel caso del volume)
   Costruito nella 1.47.0 (`optionsScreen` in draw.js): pulsante “Opzioni” al posto della riga “Classica ⇄ · volume · Campioni” in fondo al menu (anche tasto O).

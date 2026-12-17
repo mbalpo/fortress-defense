@@ -3,6 +3,20 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.57.0 — Fuoco in shader: scia del Firewheel, combo e fiammata di Alfa
+
+- **Decisione** (DESIGN.md § 6, “Fuoco in shader”, Marco 17/12/2026): in HD-2D le fiamme le disegna WebGL; scelta la versione sfumata
+  (provata e scartata una via di mezzo più a pixel: fasce nette, retino, movimento a 15 al secondo).
+- `app/bloom.js`: `FORTRESS_FIRE_CREATE` (canvas WebGL 360 × 640, sorgenti di calore, mappa del calore e fiamme in due passaggi, solo nel rettangolo che serve).
+- `app/draw-hd2d.js`: `FX.fireTrail` (scia del Firewheel, Droni incendiari, Fulmini di fuoco) e `FX.rangerFlame` (getto di Alfa) aggiungono sorgenti;
+  `fireFlush` incolla il fuoco nel mondo prima di luci e HUD; senza WebGL `fireTrailPx` (scia a pixel della 1.54.0) e la fiammata di prima.
+- `app/index.html`: `FIRE`, solo in HD-2D, indipendente dal bloom. Versione 1.57.0 (`APP_VERSION` e `sw.js`). Nessuna regola cambia.
+- Test: `npm test` tutti verdi; nuovo `tests/v157.js` (WebGL finto: due passaggi per fotogramma solo col fuoco, anche col bloom spento e in pausa;
+  scia verso l’alto; getto nella direzione della mira e più largo in punta; classica e senza WebGL nessun fuoco in shader; contesto perso → fiamme a pixel).
+  Prova nel browser con WebGL vero: 60 fps col bloom, WebGL 0,1 ms.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (in Node non c’è WebGL: mostra il ripiego a pixel, invariato).
+- Checklist: aggiornata (versione 125): gruppo “Fuoco in shader (1.57)” e voce nei valori scelti da Claude.
+
 ## Regola dei numeri di versione (17/12/2026, nessun cambio al gioco)
 
 - `docs/DEPLOY.md` (“Numeri di versione”) e `CLAUDE.md` (regola 7), decisione di Marco: il secondo numero si alza all’inizio di un blocco di lavoro nuovo,
