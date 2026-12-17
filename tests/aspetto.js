@@ -1,5 +1,5 @@
 // 1.12.4: aree in fiamme della Sky Guard (limite = missili per salva, disegnate sotto i nemici), varchi ovali del wormhole,
-// colori dei colpi del guardiano con le combo di fuoco e force
+// colori dei colpi del guardiano con le combo di fuoco e force; 1.51.0: forma dei colpi con un ranger di conversione oltre il 50%
 const { makeGame } = require("./bot.js");
 const fs = require("fs"), path = require("path");
 const P = (h, ...pairs) => pairs.reduce((a, [x, y]) => { if (!a.includes(x)) throw new Error("manca: " + x.slice(0, 60)); return a.replace(x, y); }, h);
@@ -8,7 +8,7 @@ const patch = (h) => P(h,
   ["function playerTick(p, dt) {", "function playerTick(p, dt) { if (window.__noGuard) return;"],
   ["requestAnimationFrame(frame);\n})();", `requestAnimationFrame(frame);
 window.__x = { spawn, enemies: () => enemies, ents: () => ents, makeShooter, TURRETS, GROUND_Y, skyImpact, skyCount, portals, playerBullet, PORTAL_FLAT, TYPES, FX,
-  player: () => player, slots: () => slots, hold: () => { queue = []; enemies.length = 0; } };
+  player: () => player, slots: () => slots, setConv: (c) => { RG.conv = c; }, hold: () => { queue = []; enemies.length = 0; } };
 })();`]);
 const ok = (c) => c ? "✓" : "✗ ERRORE";
 function setup() {
@@ -77,4 +77,18 @@ for (const [combo, partners, want] of [[{}, [], ["physical"]], [{ kSky: 1 }, ["s
   const seen = new Set(), FX = X.FX, keep = FX.guardBullet; FX.guardBullet = (o, ch, cl, fa, fr, tint) => seen.add(tint);
   X.ents().slice(before).forEach((o) => o.draw()); FX.guardBullet = keep;
   console.log("clone speculare con Proiettili incendiari: colori", seen.size, ok(seen.size === 1 && seen.has(X.TYPES.physical.color)));
+}
+
+console.log("— Guardiano · forma dei colpi con la conversione (1.51.0) —");
+for (const [conv, combo, want] of [[null, {}, ["physical"]], [{ type: "electric", k: 0.5 }, {}, ["physical"]], [{ type: "electric", k: 0.6 }, {}, ["electric"]],
+  [{ type: "fire", k: 1 }, {}, ["fire"]], [{ type: "energy", k: 0.8 }, { kSky: 1 }, ["energy", "fire"]], [{ type: "fire", k: 0.7 }, { kSky: 1, kVortex: 1 }, ["fire", "force"]]]) {
+  const { X } = setup(); const p = X.player(); p.level = 2; Object.assign(p.up, combo); X.setConv(conv);
+  if (combo.kSky) X.slots()[0] = X.makeShooter(X.TURRETS.sky, 60, X.GROUND_Y - 14);
+  if (combo.kVortex) X.slots()[1] = X.makeShooter(X.TURRETS.vortex, 140, X.GROUND_Y - 14);
+  const before = X.ents().length; for (let k = 0; k < 6; k++) X.playerBullet(p, 180, 500, null, 10, -Math.PI / 2, null);
+  const seen = new Set(), bad = [], FX = X.FX, keep = FX.guardBullet;
+  FX.guardBullet = (o, ch, cl, fa, fr, tint, kind) => { seen.add(kind); if (kind !== "physical" && X.TYPES[kind].color !== tint) bad.push(kind); };
+  X.ents().slice(before).forEach((o) => o.draw()); FX.guardBullet = keep;
+  console.log("conversione", (conv ? conv.type + " " + conv.k * 100 + "%" : "nessuna").padEnd(14), "combo", (Object.keys(combo).join("+") || "-").padEnd(13), "→ forme:", [...seen].join(", "),
+    ok(seen.size === want.length && want.every((w) => seen.has(w)) && !bad.length));
 }

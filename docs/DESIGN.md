@@ -273,7 +273,7 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
   “Torri e potenziamenti” della pausa, poi “Torna alle carte”. Questi pulsanti e “Rinnova le carte” si attivano al rilascio, come le carte.
 
 - **Grafica: Classica o HD-2D** (1.13.0) **[deciso]** (Marco): pulsante “Grafica: … ⇄” nel **menu principale** (non durante le ondate): la scelta si salva
-  nelle impostazioni e la pagina si ricarica da sola, perché il disegno si sceglie al caricamento. Di base la classica. HD-2D: pixel art a 2 px logici (dalla 1.48-1.50 nemici, effetti, torrette e guardiano a 1 px, sotto) con luci
+  nelle impostazioni e la pagina si ricarica da sola, perché il disegno si sceglie al caricamento. Di base la classica. HD-2D: pixel art a 2 px logici (dalla 1.48-1.51 nemici, effetti, torrette, guardiano e proiettili a 1 px, sotto) con luci
   additive, cielo stellato fino all’orizzonte, sprite generati dal codice; testi nello stesso carattere (leggibilità). Aspetto **[Claude]** (proposta approvata
   da Marco a fasi, catalogo `docs/catalogo-grafico-alternativo.html`). Fluidità sul telefono da provare: contatore dei fotogrammi al secondo sotto “Liv…”
   nell’HUD, acceso e spento toccando la versione in basso a destra nel menu. **[da provare]**
@@ -336,8 +336,17 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
   **Torrette e guardiano a 1 px** (1.50.0) **[deciso]** (Marco, 17/12/2026): torrette, canna e cappuccio dell’Aeroblast, droni della Disruption e guardiano
   (corpo, braccio col cannone, braccio sinistro) stanno sulla griglia di 1 px, stesse misure. Metodo **[Claude]**: le griglie 16×16 non sono ridisegnate a mano;
   `fineGrid` le raddoppia con il contorno sottile da 1 px e il rilievo lungo il contorno (lato in alto e a sinistra più chiaro, in basso e a destra più scuro);
-  canna dell’Aeroblast e braccio del cannone sono calcolati a risoluzione doppia. Restano a 2 px gli sprite dei proiettili, le icone degli stati, le barre, cielo e terreno.
+  canna dell’Aeroblast e braccio del cannone sono calcolati a risoluzione doppia. Restavano a 2 px gli sprite dei proiettili (a 1 px dalla 1.51.0), le icone degli stati, le barre, cielo e terreno.
   Possibile passo successivo, non deciso: ridisegnare a mano più dettagli (tuta e zaino del guardiano, pannelli delle torrette).
+  **Proiettili a 1 px** (1.51.0) **[deciso]** (Marco, 17/12/2026): anche missili, colpi del Railgun, bombe, schegge e mine dell’Aeroblast, colpi e droni dell’Hive,
+  nucleo del vortice, scudo della barriera e il tracciante del guardiano stanno sulla griglia di 1 px, stesse misure (sprite raddoppiati con `fineGrid` o ricalcolati).
+  Restano a 2 px le icone degli stati, le barre, cielo e terreno.
+  **Colpi del guardiano nel tipo della conversione** (1.51.0) **[deciso]** (Marco, 17/12/2026): con un ranger di conversione la cui quota **supera il 50%** (dal livello 6;
+  a 50/50 resta fisico, come l’esplosione dei Colpi esplosivi, § 17 “Conversione e danni extra”) i colpi del guardiano prendono l’aspetto del tipo convertito, in tutte e due le grafiche.
+  Atlante non cambia l’aspetto (il suo tipo è il fisico). Forme **[Claude] [da rivedere]**: fuoco = goccia di fiamma col cuore chiaro e due braci; elettrico = saetta
+  a zig-zag che cambia forma; energy = pallino di plasma col centro bianco e la scia; force = sferetta scura col bordo viola e un anello che gira.
+  Colpo caricato invariato; nel ventaglio e nei frammenti forme più piccole (×0,65). Con le combo Proiettili incendiari / gravitazionali il tipo convertito prende il posto
+  del fisico nell’alternanza dei colori e ogni colpo ha la forma del suo colore **[Claude]**. Solo disegno: il danno non cambia.
   Disegni **[Claude] [da rivedere]**:
   - navicella: disco di metallo con l’anello del tipo, cupola di vetro e tre luci che si accendono a turno (in HD-2D ondeggia);
   - cristallo-cometa: cristallo del tipo con un nucleo di roccia in alto, da cui esce la coda;
@@ -1435,7 +1444,7 @@ Regole di calcolo **[Claude] [da rivedere]**:
 - **Conversione e danni extra** **[deciso]** (Marco, 26/11/2026):
   - I danni extra di **Proiettili incendiari** (fuoco) e **Proiettili gravitazionali** (force), il 20% del danno del proiettile, si **sommano** al colpo e **non passano dalla conversione**: restano nel loro tipo, calcolati sul colpo intero, qualunque sia il ranger di conversione (totale ×1,2).
   - **Contro i nemici invisibili** l'extra non si applica: vale solo la parte energy della conversione.
-  - **Esplosione dei Colpi esplosivi**: segue il tipo con la **quota maggiore** del colpo. Se la quota convertita supera il 50% (conversione dal livello 6) è nel tipo del ranger; sotto il 50% è physical; **a pari quota (50/50, livello 5) vince physical**. Senza ranger di conversione o con Atlante è physical. L'intera esplosione è in un solo tipo, 70% del danno del colpo come prima **[deciso]** (Marco, 26/11/2026, su lettura di Claude). Come tutti gli effetti ad area colpisce anche gli invisibili (“Nemici della Protezione planetaria”, speciale force).
+  - **Esplosione dei Colpi esplosivi**: segue il tipo con la **quota maggiore** del colpo. Se la quota convertita supera il 50% (conversione dal livello 6) è nel tipo del ranger; sotto il 50% è physical; **a pari quota (50/50, livello 5) vince physical**. Senza ranger di conversione o con Atlante è physical. Dalla 1.51.0 la stessa soglia decide l’**aspetto dei colpi** (§ 6). L'intera esplosione è in un solo tipo, 70% del danno del colpo come prima **[deciso]** (Marco, 26/11/2026, su lettura di Claude). Come tutti gli effetti ad area colpisce anche gli invisibili (“Nemici della Protezione planetaria”, speciale force).
 - **Physical** **[deciso]**: ignora il X% della resistenza del nemico, X = 10% per livello (100% al livello 10: il ×0,5 diventa ×1,0); le debolezze non cambiano. Lo stesso coefficiente è la **probabilità che i proiettili del guardiano attraversino i gusci** dei nemici physical.
 - **Frammenti**: ogni ranger ha i propri, esclusivi; raggiunta la soglia si sblocca e si può equipaggiare; con altri frammenti sale di livello (livello massimo 10 fino al 26/11/2026; ora **20**, vedi “Livello massimo 20” sotto). **[deciso]** I frammenti di ogni partita si dividono tra i due ranger del tipo in **proporzioni casuali**, senza scelta del giocatore; proporzione uniforme tra 0 e 100% a ogni partita, e se uno è al livello massimo vanno tutti all’altro. **[deciso]** (approvato da Marco)
 - **Aspetto dei frammenti** **[deciso]** (Marco): etichetta con il **nome del ranger** e icona a forma di **pezzo di puzzle**.

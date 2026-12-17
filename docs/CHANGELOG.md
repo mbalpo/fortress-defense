@@ -3,6 +3,20 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.51.0 — Proiettili a 1 px e colpi del guardiano nel tipo della conversione
+
+- **Proiettili a 1 px** (DESIGN.md § 6, decisione di Marco del 17/12/2026): in `draw-hd2d.js` missili, colpi del Railgun, bombe, schegge e mine dell’Aeroblast,
+  colpi e droni dell’Hive, nucleo del vortice e scudo della barriera sulla griglia di 1 px (nuova `fineSprite`, griglie raddoppiate con `fineGrid`; sprite calcolati
+  a risoluzione doppia); il tracciante del guardiano è fatto di pixel da 1. Stesse misure.
+- **Colpi del guardiano nel tipo della conversione** (§ 6 e § 17, decisione di Marco del 17/12/2026): con un ranger di conversione oltre il 50% (dal livello 6, `RG.conv.k > 0.5`,
+  la stessa soglia dell’esplosione dei Colpi esplosivi) il colpo prende la forma del tipo: goccia di fiamma, saetta, pallino di plasma, sferetta con l’anello
+  **[Claude] [da rivedere]**. Classica (`typedBullet` in `draw.js`) e HD-2D (`hdTypedBullet`). `FX.guardBullet` riceve il tipo come settimo argomento. Con le combo il tipo
+  convertito prende il posto del fisico nell’alternanza **[Claude]**. Atlante e colpo caricato invariati. Solo disegno.
+- Test: `npm test` tutti verdi; `aspetto.js` controlla anche la forma dei colpi (nessuna conversione, 50%, 60%, 100%, con una e due combo).
+  Nuova schermata `hd2d-battaglia-conversione.png` in `node tests/tools/hd2d-shots.js` (anche `--orig`); anteprime in `docs/anteprime/proiettili-*` e `conversione-*`.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (anche HD-2D): proiettili a 1 px.
+- Checklist: aggiornata (versione 118): gruppo “Proiettili a 1 px e colpi della conversione (1.51)” e voce nei valori scelti da Claude.
+
 ## 1.50.0 — Torrette e guardiano HD-2D a 1 px
 
 - **Torrette e guardiano a 1 px** (DESIGN.md § 6, decisione di Marco del 17/12/2026): in `draw-hd2d.js` la nuova `fineGrid` raddoppia le griglie

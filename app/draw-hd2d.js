@@ -452,6 +452,8 @@ function fineGrid(rows) {
   }
   out = o.map((r) => r.join("")); FINE.set(rows, out); return out;
 }
+// sprite di una griglia raddoppiata (pixel da 1): si disegna con blit(..., grid 1) e con l’origine raddoppiata
+function fineSprite(key, rows, pal) { return SPR.get(key + ":f") || gridSprite(key + ":f", fineGrid(rows), pal); }
 function turretSprite(id, c) { return gridSprite("t2:" + id + ":" + c, fineGrid(TURRET_GRID[id]), turretPal(c)); }
 function hdTurret(id, x, g, c, s) {
   groundShadow(x + 3, g - 1, 15, 0.45);
@@ -467,6 +469,44 @@ function hdTurret(id, x, g, c, s) {
     }
     ctx.globalAlpha = a; light(x, g - 19, 26, c, 0.7 * a);
   } else hdTurretExtra(id, x, g, c, a, s);
+}
+// HD-2D: colpo del guardiano nel tipo della conversione (1.51.0), a pixel da 1; stesse forme della classica (typedBullet in draw.js) [Claude] [da rivedere]
+function hdTypedBullet(o, kind, c, s, a, lit) {
+  const t = typeof clock === "number" ? clock : 0, seed = (o.x * 0.37 + o.y * 0.11) | 0, ux = o.vx, uy = o.vy;
+  const dot = (u, v, col, al) => pxDot(o.x + ux * u * s - uy * v * s, o.y + uy * u * s + ux * v * s, col, a * (al == null ? 1 : al));
+  if (kind === "fire") {                         // goccia di fiamma: cuore chiaro, bordo del tipo, braci dietro
+    const f = 1 + 0.15 * Math.sin(t * 40 + seed);
+    for (let u = -9; u <= 3; u++) {
+      const w = u > 0 ? (3 - u) * 0.75 : 2.3 * f * (1 + u / 10); 
+      for (let v = -3; v <= 3; v++) if (Math.abs(v) <= w) dot(u, v, Math.abs(v) <= w * 0.4 && u > -4 ? "#fff0b0" : Math.abs(v) <= w * 0.7 && u > -6 ? "#ffd27a" : c);
+    }
+    for (let i = 0; i < 2; i++) dot(-11 - i * 4 - ((t * 30 + i * 3) % 4), Math.round(Math.sin(t * 25 + i * 2 + seed) * 1.6), i ? c : "#ffd27a", 0.7 - i * 0.25);
+    if (lit) light(o.x, o.y, 14, "#ff9a4a", 0.6 * a);
+  } else if (kind === "electric") {              // saetta che cambia forma
+    const ph = Math.floor(t * 20 + seed), P = [[3, 0]];
+    for (let i = 1; i <= 4; i++) P.push([3 - i * 3.2, (i % 2 ? 1 : -1) * (1.2 + ((ph + i) % 3) * 0.8)]);
+    const at = (u, v) => [o.x + ux * u * s - uy * v * s, o.y + uy * u * s + ux * v * s];
+    for (let i = 1; i < P.length; i++) {
+      const [x1, y1] = at(...P[i - 1]), [x2, y2] = at(...P[i]);
+      pxLine(x1 - uy, y1 + ux, x2 - uy, y2 + ux, c, 0.45 * a); pxLine(x1, y1, x2, y2, "#fffbe0", a);
+    }
+    if (lit) light(o.x, o.y, 14, c, 0.6 * a);
+  } else if (kind === "energy") {                // pallino di plasma con la scia
+    for (let u = -13; u <= -3; u++) { const q = (u + 13) / 10; dot(u, 0, c, 0.15 + 0.6 * q); if (u > -7) { dot(u, -1, c, 0.35 * q); dot(u, 1, c, 0.35 * q); } }
+    for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) {
+      const d = Math.hypot(i, j); if (d > 3.7) continue;
+      dot(i, j, d <= 1.3 ? "#f4ffff" : c, d <= 2.7 ? 1 : 0.3);
+    }
+    if (lit) light(o.x, o.y, 16, c, 0.65 * a);
+  } else {                                       // force: sferetta scura col bordo del tipo e un anello che gira
+    for (let u = -10; u <= -4; u++) dot(u, 0, c, 0.5 * (u + 11) / 7);
+    for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const d = Math.hypot(i, j); if (d <= 2.9) dot(i, j, d <= 2 ? "#2a1450" : c); }
+    const r = t * 9 + seed;
+    for (let i = 0; i < 18; i++) { const q = i / 18 * 6.2832, eu = Math.cos(q) * 4.6, ev = Math.sin(q) * 2.2;   // anello intero, la metà dietro più tenue
+      dot(eu * Math.cos(r) - ev * Math.sin(r), eu * Math.sin(r) + ev * Math.cos(r), "#ffd6ff", Math.sin(q) > 0 ? 0.95 : 0.35); }
+    if (lit) light(o.x, o.y, 14, c, 0.6 * a);
+  }
+  ctx.globalAlpha = 1;
 }
 // HD-2D: quadratino allineato alla griglia dei pixel
 function pxDot(x, y, col, a, g) { g = g || FXP; if (a != null) ctx.globalAlpha = a; ctx.fillStyle = col; ctx.fillRect(Math.round(x / g) * g, Math.round(y / g) * g, g, g); }   // g: lato (di base la griglia degli effetti)
@@ -1122,8 +1162,8 @@ Object.assign(FX, {
     const c = ["#b07cff", "#d9a4ff", "#ff9be6"][o.lvl - 1];
     pxLine(o.px, o.py, o.x, o.y, c, 0.5); ctx.globalAlpha = 1;
     const G = [["kk", "kk"], [".k.", "kwk", ".k."], ["..k..", ".kwk.", "kwwwk", ".kwk.", "..k.."]][o.lvl - 1];
-    const sp = gridSprite("hiveShot:" + o.lvl, G, { k: c, w: "#ffffff" });
-    blit(sp, o.x, o.y, sp.width / 2, sp.height / 2);
+    const sp = fineSprite("hiveShot:" + o.lvl, G, { k: c, w: "#ffffff" });   // pixel da 1 (1.51.0)
+    blit(sp, o.x, o.y, sp.width / 2, sp.height / 2, false, 1);
     light(o.x, o.y, 8 + o.lvl * 4, c, 0.8);
   },
   zone(o, color) {                               // area che dura; HD-2D: velo a retino e bordo a pixel che gira
@@ -1145,9 +1185,9 @@ Object.assign(FX, {
         ctx.fillRect(Math.round(p.x / FXP) * FXP - z / 2, Math.round(p.y / FXP) * FXP - z / 2, z, z);
       }
     }
-    const tc = o.tint || TYPES.fire.color, sp = gridSprite("missile:" + tc, [".kk.......", "kdckkkkkk.", "kddeeeee4k", "kdckkkkkk.", ".kk......."], turretPal(tc));   // tint: missili del ranger Epsilon
+    const tc = o.tint || TYPES.fire.color, sp = fineSprite("missile:" + tc, [".kk.......", "kdckkkkkk.", "kddeeeee4k", "kdckkkkkk.", ".kk......."], turretPal(tc));   // tint: missili del ranger Epsilon
     ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.a); ctx.imageSmoothingEnabled = false;
-    const z = mini ? 1.3 : PX; ctx.drawImage(sp, -6 * z, -2.5 * z, sp.width * z, sp.height * z); ctx.imageSmoothingEnabled = true; ctx.restore();
+    const z = (mini ? 1.3 : PX) / 2; ctx.drawImage(sp, -12 * z, -5 * z, sp.width * z, sp.height * z); ctx.imageSmoothingEnabled = true; ctx.restore();   // sprite a griglia doppia (1.51.0)
     const f = 0.8 + 0.2 * Math.sin((typeof clock === "number" ? clock : 0) * 40 + o.x);
     ctx.fillStyle = "#fff3b0"; ctx.fillRect(Math.round((o.x - ca * (L + 3)) / FXP) * FXP, Math.round((o.y - sa * (L + 3)) / FXP) * FXP, FXP, FXP);
     light(o.x - ca * (L + 2), o.y - sa * (L + 2), (mini ? 14 : 22) * f, "#ff9a4a", 0.9);
@@ -1187,17 +1227,17 @@ Object.assign(FX, {
     ctx.globalAlpha = 1; for (let xx = 40; xx < W; xx += 70) light(xx, y, hh * 3, "#e6d4ff", a);
   },
   aeroBomb(o) {                                  // Aeroblast · bomba; HD-2D: sprite a pixel con la miccia che sfavilla
-    blit(procSprite("aeroBomb", 7, 7, (i, j) => { const dx = i - 3, dy = j - 3; if (Math.hypot(dx, dy) > 3.3) return null; if (j === 4) return "#3a4a78";
-      const l = -dx * 0.5 - dy * 0.6; return l > 1.2 ? METAL.e : l > 0 ? METAL.d : l > -1.4 ? METAL.c : METAL.b; }), o.x, o.y, 4, 4);
+    blit(procSprite("aeroBomb2", 14, 14, (i, j) => { const dx = (i - 6.5) / 2, dy = (j - 6.5) / 2; if (Math.hypot(dx, dy) > 3.3) return null; if (dy > 0.6 && dy < 1.4) return "#3a4a78";   // pixel da 1 (1.51.0)
+      const l = -dx * 0.5 - dy * 0.6; return l > 1.2 ? METAL.e : l > 0 ? METAL.d : l > -1.4 ? METAL.c : METAL.b; }), o.x, o.y, 7.5, 7.5, false, 1);
     pxDot(o.x, o.y - 8, Math.floor(clock * 20) % 2 ? "#ffd166" : "#ffffff", 1); ctx.globalAlpha = 1; light(o.x, o.y - 8, 12, "#ffb347", 0.8);
   },
   aeroShard(o) {                                 // Aeroblast · scheggia della salva; HD-2D: triangolino a pixel
-    blit(gridSprite("aeroShard", [".k.", "kwk", "kwk"], { k: OUTLINE, w: TYPES.physical.color }), o.x, o.y, 1.5, 1.5);
+    blit(fineSprite("aeroShard", [".k.", "kwk", "kwk"], { k: OUTLINE, w: TYPES.physical.color }), o.x, o.y, 3, 3, false, 1);
   },
   aeroMine(o) {                                  // Aeroblast · mina con le punte (doppia dalla 1.12.0); HD-2D: sprite con la spia che lampeggia
-    blit(gridSprite("aeroMine", [
+    blit(fineSprite("aeroMine", [
       ".....e.....", ".e...c...e.", "..c.kkk.c..", "...kedck...", "..kedddcbk.", "eckddwdcbce", "..kcdddbbk.", "...kccbbk..", "..c.kkk.b..", ".e...b...b.", ".....b....."],
-      Object.assign(turretPal(TYPES.physical.color), { w: "#26345c" })), o.x, o.y, 5.5, 5.5);
+      Object.assign(turretPal(TYPES.physical.color), { w: "#26345c" })), o.x, o.y, 11, 11, false, 1);
     const on = Math.sin(o.age * 6) > 0;
     pxDot(o.x, o.y, on ? "#ff5a5a" : "#5a2030", 1); ctx.globalAlpha = 1; if (on) light(o.x, o.y, 14, "#ff5a5a", 0.7);
   },
@@ -1315,13 +1355,13 @@ Object.assign(FX, {
   },
   hiveDrone(o) {                                 // Hive · drone esagonale (arancione quando è kamikaze); HD-2D: sprite che cresce col livello, ali che sbattono
     const c = o.kami > 0 ? "#ff7a3d" : TYPES.force.color, P = ramp(c), n = 3 + o.lvl;
-    const sp = procSprite("hiveDrone:" + c + ":" + o.lvl, n * 2 + 1, n * 2 + 1, (i, j) => {
-      const dx = i - n, dy = j - n; if (Math.abs(dx) + Math.abs(dy) * 0.6 > n || Math.abs(dy) > n * 0.9) return null;
-      if (Math.abs(dx) <= 0.6 && Math.abs(dy) <= 0.6) return "#120c26";
+    const sp = procSprite("hiveDrone2:" + c + ":" + o.lvl, n * 4 + 2, n * 4 + 2, (i, j) => {   // pixel da 1 (1.51.0)
+      const dx = (i - 2 * n - 0.5) / 2, dy = (j - 2 * n - 0.5) / 2; if (Math.abs(dx) + Math.abs(dy) * 0.6 > n || Math.abs(dy) > n * 0.9) return null;
+      if (Math.abs(dx) <= 0.5 && Math.abs(dy) <= 0.5) return "#120c26";
       return dx + dy < -n * 0.4 ? P[5] : dx + dy < 0 ? P[4] : dx + dy < n * 0.5 ? P[3] : P[2];
     });
     if (Math.floor(clock * 20) % 2) { pxDot(o.x - n * FXP - FXP, o.y - FXP, "#e8e0ff", 0.8); pxDot(o.x + n * FXP + FXP, o.y - FXP, "#e8e0ff", 0.8); ctx.globalAlpha = 1; }
-    blit(sp, o.x, o.y, n + 1, n + 1);
+    blit(sp, o.x, o.y, 2 * n + 2, 2 * n + 2, false, 1);
     light(o.x, o.y, 12 + o.lvl * 3, c, 0.55);
   },
   hiveBeam(o, e) {                               // combo Droni a raggio · raggio nel colore del livello del drone; HD-2D: fascio con alone
@@ -1340,8 +1380,8 @@ Object.assign(FX, {
     const ca = Math.cos(a), sa = Math.sin(a), x = o.x, y = o.y;
     for (let i = 1; i <= 4; i++) pxDot(x - ca * (4 + i * 4), y - sa * (4 + i * 4), i < 2 ? "#ffffff" : TYPES.physical.color, 0.7 - i * 0.15);
     ctx.globalAlpha = 1;
-    const sp = gridSprite("railShot", ["kkkk...", "kdeeewk", "kkkk..."], turretPal(TYPES.physical.color));
-    ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.imageSmoothingEnabled = false; ctx.drawImage(sp, -5 * PX, -1.5 * PX, sp.width * PX, sp.height * PX); ctx.imageSmoothingEnabled = true; ctx.restore();
+    const sp = fineSprite("railShot", ["kkkk...", "kdeeewk", "kkkk..."], turretPal(TYPES.physical.color));   // pixel da 1 (1.51.0)
+    ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.imageSmoothingEnabled = false; ctx.drawImage(sp, -10, -3, sp.width, sp.height); ctx.imageSmoothingEnabled = true; ctx.restore();
     light(x, y, 18, "#bfe6ff", 0.7);
   },
   teslaBall(o) { ballLightning(o.x, o.y, 6, o.age); },   // Teslacoil · fulmine globulare in volo (HD-2D: a pixel)
@@ -1354,7 +1394,7 @@ Object.assign(FX, {
     }
     pxEllipse(o.x, o.y, R * 0.42, R * 0.42, "#ffe0ff", 0.8, o.spin * 2, o.spin * 2 + 4.5);
     ctx.globalAlpha = 1;
-    blit(procSprite("vortexCore", 7, 7, (i, j) => (Math.hypot(i - 3, j - 3) <= 3.2 ? "#000000" : null), false), o.x, o.y, 3.5, 3.5);
+    blit(procSprite("vortexCore2", 14, 14, (i, j) => (Math.hypot(i - 6.5, j - 6.5) <= 6.6 ? "#000000" : null), false), o.x, o.y, 7, 7, false, 1);
     light(o.x, o.y, R * 2, c, 0.7);
   },
   portals(o, A, rA, B) {                         // Gravity Vortex Gun · varchi ovali: ingresso azzurro (buco nel pavimento), uscita rosa (buco nel soffitto)
@@ -1380,7 +1420,7 @@ Object.assign(FX, {
       ctx.globalAlpha = 1; light(p.x, p.y, r * 2.2, c, 0.6 * a);
     }
   },
-  guardBullet(o, charged, clone, fan, frag, tint) {   // guardiano · tracciante corto (il colpo caricato è una sfera di plasma con la scia, chargedShot; tint = colore del tipo con le combo fuoco/force)
+  guardBullet(o, charged, clone, fan, frag, tint, kind) {   // guardiano · tracciante corto (il colpo caricato è una sfera di plasma con la scia, chargedShot; tint = colore del tipo con le combo fuoco/force)
     const k = o.edges || o.domes ? 0.6 : 1;      // dopo un rimbalzo (bordi o cupola) il colpo è al 60%, per non affollare lo schermo (1.43.1, Marco)
     if (charged) {                               // Colpo caricato (1.43.2): sfera di plasma a pixel che crepita, coda a pixel che si assottiglia, luce forte
       const a = k * (clone ? 0.6 : 1), t = typeof clock === "number" ? clock : 0, t0 = Math.floor(t * 15), px = -o.vy, py = o.vx;
@@ -1393,9 +1433,13 @@ Object.assign(FX, {
       light(o.x, o.y, 34 * (1 + 0.1 * Math.sin(t * 28)), "#fff3a0", 0.9 * a);
       return;
     }
-    ctx.globalAlpha = (clone ? 0.6 : 1) * k;
-    ctx.strokeStyle = charged ? "#fff6b0" : tint || TYPES.physical.color; ctx.lineWidth = charged ? 3.4 : fan || frag ? 1.4 : 2.2; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(o.x - o.vx * (charged ? 12 : 7), o.y - o.vy * (charged ? 12 : 7)); ctx.lineTo(o.x, o.y); ctx.stroke();
+    const a = (clone ? 0.6 : 1) * k, c = tint || TYPES.physical.color;
+    if (kind && kind !== "physical") { hdTypedBullet(o, kind, c, fan || frag ? 0.65 : 1, a, !fan && !frag); return; }   // conversione oltre il 50% (1.51.0)
+    // tracciante a pixel da 1 (1.51.0): due file di pixel (una nel ventaglio e nei frammenti), la punta più chiara
+    const L = 7, nx = -o.vy, ny = o.vx;
+    pxLine(o.x - o.vx * L, o.y - o.vy * L, o.x, o.y, c, a);
+    if (!fan && !frag) pxLine(o.x - o.vx * (L - 1) + nx, o.y - o.vy * (L - 1) + ny, o.x + nx, o.y + ny, c, a * 0.8);
+    pxDot(o.x, o.y, "#ffffff", a);
     ctx.globalAlpha = 1;
     if (!fan && !frag) light(o.x, o.y, charged ? 20 : 9, charged ? "#fff6b0" : tint || TYPES.physical.color, (clone ? 0.25 : 0.45) * k);   // HD-2D: ogni colpo illumina
   },
@@ -1424,8 +1468,8 @@ Object.assign(FX, {
     ctx.globalAlpha = 1;
   },
   shieldCount(x, y, n) {                         // barriera · immunità accumulate: scudo con il numero
-    blit(gridSprite("shield", ["kkkkkkkkk", "kbwwwwwck", "kbwwwwwck", "kbwwwwwck", "kbwwwwwck", ".kbwwwck.", "..kbwck..", "...kck...", "....k...."],
-      { k: OUTLINE, w: "#e8eefc", b: "#ffffff", c: "#7fe8ff" }), x, y, 4.5, 4.5);   // HD-2D: scudo a pixel
+    blit(fineSprite("shield", ["kkkkkkkkk", "kbwwwwwck", "kbwwwwwck", "kbwwwwwck", "kbwwwwwck", ".kbwwwck.", "..kbwck..", "...kck...", "....k...."],
+      { k: OUTLINE, w: "#e8eefc", b: "#ffffff", c: "#7fe8ff" }), x, y, 9, 9, false, 1);   // HD-2D: scudo a pixel
     ctx.font = "800 9px system-ui, -apple-system, Segoe UI, Roboto, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#070b16"; ctx.fillText(String(n), x, y - 2);
     light(x, y, 16, "#7fe8ff", 0.4);
   },

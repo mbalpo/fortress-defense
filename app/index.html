@@ -3097,9 +3097,13 @@ function playerBullet(p, x, y, t, dmg, ang, o) {
   // combo per proiettile (non per il clone): danno extra da fuoco o force, frammentazione
   const fire = !clone && comboOn(p, "kSky"), force = !clone && comboOn(p, "kVortex");
   let canFrag = !clone && !fan && !frag && comboOn(p, "kRail"), proc = o.proc || null;
-  // con Proiettili incendiari o Proiettili gravitazionali i colpi si alternano nei colori dei tipi attivi (fisico, fuoco, force): solo disegno
-  const tints = ["physical"].concat(fire ? ["fire"] : [], force ? ["force"] : []);
-  const tint = TYPES[tints.length > 1 ? tints[(p.st.tintN = (p.st.tintN || 0) + 1) % tints.length] : "physical"].color;
+  // con Proiettili incendiari o Proiettili gravitazionali i colpi si alternano nei colori dei tipi attivi (fisico, fuoco, force): solo disegno.
+  // 1.51.0 [deciso] (Marco, 17/12/2026): con un ranger di conversione oltre il 50% (dal livello 6, come l’esplosione dei Colpi esplosivi) il colpo prende
+  // l’aspetto del tipo convertito al posto del fisico; con le combo ogni colpo ha la forma del suo colore [Claude]
+  const base = RG.conv && RG.conv.k > 0.5 ? RG.conv.type : "physical";
+  const tints = [base].concat(fire && base !== "fire" ? ["fire"] : [], force && base !== "force" ? ["force"] : []);
+  const tt = tints.length > 1 ? tints[(p.st.tintN = (p.st.tintN || 0) + 1) % tints.length] : base, tint = TYPES[tt].color;
+  const kind = base === "physical" ? "physical" : tt;
   const l = t ? (edist(t, x, y) || 1) : 1;
   spawnEnt({ x, y, vx: t ? (t.x - x) / l : Math.cos(ang), vy: t ? (t.y - y) / l : Math.sin(ang),
     t: t || null, life: fan || frag ? 0.7 : 6, hit: new Set(o.skip || []), reb: false, out: false, dead: false,
@@ -3156,7 +3160,7 @@ function playerBullet(p, x, y, t, dmg, ang, o) {
       }
       if (this.y < -20 || this.y > H + 20 || this.x < -20 || this.x > W + 20) this.dead = true;
     },
-    draw() { FX.guardBullet(this, charged, clone, fan, frag, tint); } });
+    draw() { FX.guardBullet(this, charged, clone, fan, frag, tint, kind); } });
 }
 
 /* ---------- COMBO DEL GUARDIANO (una per torretta; valori provvisori, DESIGN.md § 10) ---------- */
@@ -4252,7 +4256,7 @@ resize();
    SALVATAGGIO: esporta e importa progressi e impostazioni
    File (JSON leggibile) oppure codice di testo "FD1:…" da copiare e incollare.
    ===================================================================== */
-const APP_VERSION = "1.50.0";
+const APP_VERSION = "1.51.0";
 const SAVE_GAME = "fortress-defense", SAVE_VERSION = 13, CODE_PREFIX = "FD1:";   // "fortress-defense" e "FD1:": nomi del primo nome del gioco, restano per i salvataggi già fatti (1.13.1)
 // versioni: 2: Sigilli, premi, nodi dell’albero, torrette equipaggiate · 3: equipaggiamento · 4: Sigilli maggiori · 5: blocchi (gear.lock, lk)
 // · 6: clearedEpic (livelli di Epica completati; dalle versioni precedenti si ricava dalle chiavi “e<N>” dei premi)

@@ -27,6 +27,41 @@ function chargedShot(o, a) {
   ctx.beginPath(); ctx.ellipse(1.5, 0, 6, 4.2, 0, 0, 6.2832); ctx.fillStyle = "#fffbe6"; ctx.fill();
   ctx.restore(); ctx.globalAlpha = 1;
 }
+// colpo del guardiano nel tipo della conversione (1.51.0, oltre il 50%): forme [Claude] [da rivedere]. Sistema del colpo: asse u lungo il moto, v di traverso;
+// fire = goccia di fiamma col cuore chiaro e due braci dietro; electric = saetta a zig-zag che cambia forma; energy = pallino di plasma con la scia;
+// force = sferetta scura con un anello che le gira attorno. s = grandezza (0,65 per ventaglio e frammenti); il colore è quello del tipo (c)
+function typedBullet(o, kind, c, s) {
+  const t = typeof clock === "number" ? clock : 0, a = ctx.globalAlpha, seed = (o.x * 0.37 + o.y * 0.11) | 0;
+  const n = parseInt(c.slice(1), 16), rgba = (h, al) => "rgba(" + (n >> 16) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + al + ")";   // h: sempre c
+  ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(Math.atan2(o.vy, o.vx)); ctx.scale(s, s); ctx.lineCap = "round"; ctx.lineJoin = "round";
+  if (kind === "fire") {
+    const f = 1 + 0.15 * Math.sin(t * 40 + seed);
+    ctx.beginPath(); ctx.moveTo(3, 0); ctx.quadraticCurveTo(1, -3.2, -4, -2 * f); ctx.quadraticCurveTo(-11 * f, 0, -4, 2 * f); ctx.quadraticCurveTo(1, 3.2, 3, 0);
+    ctx.fillStyle = c; ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, 0, 2.6, 1.4, 0, 0, 6.2832); ctx.fillStyle = "#fff0b0"; ctx.fill();
+    for (let i = 0; i < 2; i++) { const u = -10 - i * 4 - ((t * 30 + i * 3) % 4), v = Math.sin(t * 25 + i * 2 + seed) * 1.6;
+      ctx.globalAlpha = a * (0.7 - i * 0.25); ctx.fillStyle = i ? c : "#ffd27a"; ctx.fillRect(u - 0.8, v - 0.8, 1.6, 1.6); }
+  } else if (kind === "electric") {
+    const ph = Math.floor(t * 20 + seed), pts = [[3, 0]];
+    for (let i = 1; i <= 4; i++) pts.push([3 - i * 3.2, (i % 2 ? 1 : -1) * (1.2 + ((ph + i) % 3) * 0.8)]);
+    ctx.beginPath(); pts.forEach(([u, v], i) => (i ? ctx.lineTo(u, v) : ctx.moveTo(u, v)));
+    ctx.globalAlpha = a * 0.45; ctx.strokeStyle = c; ctx.lineWidth = 3.4; ctx.stroke();
+    ctx.globalAlpha = a; ctx.lineWidth = 1.6; ctx.stroke(); ctx.strokeStyle = "#fffbe0"; ctx.lineWidth = 0.7; ctx.stroke();
+  } else if (kind === "energy") {
+    const g = ctx.createLinearGradient(-13, 0, 0, 0); g.addColorStop(0, rgba(c, 0)); g.addColorStop(1, rgba(c, 0.7));
+    ctx.beginPath(); ctx.moveTo(0, -1.8); ctx.lineTo(-13, 0); ctx.lineTo(0, 1.8); ctx.fillStyle = g; ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 0, 4.2, 0, 6.2832); ctx.fillStyle = rgba(c, 0.3); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 0, 2.6, 0, 6.2832); ctx.fillStyle = c; ctx.fill();
+    ctx.beginPath(); ctx.arc(0.4, 0, 1.3, 0, 6.2832); ctx.fillStyle = "#f4ffff"; ctx.fill();
+  } else {                                       // force
+    ctx.globalAlpha = a * 0.5; ctx.strokeStyle = c; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-3, 0); ctx.lineTo(-10, 0); ctx.stroke();
+    ctx.globalAlpha = a; ctx.beginPath(); ctx.arc(0, 0, 2.6, 0, 6.2832); ctx.fillStyle = "#2a1450"; ctx.fill(); ctx.lineWidth = 1.1; ctx.stroke();
+    const r = t * 9 + seed; ctx.lineWidth = 1.2; ctx.strokeStyle = "#ffd6ff";   // anello intero, la metà dietro più tenue
+    ctx.globalAlpha = a * 0.35; ctx.beginPath(); ctx.ellipse(0, 0, 4.6, 2.2, r, Math.PI, 6.2832); ctx.stroke();
+    ctx.globalAlpha = a; ctx.beginPath(); ctx.ellipse(0, 0, 4.6, 2.2, r, 0, Math.PI); ctx.stroke();
+  }
+  ctx.restore(); ctx.globalAlpha = a;
+}
 function glow(x1, y1, x2, y2, color, w, a) {
   ctx.lineCap = "round"; ctx.strokeStyle = color;
   ctx.globalAlpha = 0.25 * a; ctx.lineWidth = w * 2.4; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
@@ -2344,10 +2379,11 @@ const FX = {
       ctx.globalAlpha = 1;
     }
   },
-  guardBullet(o, charged, clone, fan, frag, tint) {   // guardiano · tracciante corto (il colpo caricato è una sfera di plasma con la scia, chargedShot; tint = colore del tipo con le combo fuoco/force)
+  guardBullet(o, charged, clone, fan, frag, tint, kind) {   // guardiano · tracciante corto (il colpo caricato è una sfera di plasma con la scia, chargedShot; tint = colore del tipo con le combo fuoco/force)
     const k = o.edges || o.domes ? 0.6 : 1;      // dopo un rimbalzo (bordi o cupola) il colpo è al 60%, per non affollare lo schermo (1.43.1, Marco)
     if (charged) return chargedShot(o, k * (clone ? 0.6 : 1));
     ctx.globalAlpha = (clone ? 0.6 : 1) * k;
+    if (kind && kind !== "physical") { typedBullet(o, kind, tint, fan || frag ? 0.65 : 1); ctx.globalAlpha = 1; return; }   // conversione oltre il 50% (1.51.0)
     ctx.strokeStyle = charged ? "#fff6b0" : tint || TYPES.physical.color; ctx.lineWidth = charged ? 3.4 : fan || frag ? 1.4 : 2.2; ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(o.x - o.vx * (charged ? 12 : 7), o.y - o.vy * (charged ? 12 : 7)); ctx.lineTo(o.x, o.y); ctx.stroke();
     ctx.globalAlpha = 1;

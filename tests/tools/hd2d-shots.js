@@ -42,6 +42,8 @@ function battle(extra) {
 { const g = battle(); g.frame(150); g.ev("alerts.length = 0; portals(slots[2], { x: 110, y: 200 }, { x: 270, y: 70 }); skyImpact(slots[0], 250, 230, false); skyImpact(slots[0], 150, 330, false);");
   g.frame(28); g.ev("laserFire(slots[1]);");
   g.frame(12); g.save("battaglia.png"); g.frame(37); g.save("battaglia-2.png"); }
+// 1.51.0: guardiano con un ranger di conversione oltre il 50% (Ceo, electric al livello 8) e le due combo: i colpi si alternano tra saetta, fiamma e force
+{ const g = battle("RG.conv = { type: \"electric\", k: 0.8 };"); g.frame(150); g.save("battaglia-conversione.png"); }
 
 // tavola degli sprite ingranditi ×3: torrette, guardiano (normale, frenesia, clone), nemici nei 5 tipi
 { const g = battle(); g.frame(30);
