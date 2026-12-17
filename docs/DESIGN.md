@@ -348,6 +348,16 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
   **Firewheel, fiamma sulla forcella** (1.57.3, Marco 17/12/2026): la fiamma sempre accesa sopra la palla di fuoco della torretta è una lingua sola in shader
   (raggio 4,5, calore 3,4 che tremola); palla e luce restano del Canvas. **Solo nel campo di battaglia** **[Claude]**: il fuoco in shader vale mentre si disegna
   il mondo; le torrette disegnate altrove (icone nelle carte, menu) e ogni fuoco fuori dal mondo restano a pixel.
+- **Distorsione dello spazio (1.58.0)** **[deciso]** (Marco, 17/12/2026: “passa alla distorsione dello spazio al passaggio del proiettile di Gravity Gun”,
+  poi “più leggera, più pixel”; “rivediamo anche il campo di forza del Disruption Drone”). In HD-2D con WebGL la composizione (`FORTRESS_BLOOM_CREATE`)
+  deforma l’immagine prima di mostrarla; chi disegna la chiede con `bloomWarp` / `bloomBand` (`app/index.html`). Si accende anche col bloom spento
+  (un passaggio solo), solo nell’ondata; in pausa, in classica e senza WebGL niente distorsione. Come funziona **[Claude]**:
+  - **Buco nero della Gravity Gun**: attorno al centro (raggio 1,5 × quello del buco nero) l’immagine ruota e viene risucchiata, con i tre colori un po’ sfasati
+    come una lente; dietro, per 0,6 s, una scia più debole che si richiude (al massimo 12 distorsioni insieme, le più forti).
+  - **Campo del Disruption Drone**: dentro la fascia l’immagine ondeggia di lato e si ingrandisce un poco verso il centro; i bordi tratteggiati restano fermi;
+    il disegno di prima (righe, bordi, droni, luce) resta tutto.
+  - **A pixel del gioco**: lo spostamento si calcola al centro di ogni pixel del gioco e si arrotonda a pixel interi, così la deformazione va a scalini.
+  - **L’HUD non si deforma**: in alto fino a 56–76 px, in basso da 572–584 px (etichette delle torrette, Cupola).
   **Ripiego**: in classica, senza WebGL o col contesto perso, le fiamme a pixel della 1.54.0 (scia), della 1.47.0 (fiammata) e di prima (Area infuocata); il catalogo grafico, fatto in Node
   senza WebGL, mostra il ripiego. Nessuna regola cambia. **[da provare]** sul telefono: fps con scie lunghe e due Alfa.
 

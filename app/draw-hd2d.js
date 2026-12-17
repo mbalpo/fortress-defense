@@ -1477,6 +1477,7 @@ Object.assign(FX, {
       for (const yy of [o.y - hh, o.y + hh]) for (let xx = -8 + sh; xx < W; xx += 8) { ctx.globalAlpha = f; ctx.fillStyle = (xx / 8 | 0) % 2 ? "#ffffff" : c; ctx.fillRect(Math.round(xx / FXP) * FXP, Math.round(yy / FXP) * FXP, FXP * 2, FXP); }
       ctx.globalAlpha = 1;
       for (let xx = 30; xx < W; xx += 75) light(xx, o.y, hh * 2.2, c, 0.35 * f);
+      if (typeof bloomBand === "function") bloomBand(o.y, hh, f);   // 1.58.0 [Claude]: con la composizione WebGL l’immagine ondeggia dentro il campo
     }
     for (const tx of [14, W - 14]) {
       const px = x0 + (tx - x0) * k, py = y0 + (o.y - y0) * k;
@@ -1703,7 +1704,8 @@ Object.assign(FX, {
     light(x, y, 18, "#bfe6ff", 0.7);
   },
   teslaBall(o) { ballLightning(o.x, o.y, 6, o.age); },   // Teslacoil · fulmine globulare in volo (HD-2D: a pixel)
-  vortex(o, R) {                                 // Gravity Vortex Gun · buco nero; HD-2D: nucleo nero, anello di materia a pixel che spiraleggia dentro, luce viola
+  vortex(o, R) {                                 // Gravity Vortex Gun · buco nero; HD-2D: nucleo nero, anello di materia a pixel che spiraleggia dentro, luce viola;
+    // dalla 1.58.0 con la composizione WebGL distorce lo spazio attorno e lungo la scia
     const c = TYPES.force.color;
     disc(o.x, o.y, R, "#1a0b3a", 0.3);
     for (let k = 0; k < 26; k++) {
@@ -1714,6 +1716,12 @@ Object.assign(FX, {
     ctx.globalAlpha = 1;
     blit(procSprite("vortexCore2", 14, 14, (i, j) => (Math.hypot(i - 6.5, j - 6.5) <= 6.6 ? "#000000" : null), false), o.x, o.y, 7, 7, false, 1);
     light(o.x, o.y, R * 2, c, 0.7);
+    if (typeof bloomWarp === "function" && typeof clock === "number") {   // 1.58.0 [Claude]: lo spazio si torce attorno al buco nero e dietro si richiude
+      bloomWarp(o.x, o.y, R * 1.5, 0.5, 0.8);
+      const wk = o.__wk || (o.__wk = []), lw = wk[wk.length - 1];          // scia: posizioni passate (solo per il disegno)
+      if (!lw || Math.hypot(lw.x - o.x, lw.y - o.y) > 10) { wk.push({ x: o.x, y: o.y, t: clock }); if (wk.length > 6) wk.shift(); }
+      for (const p of wk) { const age = clock - p.t, q = 1 - age / 0.6; if (q > 0 && age > 0.05) bloomWarp(p.x, p.y, R * (1 + 0.4 * age), 0.28 * q, -0.5); }
+    }
   },
   portals(o, A, rA, B) {                         // Gravity Vortex Gun · varchi ovali: ingresso azzurro (buco nel pavimento), uscita rosa (buco nel soffitto)
     const a = clamp(o.t / 0.6, 0, 1);

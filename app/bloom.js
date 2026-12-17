@@ -28,9 +28,26 @@ window.FORTRESS_BLOOM_CREATE = function (source, overlay) {
     " c += texture2D(t, uv + d * 1.3846153846).rgb * 0.3162162162; c += texture2D(t, uv - d * 1.3846153846).rgb * 0.3162162162;" +
     " c += texture2D(t, uv + d * 3.2307692308).rgb * 0.0702702703; c += texture2D(t, uv - d * 3.2307692308).rgb * 0.0702702703;" +
     " gl_FragColor = vec4(c, 1.0); }";
-  // composizione: immagine intera del Canvas (t) e bloom (b) fusi con “screen”, come faceva il browser con lo strato sopra (1.47.0)
-  const FS_OUT = "precision mediump float; varying vec2 uv; uniform sampler2D t; uniform sampler2D b; uniform float s;" +
-    " void main() { vec3 a = texture2D(t, uv).rgb, g = texture2D(b, uv).rgb * s; gl_FragColor = vec4(1.0 - (1.0 - a) * (1.0 - g), 1.0); }";
+  // composizione: immagine intera del Canvas (t) e bloom (b) fusi con “screen”, come faceva il browser con lo strato sopra (1.47.0);
+  // dalla 1.58.0 con le distorsioni dello spazio (w: centro, raggio, forza in pixel del gioco; ws: torsione): attorno a ogni centro l’immagine si legge
+  // più lontano e ruotata (lo spazio si torce e viene risucchiato), con i tre colori leggermente sfasati come una lente; a pixel del gioco:
+  // lo spostamento si calcola al centro di ogni pixel del gioco e si arrotonda a pixel interi, così la deformazione resta a scalini come il resto;
+  // l’HUD (in alto fino a 56–76 px, in basso da 572–584 px: etichette delle torrette e cupola) non si deforma
+  // campi a fascia (1.58.0, Disruption Drone; bd: y del centro, mezza altezza, forza 0–1, tempo): dentro la fascia l’immagine ondeggia di lato
+  // e si ingrandisce un poco verso il centro, come vista attraverso il campo
+  const NW = 12, NB = 4;
+  const FS_OUT = "precision highp float; varying vec2 uv; uniform sampler2D t; uniform sampler2D b; uniform float s; uniform vec2 L;" +
+    " uniform vec4 w[" + NW + "]; uniform float ws[" + NW + "]; uniform vec4 bd[" + NB + "];" +
+    " void main() { vec2 p0 = vec2(uv.x, 1.0 - uv.y) * L, c0 = floor(p0) + 0.5, p = c0; float e = 0.0;" +
+    "   for (int i = 0; i < " + NW + "; i++) { vec4 c = w[i]; if (c.w <= 0.0) continue; vec2 d = p - c.xy; float f = c.w * exp(-2.0 * dot(d, d) / (c.z * c.z));" +
+    "     float an = ws[i] * f, cs = cos(an), sn = sin(an); p = c.xy + vec2(cs * d.x - sn * d.y, sn * d.x + cs * d.y) * (1.0 + 0.3 * f); e += f; }" +
+    "   for (int i = 0; i < " + NB + "; i++) { vec4 c = bd[i]; if (c.z <= 0.0) continue; float dy = c0.y - c.x, f = c.z * (1.0 - smoothstep(c.y - 5.0, c.y - 1.5, abs(dy)));" +
+    "     p.x += f * 2.5 * sin(c0.y * 0.55 - c.w * 7.0) + f * 1.5 * sin(c0.x * 0.08 + c.w * 3.0); p.y -= dy * 0.18 * f; e += 0.6 * f; }" +
+    "   float m = smoothstep(56.0, 76.0, c0.y) * (1.0 - smoothstep(572.0, 584.0, c0.y)); e *= m;" +
+    "   vec2 sh = floor((p - c0) * m + 0.5), ch = floor((p - c0) * 0.1 * min(e, 1.0) + 0.5);" +
+    "   vec2 P = p0 + sh, q = vec2(P.x / L.x, 1.0 - P.y / L.y), o = vec2(ch.x / L.x, -ch.y / L.y);" +
+    "   vec3 a = vec3(texture2D(t, q + o).r, texture2D(t, q).g, texture2D(t, q - o).b), g = texture2D(b, q).rgb * s;" +
+    "   gl_FragColor = vec4(1.0 - (1.0 - a) * (1.0 - g), 1.0); }";
 
   function shader(type, src) {
     const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);
@@ -42,7 +59,7 @@ window.FORTRESS_BLOOM_CREATE = function (source, overlay) {
     gl.attachShader(p, shader(gl.VERTEX_SHADER, VS)); gl.attachShader(p, shader(gl.FRAGMENT_SHADER, fs));
     gl.bindAttribLocation(p, 0, "p"); gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) || "program");
-    const u = {}; for (const n of ["t", "b", "th", "kn", "d", "s"]) u[n] = gl.getUniformLocation(p, n);
+    const u = {}; for (const n of ["t", "b", "th", "kn", "d", "s", "L", "w[0]", "ws[0]", "bd[0]"]) u[n] = gl.getUniformLocation(p, n);
     return { p, u };
   }
   function texture(w, h) {
@@ -69,6 +86,7 @@ window.FORTRESS_BLOOM_CREATE = function (source, overlay) {
   } catch (e) { return null; }
 
   let lost = false, grabbed = false;
+  const WARP = [], wbuf = new Float32Array(NW * 4), wsb = new Float32Array(NW), BAND = [], bbuf = new Float32Array(NB * 4);
   overlay.addEventListener("webglcontextlost", (e) => { e.preventDefault(); lost = true; });   // si spegne: resta il disegno 2D
   function pass(prog, from, to, setup) {
     gl.useProgram(prog.p);
@@ -88,26 +106,39 @@ window.FORTRESS_BLOOM_CREATE = function (source, overlay) {
     },
     // bloom (soglia, due sfocature orizzontale e verticale, due giri) e composizione con l’immagine intera del Canvas (mondo e HUD),
     // a piena risoluzione nel canvas visibile; nessuna attesa della GPU
-    render() {
-      if (lost || !grabbed) return false;
+    // distorsione dello spazio per questo fotogramma (1.58.0): centro e raggio in pixel del gioco, forza (0–1 circa), torsione in radianti;
+    // al massimo NW, le più forti
+    warp(x, y, r, k, sw) { if (!lost && k > 0.01 && r > 0) WARP.push([x, y, r, k, sw]); },
+    band(y, hh, k, t) { if (!lost && k > 0.01 && hh > 0 && BAND.length < NB) BAND.push([y, hh, k, t]); },
+    warps() { return WARP.length + BAND.length; },
+    // bloom (soglia, due sfocature orizzontale e verticale, due giri) e composizione con l’immagine intera del Canvas (mondo e HUD) e le distorsioni,
+    // a piena risoluzione nel canvas visibile; nessuna attesa della GPU. bloom = false: solo le distorsioni (bloom spento nelle opzioni)
+    render(bloom = true) {
+      if (lost || (bloom && !grabbed) || (!bloom && !WARP.length && !BAND.length)) { grabbed = false; WARP.length = 0; BAND.length = 0; return false; }
       grabbed = false;
       if (overlay.width !== source.width || overlay.height !== source.height) { overlay.width = source.width; overlay.height = source.height; }
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, src);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cap);
-      pass(P.bright, src, A, (u) => { gl.uniform1f(u.th, THRESHOLD); gl.uniform1f(u.kn, KNEE); });
-      for (const k of [1, 2]) {
-        pass(P.blur, A.tex, B, (u) => gl.uniform2f(u.d, k / BW, 0));
-        pass(P.blur, B.tex, A, (u) => gl.uniform2f(u.d, 0, k / BH));
+      if (bloom) {
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, src);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cap);
+        pass(P.bright, src, A, (u) => { gl.uniform1f(u.th, THRESHOLD); gl.uniform1f(u.kn, KNEE); });
+        for (const k of [1, 2]) {
+          pass(P.blur, A.tex, B, (u) => gl.uniform2f(u.d, k / BW, 0));
+          pass(P.blur, B.tex, A, (u) => gl.uniform2f(u.d, 0, k / BH));
+        }
       }
+      WARP.sort((a, b) => b[3] - a[3]); wbuf.fill(0); wsb.fill(0);
+      for (let i = 0; i < Math.min(NW, WARP.length); i++) { wbuf.set(WARP[i].slice(0, 4), i * 4); wsb[i] = WARP[i][4]; }
+      WARP.length = 0; bbuf.fill(0); BAND.forEach((b, i) => bbuf.set(b, i * 4)); BAND.length = 0;
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, scene);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);   // immagine intera, dopo l’HUD
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, A.tex);
-      pass(P.out, scene, null, (u) => { gl.uniform1i(u.b, 1); gl.uniform1f(u.s, STRENGTH); });
+      pass(P.out, scene, null, (u) => { gl.uniform1i(u.b, 1); gl.uniform1f(u.s, bloom ? STRENGTH : 0);
+        gl.uniform2f(u.L, 360, 640); gl.uniform4fv(u["w[0]"], wbuf); gl.uniform1fv(u["ws[0]"], wsb); gl.uniform4fv(u["bd[0]"], bbuf); });
       gl.activeTexture(gl.TEXTURE0);
       return true;
     },
-    drop() { grabbed = false; },
+    drop() { grabbed = false; WARP.length = 0; BAND.length = 0; },
   };
 };
 

@@ -3,6 +3,19 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.58.0 — Distorsione dello spazio: Gravity Gun e Disruption Drone
+
+- Richiesta di Marco (DESIGN.md § 6, “Distorsione dello spazio”): in HD-2D con WebGL il buco nero della Gravity Gun piega lo spazio attorno e lungo la scia;
+  dopo la prima prova “più leggera, più pixel”. Poi anche il campo del Disruption Drone: l’immagine ondeggia e si ingrandisce un poco dentro la fascia.
+- `app/bloom.js`: lo shader di composizione legge l’immagine spostata (fino a 12 distorsioni rotonde e 4 fasce), a pixel interi del gioco, con l’HUD fermo;
+  `warp`, `band`, `warps`; `render(false)` compone senza bloom. `app/index.html`: `bloomWarp`, `bloomBand`; la composizione si accende anche col bloom spento
+  quando c’è una distorsione. `app/draw-hd2d.js`: `vortex` e `disrField` le chiedono. Scelte di Claude, [Claude] in DESIGN.md.
+- Versione 1.58.0 (secondo numero: effetto nuovo). Nessuna regola cambia.
+- Test: `npm test` tutti verdi; nuovo `tests/v158.js` (WebGL finto: distorsione e scia del buco nero, fascia del campo, un passaggio col bloom spento,
+  sei col bloom acceso, niente in pausa, classica e senza WebGL senza errori). Prova nel browser con WebGL vero, a confronto senza distorsione: 60 fps, WebGL 0,1 ms.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (in Node non c’è WebGL: buco nero e campo come prima).
+- Checklist: aggiornata (versione 129): voci della distorsione del buco nero e del campo del Disruption Drone nel gruppo “Fuoco in shader (1.57)”.
+
 ## 1.57.3 — Fiamma sulla forcella del Firewheel col fuoco in shader
 
 - Richiesta di Marco (DESIGN.md § 6, “Fuoco in shader”): in HD-2D con WebGL la fiamma sempre accesa sulla forcella della torretta Firewheel è una lingua in shader;

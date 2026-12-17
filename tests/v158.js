@@ -1,0 +1,73 @@
+// 1.58.0 (DESIGN.md § 6 “Distorsione dello spazio”): il buco nero della Gravity Gun e il campo del Disruption Drone deformano l’immagine nella
+// composizione WebGL. Con un WebGL finto: richieste raccolte durante il mondo (centro, raggio, scia; fascia del campo), composizione accesa anche col
+// bloom spento (un passaggio solo), niente in pausa, classica e senza WebGL: nessuna distorsione e nessun errore.
+const { makeGame } = require("./bot.js");
+const ok = (c) => c ? "✓" : "✗ ERRORE";
+const P = (h, ...pairs) => pairs.reduce((a, [x, y]) => { if (!a.includes(x)) throw new Error("manca: " + x.slice(0, 60)); return a.replace(x, y); }, h);
+const hook = (h) => P(h, ["requestAnimationFrame(frame);\n})();", `requestAnimationFrame(frame);
+window.__x = { settings, state: () => state, BLOOM, spawnEnt, FX: DRAW.FX, pauseGame, FXC, cv };
+})();`]);
+// WebGL finto (come in v147.js): conta i passaggi
+const FAKE_GL = `<script>(() => {
+  class WebGLRenderingContext {}
+  window.WebGLRenderingContext = WebGLRenderingContext;
+  const log = window.__gl = { draws: 0 };
+  const K = { COMPILE_STATUS: 1, LINK_STATUS: 2, FRAMEBUFFER_COMPLETE: 36053, FRAMEBUFFER: 36160 };
+  const gl = new Proxy(new WebGLRenderingContext(), { get(t, p) {
+    if (p in K) return K[p];
+    if (typeof p === "string" && /^[A-Z_0-9]+$/.test(p)) return 7;
+    if (p === "getShaderParameter" || p === "getProgramParameter") return () => true;
+    if (p === "checkFramebufferStatus") return () => K.FRAMEBUFFER_COMPLETE;
+    if (p === "drawArrays") return () => { log.draws++; };
+    return () => ({});
+  } });
+  const base = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (type) { return type === "webgl" ? gl : base.call(this, type); };
+})();</script>
+`;
+const GL = (h) => P(h, ['<script src="bloom.js"></script>', FAKE_GL + '<script src="bloom.js"></script>']);
+const GLI = (h) => h.includes('<script src="bloom.js"></script>') ? GL(h) : P(h, ["<script>\n// Planet Defense · composizione WebGL", FAKE_GL + "<script>\n// Planet Defense · composizione WebGL"]);
+const spyOn = (B, name) => { const log = []; const f = B[name]; B[name] = function (...a) { log.push(a); return f.apply(this, a); }; return log; };
+const vortexAt = (X, o) => X.spawnEnt(Object.assign({ spin: 0, dead: false, update(dt) { this.spin += 4 * dt; if (this.vy) this.y += this.vy * dt; }, draw() { X.FX.vortex(this, 32); } }, o));
+
+{
+  const g = makeGame({ patch: (h) => GLI(hook(h)), settings: { graphics: "hd2d", bloom: false } }), X = g.win.__x, L = g.win.__gl, B = X.BLOOM;
+  g.key("Enter"); for (let i = 0; i < 5; i++) g.frame();
+  let d0 = L.draws; g.frame();
+  console.log("bloom spento, nessuna distorsione: nessun passaggio, si vede il Canvas", L.draws - d0, X.cv.style.opacity, ok(L.draws === d0 && X.cv.style.opacity !== "0"));
+  const Wp = spyOn(B, "warp"), Bd = spyOn(B, "band");
+  vortexAt(X, { x: 180, y: 300, vy: -130 }); for (let i = 0; i < 20; i++) g.frame();
+  Wp.length = 0; d0 = L.draws; g.frame();
+  const main = Wp.find((a) => a[4] > 0), wake = Wp.filter((a) => a[4] < 0);
+  console.log("buco nero: distorsione al centro (raggio > 32, torsione positiva)", !!main && main[2] > 32, "· scia che si richiude dietro", wake.length,
+    "· più debole del centro", wake.every((a) => a[3] < main[3]), "· sotto il buco nero", wake.every((a) => a[1] > main[1]),
+    ok(main && main[2] > 32 && wake.length >= 2 && wake.every((a) => a[3] < main[3] && a[1] > main[1])));
+  console.log("bloom spento con la distorsione: composizione accesa, un passaggio solo", L.draws - d0, "· Canvas nascosto", X.cv.style.opacity === "0", ok(L.draws - d0 === 1 && X.cv.style.opacity === "0"));
+  X.spawnEnt({ x: 0, y: 230, t: 5, age: 1, dead: false, update(dt) { this.age += dt; }, draw() { X.FX.disrField(this, 180, 560, 21); } });
+  g.frame(); Bd.length = 0; g.frame();
+  console.log("campo del Disruption Drone: fascia alla sua altezza", Bd.length && Bd[0].slice(0, 3).map((v) => +v.toFixed(2)).join("/"), ok(Bd.length === 1 && Bd[0][0] === 230 && Bd[0][1] === 21 && Bd[0][2] > 0.9));
+  X.spawnEnt({ x: 0, y: 330, t: 5, age: 0.1, dead: false, update() {}, draw() { X.FX.disrField(this, 180, 560, 21); } });
+  Bd.length = 0; g.frame();
+  console.log("campo ancora in formazione (droni in volo): nessuna fascia per lui", Bd.filter((a) => a[0] === 330).length, ok(!Bd.some((a) => a[0] === 330)));
+  X.pauseGame(); d0 = L.draws; Wp.length = 0; g.frame();
+  console.log("in pausa: nessuna distorsione, si vede il Canvas", L.draws - d0, X.cv.style.opacity, ok(X.state() === "pause" && L.draws === d0 && X.cv.style.opacity !== "0"));
+  console.log("errori JS:", g.errors.length ? g.errors[0] : "nessuno", ok(!g.errors.length));
+}
+{
+  const g = makeGame({ patch: (h) => GLI(hook(h)), settings: { graphics: "hd2d", bloom: true } }), X = g.win.__x, L = g.win.__gl;
+  g.key("Enter"); for (let i = 0; i < 5; i++) g.frame();
+  vortexAt(X, { x: 180, y: 300 }); g.frame(); const d0 = L.draws; g.frame();
+  console.log("bloom acceso con la distorsione: bloom e composizione come prima (6 passaggi)", L.draws - d0, ok(L.draws - d0 === 6));
+}
+{
+  const g = makeGame({ patch: (h) => GLI(hook(h)), settings: { graphics: "classic" } }), X = g.win.__x;
+  g.key("Enter"); g.frame(); vortexAt(X, { x: 180, y: 300 }); for (let i = 0; i < 10; i++) g.frame();
+  console.log("classica con WebGL: nessuna composizione, buco nero senza errori", X.BLOOM, g.errors.length, ok(X.BLOOM === null && !g.errors.length));
+}
+{
+  const g = makeGame({ patch: hook, settings: { graphics: "hd2d" } }), X = g.win.__x;
+  g.key("Enter"); g.frame(); vortexAt(X, { x: 180, y: 300, vy: -100 });
+  X.spawnEnt({ x: 0, y: 230, t: 5, age: 1, dead: false, update(dt) { this.age += dt; }, draw() { X.FX.disrField(this, 180, 560, 21); } });
+  for (let i = 0; i < 30; i++) g.frame();
+  console.log("HD-2D senza WebGL (jsdom): buco nero e campo come prima, senza errori", X.BLOOM, g.errors.length, ok(X.BLOOM === null && !g.errors.length));
+}
