@@ -53,6 +53,9 @@ proiettili ed effetti in `FX` (le entità della logica chiamano `FX.<nome>(this,
    con lo stesso testo, aggiungere la vecchia chiave in `RENAMED`; il file salvato dalla lettura ha un involucro nella prima e nell’ultima riga da togliere.
    Nel CHANGELOG scrivere “Checklist: aggiornata (versione N)”.
 7. Pubblicazione: alza `APP_VERSION` e `VERSION` in `sw.js` (stesso numero, `swtest.js` lo controlla); se cambia l’elenco dei file in `app/`, aggiorna `ASSETS`. Vedi `docs/DEPLOY.md`.
+   Quale numero (`docs/DEPLOY.md`, “Numeri di versione”): il secondo all’inizio di un blocco di lavoro nuovo (funzione, ridisegno, decisione di design nuova);
+   il terzo per ogni passo successivo dello stesso blocco e per correzioni, ritocchi e decisioni sui punti aperti; il primo solo per un cambio grosso
+   (salvataggio non compatibile, fine della fase di prova). Le versioni già pubblicate non si rinumerano.
 8. Git: un commit per lavoro, messaggio in italiano.
 9. Quando aggiungi o cambi una torretta, un nemico, uno stato, un effetto o una schermata: controlla che compaia nel catalogo e fai girare `npm run catalog`
    e `npm run catalog-hd2d`.

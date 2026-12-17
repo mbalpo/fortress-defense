@@ -3,6 +3,14 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## Regola dei numeri di versione (17/12/2026, nessun cambio al gioco)
+
+- `docs/DEPLOY.md` (“Numeri di versione”) e `CLAUDE.md` (regola 7), decisione di Marco: il secondo numero si alza all’inizio di un blocco di lavoro nuovo,
+  il terzo per ogni passo successivo dello stesso blocco e per correzioni e ritocchi, il primo solo per un cambio grosso; le versioni già pubblicate non si rinumerano.
+  Motivo: i passi della grafica HD-2D a 1 px (1.48.0–1.54.0) erano un solo blocco e avrebbero dovuto essere 1.48.x.
+- Nessuna versione nuova (cambiano solo documenti). Test: non necessari (nessun file di `app/` o `tests/` cambiato).
+- Checklist: non cambiata (la regola riguarda il lavoro di Claude Code, non qualcosa da provare nel gioco).
+
 ## 1.56.0 — Composizione WebGL della grafica HD-2D
 
 - **Decisione** (DESIGN.md § 6, “Composizione WebGL”, Marco 17/12/2026): il passaggio a WebGL si fa come composizione, non come riscrittura del disegno;

@@ -19,8 +19,21 @@ INDIRIZZO
   resto del repository non finiscono sul sito. Il sito sta nel sottopercorso /fortress-defense/:
   in app/ tutti i percorsi devono restare relativi (niente che inizi con "/").
 
+NUMERI DI VERSIONE (regola dalla 1.56.0, decisa da Marco il 17/12/2026)
+  Formato A.B.C. Si pubblica sempre con un numero nuovo, che deve solo salire (se sw.js non
+  cambia, il telefono non vede l'aggiornamento).
+  - B (secondo numero, C torna a 0): all'inizio di un blocco di lavoro nuovo: una funzione,
+    un ridisegno, una decisione di design nuova.
+  - C (terzo numero): ogni passo successivo dello stesso blocco, e correzioni, ritocchi e
+    decisioni sui punti aperti di un lavoro già uscito.
+  - A (primo numero, B e C tornano a 0): solo per un cambio grosso, per esempio un salvataggio
+    non più compatibile o la fine della fase di prova.
+  Le versioni già pubblicate non si rinumerano. Esempio: il passaggio della grafica HD-2D a 1 px
+  (1.48.0–1.54.0) con questa regola sarebbe stato 1.48.0, 1.48.1, 1.48.2…
+
 PUBBLICARE (GitHub Actions, .github/workflows/pages.yml)
-  1. Alza VERSION in app/sw.js e APP_VERSION in app/index.html, con lo stesso valore.
+  1. Alza VERSION in app/sw.js e APP_VERSION in app/index.html, con lo stesso valore
+     (quale numero: vedi NUMERI DI VERSIONE).
   2. npm test: tutti verdi (swtest.js controlla che i due numeri coincidano).
   3. Commit e push su main.
   4. Il workflow "Pubblica su GitHub Pages" carica app/ e pubblica da solo, in un paio di minuti
