@@ -3,6 +3,18 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.49.0 — Effetti HD-2D a 1 px
+
+- **Effetti a 1 px** (DESIGN.md § 6, decisione di Marco del 17/12/2026): nuova griglia degli effetti `FXP = 1` in `draw-hd2d.js`, usata da `pxDot`, `pxLine`,
+  `pxEllipse`, `pixelFlame`, `pixelOrb`, `disc` e dagli effetti che disegnano pixel a mano (anelli, braci, scintille, scie, varchi, Colpo caricato, polvere della scena).
+  Stesse misure di prima, pixel più piccoli. `blit` e `pxDot` hanno un parametro per il lato del pixel; `pixelOrb` riceve ancora il raggio in pixel da 2.
+- Restano a 2 px **[Claude]**: icone degli stati (le righe della distruzione a 1 px diventavano puntini) e barre della vita, sprite dei proiettili, torrette,
+  guardiano, cielo e terreno.
+- Nessuna regola cambia. Versione 1.49.0 (`APP_VERSION` e `sw.js`).
+- Test: `npm test` tutti verdi. Tavola degli effetti HD-2D e battaglie rigenerate e controllate (`node tests/tools/hd2d-shots.js`), confronto prima/dopo in `docs/anteprime/`.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (anche HD-2D): effetti a 1 px.
+- Checklist: aggiornata (versione 116): gruppo “Effetti a 1 px (1.49)” e voce nei valori scelti da Claude.
+
 ## 1.48.0 — Nemici della campagna ridisegnati, griglia di 1 px per i nemici in HD-2D
 
 - **Nemici della campagna** (DESIGN.md § 6, decisione di Marco del 17/12/2026) nello stile della Protezione planetaria: sagome a strati in `FOE_LAYERS`

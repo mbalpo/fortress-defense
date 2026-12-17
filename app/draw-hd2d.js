@@ -16,6 +16,7 @@ function FORTRESS_DRAW_HD() {
 
 /* ---------- costanti e tabelle ---------- */
 const PX = 2;
+const FXP = 1;   // griglia degli effetti (scintille, fiamme, linee, anelli, dischi) dalla 1.49.0 [Marco, 17/12/2026]; sprite, torrette, guardiano e fondo restano a PX
 const HD = { lights: null, bg: null };
 const OUTLINE = "#0a0716";
 const METAL = { a: "#1b2036", b: "#2e3a58", c: "#475a80", d: "#7488ad", e: "#b4c4e0" };
@@ -326,11 +327,11 @@ function procSprite(key, w, h, fn, outline) {
   SPR.set(key, c); return c;
 }
 // sprite con il punto (ox, oy) del canvas piccolo in (x, y); i pixel si allineano alla griglia di PX
-function blit(c, x, y, ox, oy, flip) {
-  ctx.imageSmoothingEnabled = false;
-  const X = Math.round(x / PX) * PX, Y = Math.round(y / PX) * PX;
-  if (flip) { ctx.save(); ctx.translate(X, Y); ctx.scale(-1, 1); ctx.drawImage(c, -ox * PX, -oy * PX, c.width * PX, c.height * PX); ctx.restore(); }
-  else ctx.drawImage(c, X - ox * PX, Y - oy * PX, c.width * PX, c.height * PX);
+function blit(c, x, y, ox, oy, flip, grid) {   // grid: lato del pixel (di base PX)
+  const G = grid || PX; ctx.imageSmoothingEnabled = false;
+  const X = Math.round(x / G) * G, Y = Math.round(y / G) * G;
+  if (flip) { ctx.save(); ctx.translate(X, Y); ctx.scale(-1, 1); ctx.drawImage(c, -ox * G, -oy * G, c.width * G, c.height * G); ctx.restore(); }
+  else ctx.drawImage(c, X - ox * G, Y - oy * G, c.width * G, c.height * G);
   ctx.imageSmoothingEnabled = true;
 }
 // luce: alone additivo (nucleo, corona, coda morbida)
@@ -412,7 +413,7 @@ function motes() {
   for (let k = 0; k < 26; k++) {
     const x = (hash2(k, 5) * W + clock * (4 + 6 * hash2(k, 6))) % W, y = H - ((hash2(k, 7) * H + clock * (6 + 8 * hash2(k, 8))) % H);
     ctx.fillStyle = rgba(k % 3 ? "#ffd9a0" : "#9fe0ff", 0.25 + 0.25 * Math.sin(clock * 2 + k));
-    ctx.fillRect(Math.round(x / PX) * PX, Math.round(y / PX) * PX, PX, PX);
+    ctx.fillRect(Math.round(x / FXP) * FXP, Math.round(y / FXP) * FXP, FXP, FXP);
   }
   for (let k = 0; k < 5; k++) {
     const x = (hash2(k, 11) * W + clock * 3) % (W + 80) - 40, y = 470 + hash2(k, 12) * 150, r = 14 + 16 * hash2(k, 13);
@@ -435,22 +436,23 @@ function hdTurret(id, x, g, c, s) {
     for (let k = 0; k < 10; k++) {
       const t = (clock * 0.9 + k / 10) % 1, ang = clock * 4 + k * 2.4 + t * 5, rr = 7 * (1 - t);
       ctx.fillStyle = k % 3 ? c : "#ffe0ff"; ctx.globalAlpha = a * (0.3 + 0.7 * t);
-      ctx.fillRect(Math.round((x + Math.cos(ang) * rr) / PX) * PX - 1, Math.round((g - 19 + Math.sin(ang) * rr * 0.9) / PX) * PX - 1, PX, PX);
+      ctx.fillRect(Math.round((x + Math.cos(ang) * rr) / FXP) * FXP - 1, Math.round((g - 19 + Math.sin(ang) * rr * 0.9) / FXP) * FXP - 1, FXP, FXP);
     }
     ctx.globalAlpha = a; light(x, g - 19, 26, c, 0.7 * a);
   } else hdTurretExtra(id, x, g, c, a, s);
 }
 // HD-2D: quadratino allineato alla griglia dei pixel
-function pxDot(x, y, col, a) { if (a != null) ctx.globalAlpha = a; ctx.fillStyle = col; ctx.fillRect(Math.round(x / PX) * PX, Math.round(y / PX) * PX, PX, PX); }
+function pxDot(x, y, col, a, g) { g = g || FXP; if (a != null) ctx.globalAlpha = a; ctx.fillStyle = col; ctx.fillRect(Math.round(x / g) * g, Math.round(y / g) * g, g, g); }   // g: lato (di base la griglia degli effetti)
 // sfera di energia a pixel (raggio R in pixel dello sprite) che crepita: bordo che cambia 15 volte al secondo, qualche scintilla fuori
-function pixelOrb(x, y, R, col, t) {
-  const t0 = Math.floor(t * 15), a = ctx.globalAlpha, bx = Math.round(x / PX) * PX, by = Math.round(y / PX) * PX;
+function pixelOrb(x, y, R, col, t) {   // R in pixel da PX, come prima; disegnata sulla griglia degli effetti
+  R = Math.round(R * PX / FXP);
+  const t0 = Math.floor(t * 15), a = ctx.globalAlpha, bx = Math.round(x / FXP) * FXP, by = Math.round(y / FXP) * FXP;
   for (let j = -R - 1; j <= R + 1; j++) for (let i = -R - 1; i <= R + 1; i++) {
     const d = Math.hypot(i, j); if (d > R + 0.4) continue;
     if (d > R - 0.6 && hash2(i + t0, j - t0) > 0.6) continue;
-    ctx.fillStyle = d < R * 0.4 ? "#ffffff" : d < R * 0.75 ? "#fff6b0" : col; ctx.fillRect(bx + i * PX, by + j * PX, PX, PX);
+    ctx.fillStyle = d < R * 0.4 ? "#ffffff" : d < R * 0.75 ? "#fff6b0" : col; ctx.fillRect(bx + i * FXP, by + j * FXP, FXP, FXP);
   }
-  for (let k = 0; k < 3; k++) { const an = hash2(k, t0) * 6.2832, d = (R + 1.5 + hash2(k + 5, t0)) * PX; pxDot(x + Math.cos(an) * d, y + Math.sin(an) * d, "#fff6b0", a * 0.8); }
+  for (let k = 0; k < 3; k++) { const an = hash2(k, t0) * 6.2832, d = (R + 1.5 + hash2(k + 5, t0)) * FXP; pxDot(x + Math.cos(an) * d, y + Math.sin(an) * d, "#fff6b0", a * 0.8); }
   ctx.globalAlpha = a;
 }
 // canna dell’Aeroblast in N direzioni, ridisegnata a pixel per ognuna (non ruotata come immagine): culatta, canna, freno di bocca nel colore del tipo;
@@ -509,7 +511,7 @@ function hdTurretExtra(id, x, g, c, a, s) {
     ctx.globalAlpha = a; light(x, g - 8, 14, c, 0.5 * a);
   } else if (id === "rail") {                    // carica che sale tra le rotaie
     const t0 = Math.floor(clock * 18);
-    for (let k = 0; k < 6; k++) { const yy = g - 8 - ((clock * 40 + k * 4) % 22); if (hash2(k, t0) > 0.25) pxDot(x + (hash2(k + 9, t0) > 0.5 ? 0 : -PX), yy, k % 2 ? "#ffffff" : c, a); }
+    for (let k = 0; k < 6; k++) { const yy = g - 8 - ((clock * 40 + k * 4) % 22); if (hash2(k, t0) > 0.25) pxDot(x + (hash2(k + 9, t0) > 0.5 ? 0 : -FXP), yy, k % 2 ? "#ffffff" : c, a); }
     ctx.globalAlpha = a; light(x, g - 20, 20, "#bfe6ff", 0.55 * a);
   } else if (id === "tesla") {
     const t0 = Math.floor(clock * 12);
@@ -544,22 +546,22 @@ function hdBeam(x1, y1, x2, y2, color, w, a) {
     if (hash2(i, t0) < 0.55) continue;
     const q = (i + hash2(i, t0 + 1)) / Math.max(1, n), off = (hash2(i, t0 + 2) - 0.5) * w * 3;
     const px = x1 + (x2 - x1) * q - (y2 - y1) / (len || 1) * off, py = y1 + (y2 - y1) * q + (x2 - x1) / (len || 1) * off;
-    ctx.fillStyle = hash2(i, t0 + 3) > 0.5 ? "#ffffff" : color; ctx.fillRect(Math.round(px / PX) * PX, Math.round(py / PX) * PX, PX, PX);
+    ctx.fillStyle = hash2(i, t0 + 3) > 0.5 ? "#ffffff" : color; ctx.fillRect(Math.round(px / FXP) * FXP, Math.round(py / FXP) * FXP, FXP, FXP);
   }
   ctx.globalAlpha = 1;
   light(x2, y2, w * 7, color, 0.7 * a); light(x1, y1, w * 5, color, 0.5 * a);
 }
 // HD-2D: lingua di fuoco a pixel (base in x, y; alta h; larga 2w), forma che cambia 12 volte al secondo
 function pixelFlame(x, y, h, w, a, seed) {
-  const n = Math.max(2, Math.round(h / PX)), t0 = Math.floor(clock * 12), bx = Math.round(x / PX) * PX, by = Math.round(y / PX) * PX;
+  const n = Math.max(2, Math.round(h / FXP)), t0 = Math.floor(clock * 12), bx = Math.round(x / FXP) * FXP, by = Math.round(y / FXP) * FXP;
   for (let k = 0; k < n; k++) {
-    const q = k / n, wd = Math.max(0, Math.round(w / PX * (1 - q) ** 0.8)), sway = Math.round(Math.sin(clock * 7 + seed + q * 3) * q * 1.5);
+    const q = k / n, wd = Math.max(0, Math.round(w / FXP * (1 - q) ** 0.8)), sway = Math.round(Math.sin(clock * 7 + seed + q * 3) * q * 1.5);
     for (let i = -wd; i <= wd; i++) {
       const h2 = hash2(i + seed * 13 + t0, k + t0); if (q > 0.55 && h2 > 0.75) continue;
       const z = q * 0.8 + Math.abs(i) / (wd + 1) * 0.45;
       ctx.fillStyle = z < 0.28 ? "#fff6d0" : z < 0.5 ? "#ffd166" : z < 0.75 ? "#ff8a3d" : "#d8443a";
       ctx.globalAlpha = a * (q > 0.8 ? 0.6 : 1);
-      ctx.fillRect(bx + (i + sway) * PX, by - k * PX, PX, PX);
+      ctx.fillRect(bx + (i + sway) * FXP, by - k * FXP, FXP, FXP);
     }
   }
   ctx.globalAlpha = 1;
@@ -567,14 +569,14 @@ function pixelFlame(x, y, h, w, a, seed) {
 // fulmine globulare: alone tremolante, nucleo chiaro e piccoli archi che si staccano dalla superficie (niente Math.random: solo funzione del tempo)
 // HD-2D: linea e cerchio fatti di quadratini sulla griglia dei pixel
 function pxLine(x1, y1, x2, y2, col, a) {
-  const n = Math.max(1, Math.round(Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1)) / PX));
+  const n = Math.max(1, Math.round(Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1)) / FXP));
   if (a != null) ctx.globalAlpha = a; ctx.fillStyle = col;
-  for (let i = 0; i <= n; i++) ctx.fillRect(Math.round((x1 + (x2 - x1) * i / n) / PX) * PX, Math.round((y1 + (y2 - y1) * i / n) / PX) * PX, PX, PX);
+  for (let i = 0; i <= n; i++) ctx.fillRect(Math.round((x1 + (x2 - x1) * i / n) / FXP) * FXP, Math.round((y1 + (y2 - y1) * i / n) / FXP) * FXP, FXP, FXP);
 }
 function pxEllipse(x, y, rx, ry, col, a, a0, a1, gap) {
-  const n = Math.max(8, Math.round((a1 == null ? 6.2832 : a1 - a0) * Math.max(rx, ry) / PX)), s0 = a0 || 0, span = a1 == null ? 6.2832 : a1 - a0;
+  const n = Math.max(8, Math.round((a1 == null ? 6.2832 : a1 - a0) * Math.max(rx, ry) / FXP)), s0 = a0 || 0, span = a1 == null ? 6.2832 : a1 - a0;
   if (a != null) ctx.globalAlpha = a; ctx.fillStyle = col;
-  for (let i = 0; i < n; i++) { if (gap && i % gap === 0) continue; const t = s0 + span * i / n; ctx.fillRect(Math.round((x + Math.cos(t) * rx) / PX) * PX, Math.round((y + Math.sin(t) * ry) / PX) * PX, PX, PX); }
+  for (let i = 0; i < n; i++) { if (gap && i % gap === 0) continue; const t = s0 + span * i / n; ctx.fillRect(Math.round((x + Math.cos(t) * rx) / FXP) * FXP, Math.round((y + Math.sin(t) * ry) / FXP) * FXP, FXP, FXP); }
 }
 // alone additivo lungo una spezzata (fulmini, raggi del Beam)
 function glowPath(pts, color, w, a) {
@@ -584,11 +586,11 @@ function glowPath(pts, color, w, a) {
 }
 
 /* ---------- funzioni di draw.js sostituite ---------- */
-// HD-2D: dischi a pixel (cerchio pieno disegnato una volta per raggio e colore), sotto i 2 px un quadratino
+// HD-2D: dischi a pixel (cerchio pieno disegnato una volta per raggio e colore) sulla griglia degli effetti, sotto 1 px un quadratino
 disc = function disc(x, y, r, color, a) {
   ctx.globalAlpha = a == null ? 1 : a;
-  if (r < PX) { ctx.fillStyle = color; ctx.fillRect(x - r, y - r, r * 2, r * 2); }
-  else { const n = Math.max(1, Math.round(r / PX)); blit(procSprite("disc:" + n + ":" + color, n * 2 + 1, n * 2 + 1, (i, j) => (Math.hypot(i - n, j - n) <= n + 0.35 ? color : null), false), x, y, n + 1.5, n + 1.5); }
+  if (r < FXP) { ctx.fillStyle = color; ctx.fillRect(x - r, y - r, r * 2, r * 2); }
+  else { const n = Math.max(1, Math.round(r / FXP)); blit(procSprite("disc:" + n + ":" + color, n * 2 + 1, n * 2 + 1, (i, j) => (Math.hypot(i - n, j - n) <= n + 0.35 ? color : null), false), x, y, n + 1.5, n + 1.5, false, FXP); }
   ctx.globalAlpha = 1;
 };
 // HD-2D: rettangoli con gli angoli a gradini (due scalini) invece che arrotondati; sotto i 3 px di raggio, angoli vivi
@@ -695,7 +697,7 @@ statusIcon = function statusIcon(kind, x, y, c, e) {
     const R = kind === "destr" ? 5 : 4; return Math.hypot(i - R, j - R) <= R + 0.3 ? "#0b0820" : null; }), x, y, kind === "destr" ? 6 : 5, kind === "destr" ? 6 : 5);
   if (kind === "destr") {
     const n = Math.min(5, e.destrN), y0 = y - (n - 1) * PX;
-    for (let i = 0; i < n; i++) for (let k = -3; k <= 3; k++) pxDot(x + k * PX - 1, y0 + i * PX * 2 + ((k + i) % 2 ? 0 : -PX * 0.5), c, 1);
+    for (let i = 0; i < n; i++) for (let k = -3; k <= 3; k++) pxDot(x + k * PX - 1, y0 + i * PX * 2 + ((k + i) % 2 ? 0 : -PX * 0.5), c, 1, PX);
     ctx.globalAlpha = 1; return;
   }
   blit(gridSprite("status:" + kind + ":" + c, STATUS_GRID[kind], { w: c, Y: "#fff6b0" }), x, y, 3.5, 3.5);
@@ -846,22 +848,22 @@ function hdFoe(e, c, look) {
   const r = e.def.r, a = ctx.globalAlpha, x = e.x;
   if (look === "bomb") for (const d of [-0.3, 0.3]) pixelFlame(x + d * r, e.y - r * 0.7, 8 + 3 * Math.sin(clock * 11 + d * 7), 3, a, d > 0 ? 5 : 2);
   if (look === "spark") for (let k = 1; k <= 3; k++) pxDot(x + (k % 2 ? 2 : -2), e.y - r - k * 5, "#fff6b0", 0.6 * a / k);
-  if (look === "mshard") for (let k = 1; k <= 4; k++) pxDot(x + (k % 2 ? PX : -PX), e.y - r - k * 6, c, 0.55 * a / k);   // scia del Cristallo maggiore
+  if (look === "mshard") for (let k = 1; k <= 4; k++) pxDot(x + (k % 2 ? FXP : -FXP), e.y - r - k * 6, c, 0.55 * a / k);   // scia del Cristallo maggiore
   if (look === "shard") {                          // cristallo-cometa: coda di scintille sopra (scende)
     const t0 = Math.floor(clock * 14);
     for (let k = 0; k < 9; k++) { const q = k / 9; if (hash2(k, t0) < q * 0.8) continue;
-      pxDot(x + (hash2(k + 3, t0) - 0.5) * r * (0.5 + q), e.y - r * 1.1 - k * PX * 1.5, q < 0.3 ? "#ffffff" : "#7ff6ff", a * (1 - q * 0.8)); }
+      pxDot(x + (hash2(k + 3, t0) - 0.5) * r * (0.5 + q), e.y - r * 1.1 - k * FXP * 1.5, q < 0.3 ? "#ffffff" : "#7ff6ff", a * (1 - q * 0.8)); }
   }
   if (look === "meteor") {                         // coda di fiamme sopra: quadratini dal giallo al rosso che tremolano
-    const n = Math.round(r * 2.4 / PX), t0 = Math.floor(clock * 14), y = e.y;
+    const n = Math.round(r * 2.4 / FXP), t0 = Math.floor(clock * 14), y = e.y;
     for (let k = 0; k < n; k++) {
-      const q = k / n, wd = Math.max(1, Math.round((r * 0.85 / PX) * (1 - q * 0.8))), yy = y - r * 0.5 - k * PX;
+      const q = k / n, wd = Math.max(1, Math.round((r * 0.85 / FXP) * (1 - q * 0.8))), yy = y - r * 0.5 - k * FXP;
       for (let i = -wd; i <= wd; i++) {
         const h = hash2(i + t0, k + t0 * 0.37); if (h > 1 - q * 0.9 + 0.15 || Math.abs(i) > wd * (0.6 + 0.4 * h)) continue;
         const z = q + Math.abs(i) / (wd + 1) * 0.5 + h * 0.2;
         ctx.fillStyle = z < 0.35 ? "#fff3b0" : z < 0.6 ? "#ffc155" : z < 0.85 ? "#ff7a3d" : "#b8384a";
         ctx.globalAlpha = a * (1 - q * 0.7);
-        ctx.fillRect(Math.round(x / PX) * PX + i * PX, Math.round(yy / PX) * PX, PX, PX);
+        ctx.fillRect(Math.round(x / FXP) * FXP + i * FXP, Math.round(yy / FXP) * FXP, FXP, FXP);
       }
     }
   }
@@ -1031,11 +1033,11 @@ const GIFT_PIX = {
 Object.assign(FX, {
   ring(o, x, y, r1, color, life) {               // anello che si stringe e svanisce (esplosioni, impatti); HD-2D: lampo e schegge a pixel
     const k = clamp(o.t / life, 0, 1), rr = r1 * (1 - k * 0.9);
-    pxEllipse(x, y, rr, rr, color, k); if (rr > 6) pxEllipse(x, y, rr - PX, rr - PX, "#fff3c0", k * 0.5, 0, null, 2);
+    pxEllipse(x, y, rr, rr, color, k); if (rr > 6) pxEllipse(x, y, rr - FXP, rr - FXP, "#fff3c0", k * 0.5, 0, null, 2);
     ctx.globalAlpha = k;
     for (let i = 0; i < 8; i++) {
       const a = i * 0.785 + x * 0.1, d = r1 * (0.3 + (1 - k) * 0.9);
-      ctx.fillStyle = i % 2 ? color : "#fff3c0"; ctx.fillRect(Math.round((x + Math.cos(a) * d) / PX) * PX, Math.round((y + Math.sin(a) * d) / PX) * PX, PX, PX);
+      ctx.fillStyle = i % 2 ? color : "#fff3c0"; ctx.fillRect(Math.round((x + Math.cos(a) * d) / FXP) * FXP, Math.round((y + Math.sin(a) * d) / FXP) * FXP, FXP, FXP);
     }
     ctx.globalAlpha = 1; light(x, y, r1 * 1.8, color, k * k);
   },
@@ -1069,7 +1071,7 @@ Object.assign(FX, {
     for (let k = 0; k < 18; k++) {                // braci che pulsano
       const a = hash2(k, 31) * 6.2832, d = Math.sqrt(hash2(k, 32)) * 0.9, on = hash2(k, t0) > 0.35;
       ctx.globalAlpha = fade * (on ? 1 : 0.5); ctx.fillStyle = on ? "#ffb347" : "#c2433a";
-      ctx.fillRect(Math.round((x + Math.cos(a) * d * r) / PX) * PX, Math.round((y + Math.sin(a) * d * ry) / PX) * PX, PX, PX);
+      ctx.fillRect(Math.round((x + Math.cos(a) * d * r) / FXP) * FXP, Math.round((y + Math.sin(a) * d * ry) / FXP) * FXP, FXP, FXP);
     }
     ctx.globalAlpha = 1;
     const n = Math.max(7, Math.round(r / 4.5));
@@ -1083,7 +1085,7 @@ Object.assign(FX, {
     }
     for (let k = 0; k < 7; k++) {                 // scintille che salgono
       const sy = (o.age * 30 + k * 11) % 34, sx = x + (hash2(k, 41) - 0.5) * r * 1.4 + Math.sin(o.age * 3 + k) * 3;
-      ctx.globalAlpha = fade * (1 - sy / 34); ctx.fillStyle = "#ffe8b0"; ctx.fillRect(Math.round(sx / PX) * PX, Math.round((y - 6 - sy) / PX) * PX, PX, PX);
+      ctx.globalAlpha = fade * (1 - sy / 34); ctx.fillStyle = "#ffe8b0"; ctx.fillRect(Math.round(sx / FXP) * FXP, Math.round((y - 6 - sy) / FXP) * FXP, FXP, FXP);
     }
     ctx.globalAlpha = 1;
     const fl = 0.85 + 0.15 * Math.sin(o.age * 13) * Math.sin(o.age * 7 + 1);
@@ -1113,14 +1115,14 @@ Object.assign(FX, {
         const age = clock - p.t, k = clamp(1 - age / 0.55, 0, 1); if (k <= 0) continue;
         const z = PX * (age < 0.1 ? 1 : age < 0.3 ? 2 : 3);
         ctx.fillStyle = age < 0.08 ? rgba("#ffd27a", 0.8 * k) : rgba("#9a93c4", 0.45 * k);
-        ctx.fillRect(Math.round(p.x / PX) * PX - z / 2, Math.round(p.y / PX) * PX - z / 2, z, z);
+        ctx.fillRect(Math.round(p.x / FXP) * FXP - z / 2, Math.round(p.y / FXP) * FXP - z / 2, z, z);
       }
     }
     const tc = o.tint || TYPES.fire.color, sp = gridSprite("missile:" + tc, [".kk.......", "kdckkkkkk.", "kddeeeee4k", "kdckkkkkk.", ".kk......."], turretPal(tc));   // tint: missili del ranger Epsilon
     ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.a); ctx.imageSmoothingEnabled = false;
     const z = mini ? 1.3 : PX; ctx.drawImage(sp, -6 * z, -2.5 * z, sp.width * z, sp.height * z); ctx.imageSmoothingEnabled = true; ctx.restore();
     const f = 0.8 + 0.2 * Math.sin((typeof clock === "number" ? clock : 0) * 40 + o.x);
-    ctx.fillStyle = "#fff3b0"; ctx.fillRect(Math.round((o.x - ca * (L + 3)) / PX) * PX, Math.round((o.y - sa * (L + 3)) / PX) * PX, PX, PX);
+    ctx.fillStyle = "#fff3b0"; ctx.fillRect(Math.round((o.x - ca * (L + 3)) / FXP) * FXP, Math.round((o.y - sa * (L + 3)) / FXP) * FXP, FXP, FXP);
     light(o.x - ca * (L + 2), o.y - sa * (L + 2), (mini ? 14 : 22) * f, "#ff9a4a", 0.9);
   },
   laserRays(rays) {                              // Laser · raggio principale e mini-raggi (con i rimbalzi sui bordi); HD-2D: fascio con alone e scintille
@@ -1138,9 +1140,9 @@ Object.assign(FX, {
       const f = clamp((o.age - 0.4) / 0.2, 0, 1) * a, off = Math.floor(o.age * 30) % 6;
       ctx.globalAlpha = 0.12 * f; ctx.fillStyle = c; ctx.fillRect(0, o.y - hh, W, hh * 2);
       ctx.globalAlpha = 0.22 * f;
-      for (let yy = o.y - hh + off; yy < o.y + hh; yy += 6) ctx.fillRect(0, Math.round(yy / PX) * PX, W, PX);   // righe che scorrono
+      for (let yy = o.y - hh + off; yy < o.y + hh; yy += 6) ctx.fillRect(0, Math.round(yy / FXP) * FXP, W, FXP);   // righe che scorrono
       const sh = Math.floor(o.age * 40) % 8;
-      for (const yy of [o.y - hh, o.y + hh]) for (let xx = -8 + sh; xx < W; xx += 8) { ctx.globalAlpha = f; ctx.fillStyle = (xx / 8 | 0) % 2 ? "#ffffff" : c; ctx.fillRect(Math.round(xx / PX) * PX, Math.round(yy / PX) * PX, PX * 2, PX); }
+      for (const yy of [o.y - hh, o.y + hh]) for (let xx = -8 + sh; xx < W; xx += 8) { ctx.globalAlpha = f; ctx.fillStyle = (xx / 8 | 0) % 2 ? "#ffffff" : c; ctx.fillRect(Math.round(xx / FXP) * FXP, Math.round(yy / FXP) * FXP, FXP * 2, FXP); }
       ctx.globalAlpha = 1;
       for (let xx = 30; xx < W; xx += 75) light(xx, o.y, hh * 2.2, c, 0.35 * f);
     }
@@ -1206,7 +1208,7 @@ Object.assign(FX, {
   prismRay(o) {                                  // Prisma gigante · raggio verticale; HD-2D: avviso a pixel tratteggiato, poi fascio con alone e luce
     if (o.y0 === undefined) return;
     const col = TYPES[o.boss ? o.boss.def.type : "energy"].color, w = !o.boss || o.boss.def.giant ? 9 : 6;   // Prisma maggiore (1.23.0): nel colore del suo tipo, più sottile
-    if (o.t < BOSS_L.rayWarn) { for (let y = o.y0; y < o.y1; y += PX * 4) pxDot(o.x, y, col, 0.4 + 0.4 * Math.sin(o.t * 30)); ctx.globalAlpha = 1; }
+    if (o.t < BOSS_L.rayWarn) { for (let y = o.y0; y < o.y1; y += FXP * 4) pxDot(o.x, y, col, 0.4 + 0.4 * Math.sin(o.t * 30)); ctx.globalAlpha = 1; }
     else { const k = clamp(1 - (o.t - BOSS_L.rayWarn) / 0.4, 0, 1); hdBeam(o.x, o.y0, o.x, o.y1, col, w, k); light(o.x, o.y1, 40, col, k); }
   },
   regenCables(e) {                               // Artiglio maggiore (1.23.0); HD-2D: cavi a pixel con una scintilla che scorre e luce sul bersaglio
@@ -1220,7 +1222,7 @@ Object.assign(FX, {
   },
   healGlow(e) { light(e.x, e.y, e.def.r * 2, e.healC, 0.7 * clamp(e.healT, 0, 1)); ctx.globalAlpha = 1; },   // bagliore della rigenerazione
   deflectOrb(o) {                                // Riflesso maggiore (1.23.0); HD-2D: sfera a pixel con luce
-    for (const [dx, dy] of [[0, 0], [PX, 0], [0, PX], [PX, PX], [-PX, 0], [0, -PX]]) pxDot(o.x + dx, o.y + dy, dx || dy ? o.color : "#ffffff", 1);
+    for (const [dx, dy] of [[0, 0], [FXP, 0], [0, FXP], [FXP, FXP], [-FXP, 0], [0, -FXP]]) pxDot(o.x + dx, o.y + dy, dx || dy ? o.color : "#ffffff", 1);
     ctx.globalAlpha = 1; light(o.x, o.y, 16, o.color, 0.7);
   },
   immune(e) {                                    // speciale energy · scudo dell’immunità; HD-2D: esagono a pixel che pulsa e luce
@@ -1291,7 +1293,7 @@ Object.assign(FX, {
       if (Math.abs(dx) <= 0.6 && Math.abs(dy) <= 0.6) return "#120c26";
       return dx + dy < -n * 0.4 ? P[5] : dx + dy < 0 ? P[4] : dx + dy < n * 0.5 ? P[3] : P[2];
     });
-    if (Math.floor(clock * 20) % 2) { pxDot(o.x - n * PX - PX, o.y - PX, "#e8e0ff", 0.8); pxDot(o.x + n * PX + PX, o.y - PX, "#e8e0ff", 0.8); ctx.globalAlpha = 1; }
+    if (Math.floor(clock * 20) % 2) { pxDot(o.x - n * FXP - FXP, o.y - FXP, "#e8e0ff", 0.8); pxDot(o.x + n * FXP + FXP, o.y - FXP, "#e8e0ff", 0.8); ctx.globalAlpha = 1; }
     blit(sp, o.x, o.y, n + 1, n + 1);
     light(o.x, o.y, 12 + o.lvl * 3, c, 0.55);
   },
@@ -1346,7 +1348,7 @@ Object.assign(FX, {
       for (let k = 0; k < 6; k++) {               // HD-2D: scintille a pixel che girano sul bordo e la luce del varco
         const t = clock * 1.6 * dir + k / 6 * 6.2832;
         ctx.globalAlpha = a * (0.5 + 0.5 * Math.sin(t * 3)); ctx.fillStyle = k % 2 ? "#ffffff" : c;
-        ctx.fillRect(Math.round((p.x + Math.cos(t) * r * 1.08) / PX) * PX, Math.round((p.y + Math.sin(t) * ry * 1.15 - 2) / PX) * PX, PX, PX);
+        ctx.fillRect(Math.round((p.x + Math.cos(t) * r * 1.08) / FXP) * FXP, Math.round((p.y + Math.sin(t) * ry * 1.15 - 2) / FXP) * FXP, FXP, FXP);
       }
       ctx.globalAlpha = 1; light(p.x, p.y, r * 2.2, c, 0.6 * a);
     }
@@ -1355,10 +1357,10 @@ Object.assign(FX, {
     const k = o.edges || o.domes ? 0.6 : 1;      // dopo un rimbalzo (bordi o cupola) il colpo è al 60%, per non affollare lo schermo (1.43.1, Marco)
     if (charged) {                               // Colpo caricato (1.43.2): sfera di plasma a pixel che crepita, coda a pixel che si assottiglia, luce forte
       const a = k * (clone ? 0.6 : 1), t = typeof clock === "number" ? clock : 0, t0 = Math.floor(t * 15), px = -o.vy, py = o.vx;
-      for (let d = 8; d < 28; d += PX) {
+      for (let d = 8; d < 28; d += FXP) {
         const f = 1 - d / 28, hw = Math.round(3.5 * f);
         for (let j = -hw; j <= hw; j++) if (Math.abs(j) < hw * 0.6 || hash2(d + t0, j) > 0.4)
-          pxDot(o.x - o.vx * d + px * j * PX, o.y - o.vy * d + py * j * PX, Math.abs(j) < hw * 0.4 ? "#fff6b0" : "#ffd84a", a * (0.35 + 0.65 * f));
+          pxDot(o.x - o.vx * d + px * j * FXP, o.y - o.vy * d + py * j * FXP, Math.abs(j) < hw * 0.4 ? "#fff6b0" : "#ffd84a", a * (0.35 + 0.65 * f));
       }
       ctx.globalAlpha = a; pixelOrb(o.x, o.y, 5, "#ffd84a", t); ctx.globalAlpha = 1;
       light(o.x, o.y, 34 * (1 + 0.1 * Math.sin(t * 28)), "#fff3a0", 0.9 * a);
