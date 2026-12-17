@@ -813,6 +813,8 @@ typeSymbol = function typeSymbol(type, x, bot, c) {
   const pal = { c, d: mix(c, "#171338", 0.45), h: mix(c, "#fffbea", 0.5), y: "#fff6b0" };
   blit(procSprite("typeSym2:" + type + ":" + c, 14, 14, (i, j) => pal[TYPE_GRID[type][j >> 1][i >> 1]] || null), x, bot - 1, 8, 15, false, 1);   // raddoppiato, contorno da 1 (1.52.0)
 };
+// segni delle carte a pixel da 1 (1.54.0): griglia raddoppiata col contorno scuro da 1 px, come i simboli dei tipi
+function markSprite(key, rows, pal) { return procSprite(key + ":2", rows[0].length * 2, rows.length * 2, (i, j) => pal[rows[j >> 1][i >> 1]] || null); }
 // combo (1.25.1): coppia di simboli, a sinistra la principale (o il guardiano) e a destra la secondaria, con le due luci dei tipi
 cardMark = function cardMark(o, cx, bot, c) {
   if (o.cat === "combo" && o.type2) {
@@ -824,11 +826,11 @@ cardMark = function cardMark(o, cx, bot, c) {
   const pal = { c, h: mix(c, "#fffbea", 0.5), d: mix(c, "#171338", 0.45) };
   bot -= 3;
   if (o.cat === "chain") {                        // due anelli di fronte e uno di taglio in mezzo
-    const sp = gridSprite("markChain:" + c, [".ccc.", "c...d", ".cdd.", "..h..", "..h..", ".ccc.", "c...d", ".cdd."], pal);
-    for (let i = 0; i < n; i++) blit(sp, cx + (i - (n - 1) / 2) * 12, bot, 2.5, 8);
+    const sp = markSprite("markChain:" + c, [".ccc.", "c...d", ".cdd.", "..h..", "..h..", ".ccc.", "c...d", ".cdd."], pal);
+    for (let i = 0; i < n; i++) blit(sp, cx + (i - (n - 1) / 2) * 12, bot, 6, 17, false, 1);
   } else {                                        // frecce ^ una sotto l’altra
-    const sp = gridSprite("markUp:" + c, ["...h...", "..ccc..", ".cc.cc.", "cd...dc"], pal);
-    for (let i = 0; i < n; i++) blit(sp, cx, bot - i * 7, 3.5, 4);
+    const sp = markSprite("markUp:" + c, ["...h...", "..ccc..", ".cc.cc.", "cd...dc"], pal);
+    for (let i = 0; i < n; i++) blit(sp, cx, bot - i * 7, 8, 9, false, 1);
   }
   ctx.globalAlpha = 1; light(cx, bot - 10, 18, c, 0.35);
 };
@@ -1001,15 +1003,15 @@ giantRockPath = function giantRockPath(e) {
 function hdGiant(e, c, look) {
   giantBehind(e, c, look);
   if (look === "bigrock") {
-    const P2 = ramp(c), n = Math.ceil(e.def.r * 2 / PX);
-    const sp = procSprite("giant:bigrock:" + c + ":" + n, n, n, (i, j) => {
+    const P2 = ramp(c), n = Math.ceil(e.def.r * 2);   // pixel da 1 (1.54.0)
+    const sp = procSprite("giant:bigrock2:" + c + ":" + n, n, n, (i, j) => {
       const u = (i + 0.5) / n * 2 - 1, v = (j + 0.5) / n * 2 - 1, a = Math.atan2(v, u);
       if (u * u + v * v > hdRockR(a) ** 2) return null;
-      const z = (u + v) * 0.5 + (hash2(i, j) - 0.5) * 0.25;
+      const z = (u + v) * 0.5 + (hash2(i >> 1, j >> 1) - 0.5) * 0.18 + (hash2(i, j) - 0.5) * 0.08;
       return z < -0.5 ? P2[5] : z < -0.15 ? P2[4] : z < 0.25 ? P2[3] : z < 0.6 ? P2[2] : P2[1];
     });
-    blit(sp, e.x, e.y, n / 2 + 1, n / 2 + 1);
-  } else layerBody("giant:" + look, GIANT_LAYERS[look], e.x, e.y, e.def.box[0], e.def.box[1], c);
+    blit(sp, e.x, e.y, n / 2 + 1, n / 2 + 1, false, 1);
+  } else layerBody("giant:" + look, GIANT_LAYERS[look], e.x, e.y, e.def.box[0], e.def.box[1], c, 0, 1);   // giganti a 1 px (1.54.0), come gli altri nemici
   giantDetails(e, c, look);
   const box = e.def.box || [e.def.r, e.def.r];
   light(e.x, e.y, Math.max(box[0], box[1]) * 1.3, c, 0.35 * ctx.globalAlpha);
@@ -1157,8 +1159,7 @@ Object.assign(FX, {
   teslaOrb(o) {                                  // Teslacoil · Sfera statica: area elettrica trasparente (non copre i nemici); HD-2D: bordo a pixel che pulsa, archi a pixel, nucleo
     const k = Math.min(1, o.t / 0.5), age = o.age, r = o.r, x = o.x, y = o.y, c = TYPES.electric.color, t0 = Math.floor(age * 16);
     const fl = 0.75 + 0.25 * Math.sin(age * 43) * Math.sin(age * 17 + 1);
-    disc(x, y, r, c, 0.05 * fl * k);
-    pxEllipse(x, y, r, r, c, 0.55 * fl * k, 0, null, 3);
+    disc(x, y, r, c, 0.05 * fl * k);             // dalla 1.54.0 senza il cerchio a pixel sul bordo (Marco): restano velo, archi e nucleo
     for (let j = 0; j < 5; j++) {                // archi dal nucleo verso il bordo, che cambiano forma 16 volte al secondo
       const a0 = age * (j % 2 ? 3 : -2.5) + j * 1.257; let px = x + Math.cos(a0) * 4, py = y + Math.sin(a0) * 4;
       for (let i = 1; i <= 4; i++) {
@@ -1208,8 +1209,7 @@ Object.assign(FX, {
   },
   zone(o, color) {                               // area che dura; HD-2D: velo a retino e bordo a pixel che gira
     const a = Math.min(1, o.t / 0.5);
-    disc(o.x, o.y, o.r, color, 0.12 * a);
-    pxEllipse(o.x, o.y, o.r, o.r, color, 0.7 * a, clock, clock + 6.2832, 4);
+    disc(o.x, o.y, o.r, color, 0.12 * a);         // dalla 1.54.0 senza il bordo a pixel che girava (Marco)
     ctx.globalAlpha = 1; light(o.x, o.y, o.r * 1.3, color, 0.35 * a);
   },
   missile(o, mini) {                             // Sky Guard · missile; HD-2D: sprite a pixel, scia di fumo, fiamma in coda che illumina (Missili sovraccarichi: luce elettrica)
@@ -1287,22 +1287,77 @@ Object.assign(FX, {
   beamLinks(o, pos) {                            // Beam · raggio continuo e ramificazioni; HD-2D: fascio con alone e scintille
     for (const [a, b] of o.links) hdBeam(a.x, a.y, b.x, b.y, TYPES.energy.color, 2.2, 1);
   },
-  fireTrail(pts, trailT) {                       // Firewheel Drone · scia di fuoco (anche delle combo); HD-2D: lingue a pixel e luce calda
-    for (const p of pts) {
-      const q = clamp(p.t / trailT, 0, 1), f = 0.5 + 0.5 * Math.sin(clock * 10 + p.x * 0.37 + p.y * 0.21), s = Math.floor(p.x * 7 + p.y * 3);
-      pixelFlame(p.x - 5, p.y + 4, (7 + 5 * f) * q + 2, 3, q, s);
-      pixelFlame(p.x + 4, p.y + 5, (10 + 5 * (1 - f)) * q + 2, 3.5, q, s + 1);
+  fireTrail(pts, trailT) {                       // Firewheel Drone · scia di fuoco (anche delle combo); HD-2D, rework 1.54.0 [Claude]: muro di fiamme continuo lungo il percorso,
+    // una colonna di pixel da 1 per ogni pixel di strada: altezza dall’età della scia (q) e da un rumore che scorre; colori dal cuore chiaro alla punta rossa;
+    // i rettangoli si raccolgono per colore e opacità e si riempiono insieme (pochi fill anche con scie lunghe)
+    const B = new Map(), add = (col, a, x, y, h) => { if (h <= 0) return; const k = col + "|" + Math.round(a * 4); let r = B.get(k); if (!r) B.set(k, r = []); r.push(x, y, h); };
+    const t = clock, t0 = Math.floor(clock * 10);
+    const column = (x, y, q) => {
+      const X = Math.round(x), Y = Math.round(y + 5);
+      // lingue a punta: un’onda che si piega (tongue) più un tremito veloce, elevate a potenza per avere punte strette e valli basse
+      const tongue = 0.5 + 0.5 * Math.sin(X * 0.42 + Y * 0.2 + t * 9 + Math.sin(X * 0.13 - t * 2.1) * 3), jit = 0.5 + 0.5 * Math.sin(X * 1.3 - t * 14 + Y);
+      const nz = clamp(tongue * 0.8 + jit * 0.25, 0, 1), H = Math.round((4 + 17 * q) * (0.22 + 1.05 * Math.pow(nz, 1.7))), a = Math.min(1, q * 1.6);
+      const jb = (hash2(X, t0) - 0.5) * 0.14, cut = (f) => Math.round(H * clamp(f + jb, 0, 1));   // confini dei colori irregolari
+      add("#5a1a1a", a * 0.8, X, Y, 1);                                   // brace alla base
+      add(q > 0.45 ? "#fff6d0" : "#ffd166", a, X, Y - cut(0.22), cut(0.22));
+      add("#ffd166", a, X, Y - cut(0.45), cut(0.45) - cut(0.22));
+      add("#ff8a3d", a, X, Y - cut(0.7), cut(0.7) - cut(0.45));
+      add("#d8443a", a, X, Y - cut(0.9), cut(0.9) - cut(0.7));
+      add("#8a2a30", a * 0.6, X, Y - H, H - cut(0.9));
+      if (hash2(X, t0) > 0.93) add("#ff8a3d", a * 0.7, X, Y - H - 2 - Math.floor(hash2(t0, X) * 3), 1);   // lingua staccata che vola via
+    };
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i], q = clamp(p.t / trailT, 0, 1), n2 = pts[i + 1];
+      if (n2 && Math.hypot(n2.x - p.x, n2.y - p.y) <= 40) {           // tratto continuo fino al punto dopo (q sfuma tra i due)
+        const q2 = clamp(n2.t / trailT, 0, 1), n = Math.max(1, Math.round(Math.max(Math.abs(n2.x - p.x), Math.abs(n2.y - p.y))));
+        for (let k = 0; k < n; k++) column(p.x + (n2.x - p.x) * k / n, p.y + (n2.y - p.y) * k / n, q + (q2 - q) * k / n);
+      } else for (let k = -6; k <= 6; k++) column(p.x + k, p.y, q * (1 - Math.abs(k) / 9));   // punto da solo (o l’ultimo): una fiammata larga
+      const s0 = Math.floor(p.x * 7 + p.y * 3);
+      for (let k = 0; k < 2; k++) {              // faville che salgono e si spengono
+        const h = ((t * 22 + hash2(s0, k + 9) * 40) % 22), sx = p.x + (hash2(k, s0 + 3) - 0.5) * 12 + Math.sin(t * 5 + k) * 1.5;
+        pxDot(sx, p.y - 10 - h, h < 11 ? "#fff0b0" : "#ffb347", q * (1 - h / 22));
+      }
       light(p.x, p.y, 20 * q + 4, "#ff7a3d", 0.45 * q);
+    }
+    for (const [k, r] of B) {
+      const [col, a] = k.split("|"); ctx.globalAlpha = a / 4; ctx.fillStyle = col; ctx.beginPath();
+      for (let i = 0; i < r.length; i += 3) ctx.rect(r[i], r[i + 1], 1, r[i + 2]);
+      ctx.fill();
     }
     ctx.globalAlpha = 1;
   },
-  wheelDrone(o, opt, trailT) {                   // Firewheel Drone · ruota di fuoco con la scia; HD-2D: scia di lingue a pixel, ruota a raggi, luce calda
+  wheelDrone(o, opt, trailT) {                   // Firewheel Drone, rework 1.54.0 [Claude]: ruota di fuoco compatta (cerchione rovente con i punti caldi che girano,
+    // sei raggi di metallo, mozzo acceso, lingue di fuoco verso fuori) e l’area mostrata da sfere di fuoco con la coda che le girano attorno, senza cerchio
     FX.fireTrail(o.trail, trailT);
-    disc(o.x, o.y, opt.rad, TYPES.fire.color, 0.1);
-    pxEllipse(o.x, o.y, opt.rad, opt.rad, "#ff8a3d", 0.6, o.rot, o.rot + 6.2832, 3);
-    for (let k = 0; k < 3; k++) { const aa = o.rot + k * 2.0944; pxLine(o.x, o.y, o.x + Math.cos(aa) * opt.rad, o.y + Math.sin(aa) * opt.rad, k ? "#ffb347" : "#fff3b0", 1); }
-    ctx.globalAlpha = 1; pixelOrb(o.x, o.y, opt.mini ? 1 : 2, "#ffb347", clock);
-    light(o.x, o.y, opt.rad * 1.8, "#ff8a3d", 0.8);
+    const x = Math.round(o.x), y = Math.round(o.y), R = opt.rad, w = opt.mini ? 7 : 11, rot = o.rot, t0 = Math.floor(clock * 14);
+    disc(x, y, R, TYPES.fire.color, 0.05);
+    const nb = opt.mini ? 2 : 3;
+    for (let k = 0; k < nb; k++) {               // sfere di fuoco sul bordo dell’area, con la coda
+      const a0 = rot * 0.45 + k * 6.2832 / nb;
+      const L = opt.mini ? 16 : 26;               // coda continua lunga L pixel lungo il bordo, più spessa vicino alla sfera
+      for (let i = L; i >= 0; i--) {
+        const an = a0 - i / R, px = x + Math.cos(an) * R, py = y + Math.sin(an) * R, q = i / L, col = q < 0.15 ? "#fff0b0" : q < 0.4 ? "#ffd166" : q < 0.7 ? "#ff8a3d" : "#d8443a";
+        pxDot(px, py, col, 1 - q * 0.8);
+        if (q < 0.45) { pxDot(px - Math.cos(an), py - Math.sin(an), col, 0.85 - q); pxDot(px + Math.cos(an), py + Math.sin(an), "#ff8a3d", 0.7 - q); }
+      }
+      const hx = Math.round(x + Math.cos(a0) * R), hy = Math.round(y + Math.sin(a0) * R);   // sfera: 3×3 col centro bianco
+      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) pxDot(hx + i, hy + j, i || j ? (Math.abs(i) + Math.abs(j) > 1 ? "#ffb347" : "#fff0b0") : "#ffffff", 1);
+      light(hx, hy, 14, "#ff8a3d", 0.6);
+    }
+    for (let i = 0; i < 8; i++) {                // lingue di fuoco che escono dal cerchione e tremano
+      const an = rot + i * 0.7854, len = 2 + Math.round(4 * hash2(i, t0)), ca = Math.cos(an), sa = Math.sin(an);
+      for (let k = 0; k < len; k++) pxDot(x + ca * (w + 1 + k), y + sa * (w + 1 + k), k < len * 0.4 ? "#ffd166" : k < len * 0.75 ? "#ff8a3d" : "#d8443a", 0.95 - k / (len + 2));
+    }
+    const n = Math.round(6.2832 * w * 1.4);
+    for (let i = 0; i < n; i++) {                // cerchione: due righe, punti caldi che girano
+      const an = i / n * 6.2832, h = 0.5 + 0.5 * Math.sin(3 * (an - rot * 1.3));
+      pxDot(x + Math.cos(an) * w, y + Math.sin(an) * w, h > 0.75 ? "#fff0b0" : h > 0.4 ? "#ffb347" : "#ff6a2a", 1);
+      pxDot(x + Math.cos(an) * (w - 1), y + Math.sin(an) * (w - 1), h > 0.6 ? "#ff8a3d" : "#a8342e", 1);
+    }
+    for (let k = 0; k < 6; k++) { const an = rot + k * 1.0472;   // raggi di metallo, uno sì e uno no più chiari
+      pxLine(x + Math.cos(an) * 2, y + Math.sin(an) * 2, x + Math.cos(an) * (w - 2), y + Math.sin(an) * (w - 2), k % 2 ? METAL.d : METAL.e, 1); }
+    ctx.globalAlpha = 1; pixelOrb(x, y, opt.mini ? 0.75 : 1.25, "#ffb347", clock);
+    light(x, y, w * 3.2, "#ff8a3d", 0.8); light(x, y, R * 1.2, "#ff7a3d", 0.25);
   },
   hiveWave(o, x, y, ang, len, half) {            // Hive · onda d’urto a ventaglio (anche il ranger Omega); HD-2D: archi di pixel che si allargano
     const k = 1 - clamp(o.t / 0.35, 0, 1); half = half || HIVE_HALF;
@@ -1350,38 +1405,50 @@ Object.assign(FX, {
     }
     if (g.t !== undefined && g.phase !== "out") {   // anello del timer a pixel: si svuota, verde → giallo → rosso
       const k = clamp(g.t / GIFT.time, 0, 1), c = k > 0.5 ? "#3fe0a0" : k > 0.25 ? "#ffd166" : "#ff5a5a", N = 40, a = k < 0.25 ? 0.6 + 0.4 * Math.sin(age * 14) : 1;
-      for (let i = 0; i < N; i++) { const t = -Math.PI / 2 + i / N * 6.2832; pxDot(x + Math.cos(t) * (r + 6), y + Math.sin(t) * (r + 6), i / N < k ? c : "#9fb4d9", i / N < k ? a : 0.55); }
-      light(x, y - r - 6, 10, c, 0.5 * a);
+      // 1.54.0: anello più visibile (Marco): fascia di 3 px con il bordo scuro dentro e fuori, parte piena col bordo chiaro in alto [Claude]
+      const R0 = r + 6, M = Math.ceil(6.2832 * (R0 + 2) * 1.5);
+      for (let i = 0; i < M; i++) {
+        const t = -Math.PI / 2 + i / M * 6.2832, ct = Math.cos(t), st = Math.sin(t), on = i / M < k;
+        pxDot(x + ct * (R0 - 2), y + st * (R0 - 2), OUTLINE, 0.7); pxDot(x + ct * (R0 + 2), y + st * (R0 + 2), OUTLINE, 0.7);
+        for (const d of [-1, 0, 1]) pxDot(x + ct * (R0 + d), y + st * (R0 + d), on ? (d < 0 ? mix(c, "#ffffff", 0.45) : d > 0 ? mix(c, "#0a0716", 0.3) : c) : "#46506e", on ? a : 0.75);
+      }
+      light(x, y - r - 6, 10, c, 0.5 * a); light(x, y, r + 14, c, 0.25 * a);
     }
     if (g.maxHp && g.hp < g.maxHp) { const w = Math.round(2 * r / PX) * PX; ctx.fillStyle = "rgba(7,11,22,0.8)"; ctx.fillRect(x - r, y + r + 10, w, PX); ctx.fillStyle = col; ctx.fillRect(x - r, y + r + 10, Math.round(w * clamp(g.hp / g.maxHp, 0, 1) / PX) * PX, PX); }
     ctx.globalAlpha = 1; light(x, y, 30, col, 0.45);
   },
   husk(h) {                                      // speciale physical · guscio vuoto, ribaltato con le zampe in alto; HD-2D: carapace a pixel grigio con la crepa
-    const a = Math.min(1, h.t / 0.6), n = Math.ceil(h.r * 2.3 / PX), m = n / 2, sh = FOE_LAYERS.crab[0].p;
-    const sp = procSprite("husk:" + h.r, n, n, (i, j) => {
+    const a = Math.min(1, h.t / 0.6), n = Math.ceil(h.r * 2.3), m = n / 2, sh = FOE_LAYERS.crab[0].p;   // pixel da 1 (1.54.0)
+    const sp = procSprite("husk2:" + h.r, n, n, (i, j) => {
       const u = (i + 0.5 - m) / m * 1.15, v = (j + 0.5 - m) / m * 1.15;
       if (!inPoly(sh, u, -v)) return null;
       return Math.abs(u + 0.1 + v * 0.3) < 0.09 ? "#2a3048" : (u + v) < -0.3 ? "#c9d2e6" : (u + v) < 0.4 ? "#8d96ad" : "#5d6478";
     });
-    ctx.globalAlpha = a; blit(sp, h.x, h.y, m + 1, m + 1);
+    ctx.globalAlpha = a; blit(sp, h.x, h.y, m + 1, m + 1, false, 1);
     for (const sg of [-1, 1]) for (const k of [0, 1]) pxLine(h.x + sg * h.r * (0.5 + k * 0.25), h.y - h.r * 0.4, h.x + sg * h.r * (0.8 + k * 0.3), h.y - h.r * 0.85, "#9aa3b8", a);
     ctx.globalAlpha = 1;
   },
   ranger(r) {                                    // ranger: sfera metallica (conversione) o cubo metallico con la lettera greca (supporto); HD-2D: a pixel, con luce del tipo
-    const c = TYPES[r.type].color, x = r.x, y = r.y + Math.round(Math.sin(r.bob * 2.4) * 2.5 / PX) * PX;
+    const c = TYPES[r.type].color, x = r.x, y = r.y + Math.round(Math.sin(r.bob * 2.4) * 2.5);   // dalla 1.54.0 a pixel da 1, stesse misure
     groundShadow(x, r.y + 15, 8, 0.35);
     if (r.d.role === "conv") {
       light(x, y, 22, c, 0.5);
-      for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) {          // sfera a pixel: riflesso in alto a sinistra, ombra in basso a destra
-        if (i * i + j * j > 11) continue;
-        const z = (i + j) / 6; ctx.fillStyle = i === -1 && j === -2 ? "#ffffff" : z < -0.3 ? mix(c, "#ffffff", 0.45) : z < 0.3 ? c : mix(c, "#141030", 0.5);
-        ctx.fillRect(Math.round(x / PX) * PX + i * PX - PX / 2, Math.round(y / PX) * PX + j * PX - PX / 2, PX, PX);
-      }
+      const sp = procSprite("rangerOrb:" + c, 14, 14, (i, j) => {            // sfera: 5 toni, riflesso in alto a sinistra, ombra in basso a destra, bordo dell’ombra
+        const u = (i - 6.5) / 7, v = (j - 6.5) / 7, d = Math.hypot(u, v); if (d > 1) return null;
+        const l = -(u * 0.6 + v * 0.7) + 0.45 * Math.sqrt(1 - d * d);
+        if (Math.hypot(u + 0.32, v + 0.4) < 0.16) return "#ffffff";
+        return l > 0.55 ? mix(c, "#ffffff", 0.55) : l > 0.25 ? mix(c, "#ffffff", 0.25) : l > -0.1 ? c : l > -0.45 ? mix(c, "#141030", 0.35) : mix(c, "#141030", 0.6);
+      });
+      blit(sp, x, y, 8, 8, false, 1);
     } else {
-      const bx = Math.round(x / PX) * PX, by = Math.round(y / PX) * PX, n = 4, [ct, cf, cs] = RANGER_CUBE[r.d.letter] || RANGER_CUBE.α;   // cubo: faccia davanti 8 × 8 pixel, sopra e lato nel colore del ranger (1.19.1)
-      for (let j = -n; j < n; j++) for (let i = -n; i < n; i++) { ctx.fillStyle = j === -n || i === -n ? ct : cf; ctx.fillRect(bx + i * PX, by + j * PX, PX, PX); }
-      ctx.fillStyle = mix(ct, "#ffffff", 0.25); for (let i = -n + 1; i <= n; i++) ctx.fillRect(bx + i * PX, by - (n + 1) * PX, PX, PX);
-      ctx.fillStyle = cs; for (let j = -n; j < n; j++) ctx.fillRect(bx + n * PX, by + j * PX, PX, PX);
+      const bx = Math.round(x), by = Math.round(y), n = 8, [ct, cf, cs] = RANGER_CUBE[r.d.letter] || RANGER_CUBE.α;   // cubo: faccia davanti 16 × 16 pixel da 1, sopra e lato nel colore del ranger (1.19.1)
+      ctx.fillStyle = OUTLINE; ctx.fillRect(bx - n - 1, by - n - 3, 2 * n + 4, 2 * n + 4);
+      ctx.fillStyle = cf; ctx.fillRect(bx - n, by - n, 2 * n, 2 * n);
+      ctx.fillStyle = ct; ctx.fillRect(bx - n, by - n, 2 * n, 1); ctx.fillRect(bx - n, by - n, 1, 2 * n);   // spigoli chiari della faccia
+      ctx.fillStyle = mix(cf, "#0a0716", 0.3); ctx.fillRect(bx - n + 1, by + n - 1, 2 * n - 1, 1);
+      ctx.fillStyle = mix(ct, "#ffffff", 0.25); ctx.fillRect(bx - n + 1, by - n - 2, 2 * n, 2);                 // faccia di sopra (2 righe)
+      ctx.fillStyle = mix(ct, "#ffffff", 0.5); ctx.fillRect(bx - n + 2, by - n - 2, 2 * n - 2, 1);
+      ctx.fillStyle = cs; ctx.fillRect(bx + n, by - n - 1, 2, 2 * n + 1);                                        // fianco (2 colonne)
       light(x, y, 16, c, 0.35);
       glyph(r.d.letter, bx, by, 13, c);              // lettera al centro della faccia davanti
     }

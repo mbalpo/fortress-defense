@@ -2301,21 +2301,49 @@ const FX = {
   beamLinks(o, pos) {                            // Beam · raggio continuo e ramificazioni
     for (const [a, b] of o.links) glow(a.x, a.y - (a === pos ? 0 : 0), b.x, b.y, TYPES.energy.color, 2.6, 1);
   },
-  wheelDrone(o, opt, trailT) {                   // Firewheel Drone · ruota di fuoco con la scia
+  wheelDrone(o, opt, trailT) {                   // Firewheel Drone, rework 1.54.0 [Claude]: ruota di fuoco compatta (cerchione rovente, sei raggi, mozzo acceso,
+    // lingue di fuoco) e l’area mostrata da sfere di fuoco con la coda che le girano attorno (area appena velata)
     FX.fireTrail(o.trail, trailT);
-    ctx.globalAlpha = 0.18; ctx.fillStyle = TYPES.fire.color; ctx.beginPath(); ctx.arc(o.x, o.y, opt.rad, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1;
-    for (let k = 0; k < 3; k++) { const aa = o.rot + k * 2.0944; glow(o.x, o.y, o.x + Math.cos(aa) * opt.rad, o.y + Math.sin(aa) * opt.rad, "#ffb347", 2, 0.8); }
-    disc(o.x, o.y, opt.mini ? 3 : 5, "#ffe0b0");
+    const x = o.x, y = o.y, R = opt.rad, w = opt.mini ? 7 : 11, rot = o.rot, t = typeof clock === "number" ? clock : 0;
+    disc(x, y, R, TYPES.fire.color, 0.07);
+    const nb = opt.mini ? 2 : 3; ctx.lineCap = "round";
+    for (let k = 0; k < nb; k++) {
+      const a0 = rot * 0.45 + k * 6.2832 / nb;
+      for (const [len, lw, col, al] of [[0.5, 4, "#d8443a", 0.35], [0.32, 3, "#ff8a3d", 0.7], [0.14, 2, "#ffd166", 0.9]]) {
+        ctx.globalAlpha = al; ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.arc(x, y, R, a0 - len, a0); ctx.stroke(); }
+      ctx.globalAlpha = 1; disc(x + Math.cos(a0) * R, y + Math.sin(a0) * R, 2.6, "#fff0b0");
+    }
+    for (let i = 0; i < 8; i++) {                // lingue di fuoco verso fuori
+      const an = rot + i * 0.7854, len = 3 + 3 * Math.abs(Math.sin(t * 17 + i * 2.1)), ca = Math.cos(an), sa = Math.sin(an);
+      glow(x + ca * w, y + sa * w, x + ca * (w + len), y + sa * (w + len), i % 2 ? "#ff8a3d" : "#ffd166", 1.6, 0.8);
+    }
+    ctx.globalAlpha = 1; ctx.lineWidth = 2.6; ctx.strokeStyle = "#ff6a2a"; ctx.beginPath(); ctx.arc(x, y, w, 0, 6.2832); ctx.stroke();
+    ctx.lineWidth = 1.2; ctx.strokeStyle = "#ffd166";
+    for (let k = 0; k < 3; k++) { const an = rot * 1.3 + k * 2.0944; ctx.beginPath(); ctx.arc(x, y, w, an, an + 0.6); ctx.stroke(); }   // punti caldi che girano
+    ctx.strokeStyle = "#b4c4e0"; ctx.lineWidth = 1.2;
+    for (let k = 0; k < 6; k++) { const an = rot + k * 1.0472; ctx.beginPath(); ctx.moveTo(x + Math.cos(an) * 2, y + Math.sin(an) * 2); ctx.lineTo(x + Math.cos(an) * (w - 2), y + Math.sin(an) * (w - 2)); ctx.stroke(); }
+    disc(x, y, opt.mini ? 2.4 : 3.4, "#ffb347"); disc(x, y, opt.mini ? 1.2 : 1.8, "#fff0b0");
   },
   fireTrail(pts, trailT) {                       // Firewheel Drone · scia di fuoco (anche delle combo Droni incendiari e Fulmini di fuoco)
-    for (const p of pts) {                       // scia di fuoco (1.12.2): brace e due lingue che tremolano e si spengono
-      const q = clamp(p.t / trailT, 0, 1), f = 0.5 + 0.5 * Math.sin(clock * 10 + p.x * 0.37 + p.y * 0.21);
-      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 14);
-      g.addColorStop(0, "rgba(255,170,60," + (0.5 * q) + ")"); g.addColorStop(1, "rgba(255,80,30,0)");
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, 14, 0, 6.2832); ctx.fill();
-      flame(p.x - 6, p.y + 5, (9 + 6 * f) * q + 3, 4, q);
-      flame(p.x + 1, p.y + 6, (13 + 6 * (1 - f)) * q + 3, 4.5, q);
-      flame(p.x + 7, p.y + 4, (8 + 5 * f) * q + 3, 3.5, q);
+    // rework 1.54.0 [Claude]: muro di fiamme continuo lungo il percorso (una lingua ogni 5 px di strada, altezza dall’età della scia e da un rumore
+    // che scorre), con il bagliore sotto e le faville; tra due punti lontani più di 40 px la scia si interrompe
+    const t = typeof clock === "number" ? clock : 0, tongues = [];
+    const at = (x, y, q) => { const tg = 0.5 + 0.5 * Math.sin(x * 0.42 + y * 0.2 + t * 9 + Math.sin(x * 0.13 - t * 2.1) * 3);
+      tongues.push([x, y + 5, (4 + 17 * q) * (0.3 + Math.pow(tg, 1.5)), 2.6 + 1.6 * q, q]); };
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i], q = clamp(p.t / trailT, 0, 1), n2 = pts[i + 1];
+      if (n2 && Math.hypot(n2.x - p.x, n2.y - p.y) <= 40) {
+        const q2 = clamp(n2.t / trailT, 0, 1), d = Math.hypot(n2.x - p.x, n2.y - p.y), n = Math.max(1, Math.round(d / 5));
+        ctx.globalAlpha = 0.35 * (q + q2) / 2; ctx.strokeStyle = "#ff7a3d"; ctx.lineWidth = 6 + 6 * q; ctx.beginPath(); ctx.moveTo(p.x, p.y + 4); ctx.lineTo(n2.x, n2.y + 4); ctx.stroke();
+        for (let k = 0; k < n; k++) at(p.x + (n2.x - p.x) * k / n, p.y + (n2.y - p.y) * k / n, q + (q2 - q) * k / n);
+      } else for (let k = -6; k <= 6; k += 4) at(p.x + k, p.y, q * (1 - Math.abs(k) / 9));
+    }
+    ctx.globalAlpha = 1;
+    for (const [x, y, h, w, q] of tongues) flame(x, y, h, w, Math.min(1, q * 1.6));
+    for (const p of pts) {                         // faville che salgono
+      const q = clamp(p.t / trailT, 0, 1), s = Math.floor(p.x * 7 + p.y * 3);
+      for (let k = 0; k < 2; k++) { const h = ((t * 22 + ((s * 37 + k * 53) % 40)) % 22); disc(p.x + ((s * 13 + k * 29) % 12) - 6, p.y - 10 - h, 1, h < 11 ? "#fff0b0" : "#ffb347", q * (1 - h / 22)); }
     }
     ctx.globalAlpha = 1;
   },

@@ -3,6 +3,19 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.54.0 — Ranger, segni, giganti a 1 px; Firewheel Drone e scia continua; anello dei pacchi regalo
+
+- **A 1 px** (DESIGN.md § 6, decisioni di Marco del 17/12/2026): ranger (`FX.ranger`), segni chain e level up delle carte (`markSprite`), boss giganti (`layerBody` con griglia 1,
+  meteorite a pixel da 1) e guscio del carapace (`FX.husk`). Boss, mini-boss maggiori e nemici speciali erano già a 1 px.
+- **Cerchi tolti** in HD-2D: bordo della Sfera statica (`FX.teslaOrb`) e dell’area (`FX.zone`).
+- **Firewheel Drone rifatto** (classica e HD-2D) **[Claude] [da rivedere]**: ruota compatta con cerchione, raggi, mozzo e lingue di fuoco; area mostrata da sfere di fuoco con la coda.
+- **Scia di fuoco continua** (`FX.fireTrail`, anche nelle combo): muro di fiamme lungo il percorso; in HD-2D i pixel si raccolgono per colore in pochi `fill`.
+- **Pacchi regalo**: anello del timer a fascia di 3 px col bordo scuro.
+- Nessuna regola cambia. Versione 1.54.0 (`APP_VERSION` e `sw.js`).
+- Test: `npm test` tutti verdi. Anteprime in `docs/anteprime/ritocchi-154-*` e `scia-*`.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (anche HD-2D).
+- Checklist: aggiornata (versione 121): gruppo “Ritocchi 1.54” e voce nei valori scelti da Claude.
+
 ## 1.53.0 — Cielo, terreno e pulsanti HD-2D a 1 px
 
 - **Cielo, terreno e pulsanti a 1 px** (DESIGN.md § 6, decisione di Marco del 17/12/2026): in `draw-hd2d.js` `hdBackground` disegna il fondo a risoluzione piena

@@ -357,6 +357,17 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
   (`pixCanvas`), una volta sola. Scelte **[Claude] [da rivedere]**: retino più fine e un tono in più nei grumi della via lattea; stelle di 1 px con la croce per le più
   luminose e 260 stelline fioche in più; pianeta a 5 fasce nette (il retino a 1 px sembrava rumore) e anello a 4 righe; cresta chiara di 1 px sulle montagne;
   lastre della piattaforma con lo smusso e la fuga, rivetti 2×2; pulsanti con il bordo di 1 px del colore e uno più scuro dentro, due righe di luce e due d’ombra.
+  **Ritocchi della 1.54.0** **[deciso]** (Marco, 17/12/2026):
+  - a 1 px anche ranger (sfere a 5 toni, cubi 16×16 con faccia di sopra e fianco), segni delle carte (chain, level up, combo: griglia raddoppiata col contorno da 1 px),
+    boss giganti (ammiraglia, nave madre, disco volante, prisma gigante, meteorite) e guscio del carapace; boss, mini-boss maggiori e nemici speciali lo erano già (1.48);
+  - in HD-2D tolto il cerchio sul bordo della Sfera statica della Teslacoil e dell’area (`FX.zone`); nella classica restano;
+  - **Firewheel Drone rifatto** in tutte e due le grafiche, disegni **[Claude] [da rivedere]**: ruota compatta (raggio 11 px, 7 le mini) con cerchione rovente
+    e tre punti caldi che girano, sei raggi di metallo, mozzo acceso, otto lingue di fuoco; l’area non è più un cerchio con tre raggi ma due o tre sfere di fuoco
+    con la coda che le girano sul bordo, su un velo appena visibile (la portata non cambia);
+  - **scia di fuoco continua** (Marco: “effetto migliore continuativo”): muro di fiamme lungo tutto il percorso, una colonna di pixel da 1 per pixel di strada in HD-2D
+    (una lingua ogni 5 px nella classica), altezza dall’età della scia e da un rumore che scorre, lingue staccate e faville; si interrompe tra punti lontani più di 40 px.
+    Vale anche per le scie delle combo Droni incendiari e Fulmini di fuoco. **Da riprendere dopo il passaggio a WebGL** (fiamme sfumate, calore, luce più morbida);
+  - pacchi regalo: anello del timer più visibile, fascia di 3 px col bordo scuro, tre toni nella parte piena, grigio-blu nella parte consumata **[Claude]**.
   Disegni **[Claude] [da rivedere]**:
   - navicella: disco di metallo con l’anello del tipo, cupola di vetro e tre luci che si accendono a turno (in HD-2D ondeggia);
   - cristallo-cometa: cristallo del tipo con un nucleo di roccia in alto, da cui esce la coda;
