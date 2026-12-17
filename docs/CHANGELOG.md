@@ -3,6 +3,17 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.53.0 — Cielo, terreno e pulsanti HD-2D a 1 px
+
+- **Cielo, terreno e pulsanti a 1 px** (DESIGN.md § 6, decisione di Marco del 17/12/2026): in `draw-hd2d.js` `hdBackground` disegna il fondo a risoluzione piena
+  (stesse forme, coordinate di prima ×2) in un `ImageData` con la nuova `pixCanvas`; piattaforma (`drawGround`) a lastre di 40×16 con smusso, fuga e rivetti;
+  stelle che brillano di 1 px; striscia dello zoccolo a due righe; `button` con bordo di 1 px e righe di luce e d’ombra di 1 px. Disegni **[Claude] [da rivedere]**.
+- Con questa versione tutta la grafica HD-2D è sulla griglia di 1 px.
+- Nessuna regola cambia. Versione 1.53.0 (`APP_VERSION` e `sw.js`).
+- Test: `npm test` tutti verdi. Schermate HD-2D rigenerate e controllate; confronto prima/dopo in `docs/anteprime/fondo-*`.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (anche HD-2D): fondo e pulsanti a 1 px.
+- Checklist: aggiornata (versione 120): gruppo “Cielo, terreno e pulsanti a 1 px (1.53)” e voce nei valori scelti da Claude.
+
 ## 1.52.0 — Icone degli stati e barre HD-2D a 1 px
 
 - **Icone degli stati e barre a 1 px** (DESIGN.md § 6, decisione di Marco del 17/12/2026): in `draw-hd2d.js` le icone degli stati sono ridisegnate a 14×14

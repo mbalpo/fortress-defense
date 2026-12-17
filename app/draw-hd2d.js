@@ -367,49 +367,63 @@ function groundShadow(x, y, rx, a) {
   ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = "#05030f";
   ctx.beginPath(); ctx.ellipse(x, y, rx, rx * 0.36, 0, 0, 6.2832); ctx.fill(); ctx.restore();
 }
+// tela a pixel da 1 scritta in un ImageData (1.53.0: il fondo a risoluzione piena; fillRect per pixel sarebbe lento)
+function pixCanvas(w, h) {
+  const c = mkCanvas(w, h), g = c.getContext("2d"), img = g.createImageData(c.width, c.height), d = img.data, RGB = new Map();
+  const put = (i, j, col) => { if (i < 0 || j < 0 || i >= w || j >= h) return; let v = RGB.get(col); if (!v) RGB.set(col, v = hexRgb(col));
+    const o = (j * w + i) * 4; d[o] = v[0]; d[o + 1] = v[1]; d[o + 2] = v[2]; d[o + 3] = 255; };
+  return { c, put, done: () => { g.putImageData(img, 0, 0); return c; } };
+}
+// fondo HD-2D: dalla 1.53.0 a pixel da 1 (prima 2), stesse forme; u, v = coordinate della griglia di prima (pixel da 2)
 function hdBackground() {
   if (HD.bg) return HD.bg;
-  const w = W / PX, h = H / PX, c = mkCanvas(w, h), g = c.getContext("2d"), hz = Math.round(HORIZON / PX);
-  const put = (i, j, col) => { g.fillStyle = col; g.fillRect(i, j, 1, 1); };
+  const w = W, h = H, hz = HORIZON, F = 2, { put, done } = pixCanvas(w, h);
   // cielo: dal blu notte in alto al viola caldo dell’orizzonte, a retino (niente sfumature continue: è pixel art)
   const sky = ["#05041a", "#080724", "#0c0a2e", "#110e38", "#181242", "#21174c", "#2c1d55", "#3a235c", "#4c2c62", "#5e3566"];
   for (let j = 0; j < hz; j++) for (let i = 0; i < w; i++) put(i, j, sky[Math.max(0, dith(i, j, Math.pow(j / hz, 1.6), sky.length))]);
-  // via lattea: fascia diagonale di nebulosa a retino, con grumi più chiari
-  for (let j = 0; j < hz - 20; j++) for (let i = 0; i < w; i++) {
-    const d = Math.abs((j - 40) - (i - 20) * 1.15) / 26, n = Math.sin(i * 0.21 + j * 0.13) * 0.3 + Math.sin(i * 0.07 - j * 0.11 + 2) * 0.3 + hash2(i, j) * 0.5;
+  // via lattea: fascia diagonale di nebulosa a retino fine, con grumi più chiari
+  for (let j = 0; j < hz - 20 * F; j++) for (let i = 0; i < w; i++) {
+    const u = i / F, v0 = j / F, d = Math.abs((v0 - 40) - (u - 20) * 1.15) / 26, n = Math.sin(u * 0.21 + v0 * 0.13) * 0.3 + Math.sin(u * 0.07 - v0 * 0.11 + 2) * 0.3 + hash2(i, j) * 0.5;
     const v = 1 - d + n * 0.5;
-    if (v > 0.95 && (i + j) % 2 === 0) put(i, j, "#4a3a86"); else if (v > 0.7 && (i + j) % 2 === 0) put(i, j, "#2e2468"); else if (v > 0.45 && (i * 3 + j) % 4 === 0) put(i, j, "#231c58");
+    if (v > 1.15 && (i + j) % 2 === 0) put(i, j, "#5c4c9c"); else if (v > 0.95 && (i + j) % 2 === 0) put(i, j, "#4a3a86");
+    else if (v > 0.7 && (i + j) % 2 === 0) put(i, j, "#2e2468"); else if (v > 0.45 && (i * 3 + j) % 4 === 0) put(i, j, "#231c58");
   }
-  // stelle: tante piccole, qualcuna a croce
+  // stelle: le stesse di prima (1 px), le più luminose con la croce; in più un pulviscolo di stelline fioche [Claude]
   for (let k = 0; k < 230; k++) {
-    const i = Math.floor(hash2(k, 1) * w), j = Math.floor(Math.pow(hash2(k, 2), 1.25) * (hz - 14)), r = hash2(k, 3);
+    const i = Math.floor(hash2(k, 1) * w / F) * F, j = Math.floor(Math.pow(hash2(k, 2), 1.25) * (hz / F - 14)) * F, r = hash2(k, 3);
     put(i, j, r > 0.8 ? "#e6ecff" : r > 0.45 ? "#9a9ad0" : "#5c5a98");
-    if (r > 0.96) for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) put(i + a, j + b, "#7f86c8");
+    if (r > 0.8) for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) put(i + a, j + b, r > 0.96 ? "#a8b0e8" : "#4e4c88");
+    if (r > 0.96) for (const [a, b] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) put(i + a, j + b, "#6a70b0");
   }
-  // pianeta ad anelli (alto a destra, sotto l’HUD) e una luna piccola a sinistra
+  for (let k = 0; k < 260; k++) put(Math.floor(hash2(k, 31) * w), Math.floor(Math.pow(hash2(k, 32), 1.2) * (hz - 30)), hash2(k, 33) > 0.5 ? "#3e3c78" : "#4c4a88");
+  // pianeta ad anelli (alto a destra, sotto l’HUD) e una luna piccola a sinistra: ombreggiatura a 5 fasce, anello con quattro righe
   const planet = (pcx, pcy, pr, cols, ring) => {
+    pcx *= F; pcy *= F; pr *= F;
     for (let j = -pr; j <= pr; j++) for (let i = -pr; i <= pr; i++) {
-      const d = Math.hypot(i, j); if (d > pr) continue;
-      const l = (-i * 0.6 - j * 0.5) / pr + 0.35 * Math.sqrt(1 - (d / pr) ** 2), k = l > 0.55 ? 0 : l > 0.25 ? 1 : l > 0 ? 2 : 3;
-      put(pcx + i, pcy + j, cols[k]); if (ring && Math.abs(j + i * 0.1 - 2) < 0.6 && l > 0) put(pcx + i, pcy + j, cols[2]);
+      const d = Math.hypot(i + 0.5, j + 0.5); if (d > pr) continue;
+      const l = (-(i + 0.5) * 0.6 - (j + 0.5) * 0.5) / pr + 0.35 * Math.sqrt(1 - (d / pr) ** 2);
+      put(pcx + i, pcy + j, cols[l > 0.72 ? 0 : l > 0.5 ? 1 : l > 0.22 ? 2 : l > -0.02 ? 3 : 4]);   // fasce nette, senza retino (a 1 px il retino sembrava rumore)
+      if (ring && Math.abs((j + 0.5) / F + (i + 0.5) / F * 0.1 - 2) < 0.45 && l > 0) put(pcx + i, pcy + j, cols[2]);
     }
-    if (ring) for (let i = -pr - 7; i <= pr + 7; i++) { const j = Math.round(i * -0.28); if (Math.hypot(i, j) > pr - 1 || j > 0) { put(pcx + i, pcy + j, "#d9c3a0"); if (Math.abs(i) < pr + 5) put(pcx + i, pcy + j + 1, "#8f7a6a"); } }
+    if (ring) for (let i = -pr - 7 * F; i <= pr + 7 * F; i++) { const j = Math.round(i * -0.28);
+      if (Math.hypot(i, j) > pr - 1 || j > 0) { put(pcx + i, pcy + j, "#ecdcbc"); put(pcx + i, pcy + j + 1, "#d9c3a0"); if (Math.abs(i) < pr + 5 * F) { put(pcx + i, pcy + j + 2, "#b09880"); put(pcx + i, pcy + j + 3, "#8f7a6a"); } } }
   };
-  planet(138, 72, 11, ["#e9b98a", "#c98a62", "#8d5a4e", "#4a2c3e"], true);
-  planet(26, 150, 4, ["#d6dcf0", "#a3a9c8", "#6d6f98", "#3a3a66"], false);
-  // creste lontane all’orizzonte, due piani velati dalla foschia (più chiaro = più lontano)
+  planet(138, 72, 11, ["#f2cfa2", "#e9b98a", "#c98a62", "#8d5a4e", "#4a2c3e"], true);
+  planet(26, 150, 4, ["#eef0fa", "#d6dcf0", "#a3a9c8", "#6d6f98", "#3a3a66"], false);
+  // creste lontane all’orizzonte, due piani velati dalla foschia (più chiaro = più lontano), con la cresta di 1 px
   for (let i = 0; i < w; i++) {
-    const m1 = Math.round(hz - 6 - 8 * Math.abs(Math.sin(i * 0.035 + 0.4)) - 4 * hash2(Math.floor(i / 3), 9));
-    const m2 = Math.round(hz - 2 - 4 * Math.abs(Math.sin(i * 0.09 + 2)) - hash2(Math.floor(i / 2), 4) * 2);
-    for (let j = m1; j < hz; j++) put(i, j, j === m1 ? "#7a5a8c" : "#5d4479");
-    for (let j = m2; j < hz; j++) put(i, j, j === m2 ? "#5a4a84" : "#3e3468");
+    const u = i / F;
+    const m1 = Math.round(F * (hz / F - 6 - 8 * Math.abs(Math.sin(u * 0.035 + 0.4)) - 4 * hash2(Math.floor(u / 3), 9)));
+    const m2 = Math.round(F * (hz / F - 2 - 4 * Math.abs(Math.sin(u * 0.09 + 2)) - hash2(Math.floor(u / 2), 4) * 2));
+    for (let j = m1; j < hz; j++) put(i, j, j === m1 ? "#8a6a9c" : j === m1 + 1 ? "#7a5a8c" : "#5d4479");
+    for (let j = m2; j < hz; j++) put(i, j, j === m2 ? "#6a5a94" : j === m2 + 1 ? "#5a4a84" : "#3e3468");
   }
   // bagliore dell’orizzonte e piana vicina (sotto la cupola, fino alla piattaforma)
-  for (let i = 0; i < w; i++) if ((i + hz) % 2 === 0) put(i, hz - 1, "#8c5f80");
+  for (let i = 0; i < w; i++) { put(i, hz - 1, "#8c5f80"); if (i % 2 === 0) put(i, hz - 2, "#6e4a72"); }
   const land = ["#3a3166", "#2e2858", "#25214a", "#1d1a3e"];
-  for (let j = hz; j < h; j++) for (let i = 0; i < w; i++) put(i, j, land[Math.max(0, dith(i, j, (j - hz) / Math.max(1, (GROUND_Y / PX) - hz), land.length))]);
-  for (let j = hz; j < h; j++) for (let i = 0; i < w; i++) if (hash2(i, j) > 0.97) put(i, j, "#4a4280");
-  HD.bg = c; return c;
+  for (let j = hz; j < h; j++) for (let i = 0; i < w; i++) put(i, j, land[Math.max(0, dith(i, j, (j - hz) / Math.max(1, GROUND_Y - hz), land.length))]);
+  for (let j = hz; j < h; j++) for (let i = 0; i < w; i++) if (hash2(i, j) > 0.985) put(i, j, "#4a4280");
+  HD.bg = done(); return HD.bg;
 }
 // atmosfera: velo freddo in alto, calore in basso, angoli più scuri
 function grade() {
@@ -702,27 +716,32 @@ txt = function txt(s, x, y, size, color, align, weight) {
 button = function button(x, y, w, h, label, onTap, opts) {
   opts = opts || {};
   buttons.push({ x, y, w, h, onTap, release: !!opts.release });   // release: si attiva al rilascio sullo stesso pulsante (carte)
-  // HD-2D: pannello a gradini con il contorno scuro, smusso chiaro in alto e ombra in basso, bordo colorato di 2 px
+  // HD-2D: pannello con il contorno scuro, bordo colorato, smusso chiaro in alto e ombra in basso; dalla 1.53.0 righe di 1 px (bordo di 1 px
+  // del colore e uno più scuro dentro, due righe di luce e due d’ombra) [Claude]
+  const sc = opts.stroke && opts.stroke[0] === "#" && opts.stroke.length === 7 ? opts.stroke : "#3a3a78";
   rr(x - 1, y - 1, w + 2, h + 2, 8); ctx.fillStyle = OUTLINE; ctx.fill();
   rr(x, y, w, h, 8); ctx.fillStyle = opts.fill || "rgba(24,20,56,0.95)"; ctx.fill();
-  ctx.fillStyle = "rgba(255,255,255,0.07)"; ctx.fillRect(x + 6, y + 3, w - 12, PX);
-  ctx.fillStyle = "rgba(0,0,0,0.28)"; ctx.fillRect(x + 6, y + h - 5, w - 12, PX);
-  rr(x + 1, y + 1, w - 2, h - 2, 8); ctx.lineWidth = 2; ctx.strokeStyle = opts.stroke || "#3a3a78"; ctx.stroke();
+  ctx.fillStyle = "rgba(255,255,255,0.10)"; ctx.fillRect(x + 6, y + 2, w - 12, 1); ctx.fillStyle = "rgba(255,255,255,0.05)"; ctx.fillRect(x + 6, y + 3, w - 12, 1);
+  ctx.fillStyle = "rgba(0,0,0,0.18)"; ctx.fillRect(x + 6, y + h - 4, w - 12, 1); ctx.fillStyle = "rgba(0,0,0,0.32)"; ctx.fillRect(x + 6, y + h - 3, w - 12, 1);
+  rr(x + 0.5, y + 0.5, w - 1, h - 1, 8); ctx.lineWidth = 1; ctx.strokeStyle = opts.stroke || "#3a3a78"; ctx.stroke();
+  rr(x + 1.5, y + 1.5, w - 3, h - 3, 7); ctx.strokeStyle = mix(sc, "#0a0716", 0.45); ctx.stroke();
   if (label) txt(label, x + w / 2, y + h / 2 + 1, opts.size || 13, opts.color || "#e8eefc", "center");
 };
 dim = function dim(a) { ctx.fillStyle = "rgba(10,7,28," + a + ")"; ctx.fillRect(0, 0, W, H); }   // HD-2D: velo viola notte;
 drawGround = function drawGround() {                          // HD-2D: piattaforma di lastre metalliche con rivetti e lampade
   if (!HD.ground) {
-    const w = W / PX, h = GROUND_H / PX, c = mkCanvas(w, h), g = c.getContext("2d");
+    // 1.53.0: a pixel da 1; lastre di 40×16 con lo smusso chiaro in alto a sinistra e la fuga scura in basso a destra, rivetti 2×2 [Claude]
+    const w = W, h = GROUND_H, { put, done } = pixCanvas(w, h);
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-      const pi = i % 20, pj = j % 8;
-      let col = j === 0 ? "#6c7fb0" : j === 1 ? "#3d4b78" : pj === 7 || pi === 19 ? "#121733" : pi === 0 || pj === 0 ? "#3a4673" : hash2(i, j) > 0.92 ? "#2c365c" : "#262f52";
-      if ((pi === 2 || pi === 17) && pj === 2) col = "#7d8cb8";
-      g.fillStyle = col; g.fillRect(i, j, 1, 1);
+      const pi = i % 40, pj = j % 16;
+      let col = j === 0 ? "#8a9cc8" : j <= 2 ? "#6c7fb0" : j <= 3 ? "#3d4b78" : pj === 15 || pi === 39 ? "#121733" : pj === 14 || pi === 38 ? "#1c2343"
+        : pi === 0 || pj === 0 ? "#44517f" : pi === 1 || pj === 1 ? "#343f6a" : hash2(i, j) > 0.95 ? "#2c365c" : "#262f52";
+      if (j > 3 && (pi === 4 || pi === 5 || pi === 34 || pi === 35) && (pj === 4 || pj === 5)) col = pi % 2 === 0 && pj === 4 ? "#b4c2e6" : pi % 2 === 1 && pj === 5 ? "#55628e" : "#7d8cb8";
+      put(i, j, col);
     }
-    HD.ground = c;
+    HD.ground = done();
   }
-  blit(HD.ground, 0, GROUND_Y, 0, 0);
+  blit(HD.ground, 0, GROUND_Y, 0, 0, false, 1);
   for (let i = 0; i < 4; i++) {
     if (slots[i]) continue;
     ctx.fillStyle = "rgba(10,7,22,0.5)"; ctx.fillRect(SLOT_X[i] - 10, GROUND_Y - 4, 20, 4);
@@ -815,7 +834,7 @@ cardMark = function cardMark(o, cx, bot, c) {
 };
 drawFortress = function drawFortress() {
   const y = H - FORT_H;
-  ctx.fillStyle = "#120f2a"; ctx.fillRect(0, y, W, FORT_H); ctx.fillStyle = "#2a2650"; ctx.fillRect(0, y, W, PX);   // HD-2D: zoccolo scuro, barra a pixel con le tacche
+  ctx.fillStyle = "#120f2a"; ctx.fillRect(0, y, W, FORT_H); ctx.fillStyle = "#3a3468"; ctx.fillRect(0, y, W, 1); ctx.fillStyle = "#2a2650"; ctx.fillRect(0, y + 1, W, 1);   // HD-2D: zoccolo scuro, barra a pixel con le tacche
   const frac = clamp(domeHp / domeMax, 0, 1);
   pxBar(10, y + 8, W - 20, 10, frac, frac > 0.35 ? "#3fe0a0" : "#ff5a5a", true);
   // scritta bianca col contorno scuro: si legge anche sulla barra verde (1.12.5)
@@ -856,10 +875,12 @@ GFX_INFO = { cacheSize: () => SPR.size, cacheMax: 1500 };   // per i test (tests
 // cielo: lo stesso fondo per la battaglia e per i menu, con le stelle che brillano; la cache degli sprite non cresce senza limite
 drawSky = function drawSky() {
   if (SPR.size > 1500) SPR.clear();               // sprite che non servono più (rocce dei nemici morti, colori iridescenti): si rifanno quando servono
-  blit(hdBackground(), 0, 0, 0, 0);
-  for (let k = 0; k < 30; k++) {
+  blit(hdBackground(), 0, 0, 0, 0, false, 1);
+  for (let k = 0; k < 30; k++) {                  // stelle che brillano: pixel da 1 con una croce tenue al massimo (1.53.0)
     const tw = Math.sin(clock * (1.5 + hash2(k, 21) * 2) + k * 1.7); if (tw < 0.4) continue;
-    ctx.fillStyle = rgba("#e8f0ff", (tw - 0.4) * 1.6); ctx.fillRect(Math.round(hash2(k, 22) * W / PX) * PX, Math.round(hash2(k, 23) * (HORIZON - 60) / PX) * PX, PX, PX);
+    const x = Math.round(hash2(k, 22) * W), y = Math.round(hash2(k, 23) * (HORIZON - 60));
+    ctx.fillStyle = rgba("#e8f0ff", (tw - 0.4) * 1.6); ctx.fillRect(x, y, 1, 1);
+    if (tw > 0.8) { ctx.fillStyle = rgba("#b8c4ff", (tw - 0.8) * 2); ctx.fillRect(x - 1, y, 3, 1); ctx.fillRect(x, y - 1, 1, 3); }
   }
 };
 // battaglia: terreno, effetti a terra, cupola, sprite; luci tutte insieme sopra una leggera penombra; atmosfera; zoccolo

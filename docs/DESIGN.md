@@ -273,7 +273,7 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
   “Torri e potenziamenti” della pausa, poi “Torna alle carte”. Questi pulsanti e “Rinnova le carte” si attivano al rilascio, come le carte.
 
 - **Grafica: Classica o HD-2D** (1.13.0) **[deciso]** (Marco): pulsante “Grafica: … ⇄” nel **menu principale** (non durante le ondate): la scelta si salva
-  nelle impostazioni e la pagina si ricarica da sola, perché il disegno si sceglie al caricamento. Di base la classica. HD-2D: pixel art a 2 px logici (dalla 1.48-1.52 nemici, effetti, torrette, guardiano, proiettili, icone e barre a 1 px, sotto) con luci
+  nelle impostazioni e la pagina si ricarica da sola, perché il disegno si sceglie al caricamento. Di base la classica. HD-2D: pixel art a 2 px logici fino alla 1.47; dalla 1.48 alla 1.53 tutto passato a 1 px (sotto) con luci
   additive, cielo stellato fino all’orizzonte, sprite generati dal codice; testi nello stesso carattere (leggibilità). Aspetto **[Claude]** (proposta approvata
   da Marco a fasi, catalogo `docs/catalogo-grafico-alternativo.html`). Fluidità sul telefono da provare: contatore dei fotogrammi al secondo sotto “Liv…”
   nell’HUD, acceso e spento toccando la versione in basso a destra nel menu. **[da provare]**
@@ -351,7 +351,12 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
   frenesia, cupola) sulla griglia di 1 px, stesse misure delle barre. Gli effetti della barriera erano già a 1 px (1.49-1.51). Disegni **[Claude] [da rivedere]**:
   icone ridisegnate a 14×14 (`STATUS_FINE`) con il lato in alto a sinistra più chiaro; distruzione con righe ondulate (una per pila) al posto delle righe dritte;
   tondo col bordo sottile del colore dello stato, un po’ più piccolo di prima; barre con tre toni a righe di 1 px, orlo chiaro alla fine del riempimento, tacche di 1 px.
-  In HD-2D restano a 2 px cielo, terreno e pulsanti.
+  In HD-2D restavano a 2 px cielo, terreno e pulsanti (a 1 px dalla 1.53.0, sotto).
+  **Cielo, terreno e pulsanti a 1 px** (1.53.0) **[deciso]** (Marco, 17/12/2026): il fondo (cielo, via lattea, stelle, pianeta ad anelli, luna, creste, piana),
+  la piattaforma, lo zoccolo e i pulsanti sono a 1 px, stesse forme e misure: **tutta la grafica HD-2D è ora sulla griglia di 1 px**. Il fondo si scrive in un `ImageData`
+  (`pixCanvas`), una volta sola. Scelte **[Claude] [da rivedere]**: retino più fine e un tono in più nei grumi della via lattea; stelle di 1 px con la croce per le più
+  luminose e 260 stelline fioche in più; pianeta a 5 fasce nette (il retino a 1 px sembrava rumore) e anello a 4 righe; cresta chiara di 1 px sulle montagne;
+  lastre della piattaforma con lo smusso e la fuga, rivetti 2×2; pulsanti con il bordo di 1 px del colore e uno più scuro dentro, due righe di luce e due d’ombra.
   Disegni **[Claude] [da rivedere]**:
   - navicella: disco di metallo con l’anello del tipo, cupola di vetro e tre luci che si accendono a turno (in HD-2D ondeggia);
   - cristallo-cometa: cristallo del tipo con un nucleo di roccia in alto, da cui esce la coda;
