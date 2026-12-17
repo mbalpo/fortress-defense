@@ -1491,6 +1491,7 @@ Object.assign(FX, {
     ctx.globalAlpha = 0.35 * a; ctx.fillStyle = "#e6d4ff"; ctx.fillRect(0, y - hh, W, hh * 2);
     for (let i = 0; i < 30; i++) pxDot(hash2(i, 1) * W, y + (hash2(i, 2) - 0.5) * hh * 2 * (1.6 - a), i % 3 ? "#ffffff" : TYPES.force.color, a);
     ctx.globalAlpha = 1; for (let xx = 40; xx < W; xx += 70) light(xx, y, hh * 3, "#e6d4ff", a);
+    if (typeof bloomBand === "function") bloomBand(y, hh * (1 + 0.9 * (1 - a)), 1.6 * a);   // 1.58.1 [Claude]: con WebGL l’esplosione scuote lo spazio e si allarga
   },
   aeroBomb(o) {                                  // Aeroblast · bomba; HD-2D: sprite a pixel con la miccia che sfavilla
     blit(procSprite("aeroBomb2", 14, 14, (i, j) => { const dx = (i - 6.5) / 2, dy = (j - 6.5) / 2; if (Math.hypot(dx, dy) > 3.3) return null; if (dy > 0.6 && dy < 1.4) return "#3a4a78";   // pixel da 1 (1.51.0)

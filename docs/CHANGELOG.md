@@ -3,6 +3,16 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.58.1 — Esplosione finale del Disruption Drone con la distorsione
+
+- Richiesta di Marco (DESIGN.md § 6, “Distorsione dello spazio”): in HD-2D con WebGL l’esplosione finale scuote lo spazio nella fascia e la deformazione
+  si allarga spegnendosi; il disegno di prima resta. Buchi neri statici: già distorti dalla 1.58.0, Marco: “va bene così”.
+- `app/draw-hd2d.js`: `disrBlast` chiede una fascia (`bloomBand`) forte all’inizio e più larga alla fine. Scelte di Claude.
+- Versione 1.58.1 (terzo numero: passo dello stesso blocco). Nessuna regola cambia.
+- Test: `npm test` tutti verdi; `tests/v158.js` controlla anche la fascia dell’esplosione. Prova nel browser con WebGL vero, a confronto senza.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (in Node non c’è WebGL: esplosione come prima).
+- Checklist: aggiornata (versione 130): voce dell’esplosione finale nel gruppo “Fuoco in shader (1.57)”.
+
 ## 1.58.0 — Distorsione dello spazio: Gravity Gun e Disruption Drone
 
 - Richiesta di Marco (DESIGN.md § 6, “Distorsione dello spazio”): in HD-2D con WebGL il buco nero della Gravity Gun piega lo spazio attorno e lungo la scia;

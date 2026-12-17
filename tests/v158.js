@@ -46,6 +46,10 @@ const vortexAt = (X, o) => X.spawnEnt(Object.assign({ spin: 0, dead: false, upda
   X.spawnEnt({ x: 0, y: 230, t: 5, age: 1, dead: false, update(dt) { this.age += dt; }, draw() { X.FX.disrField(this, 180, 560, 21); } });
   g.frame(); Bd.length = 0; g.frame();
   console.log("campo del Disruption Drone: fascia alla sua altezza", Bd.length && Bd[0].slice(0, 3).map((v) => +v.toFixed(2)).join("/"), ok(Bd.length === 1 && Bd[0][0] === 230 && Bd[0][1] === 21 && Bd[0][2] > 0.9));
+  // 1.58.1: esplosione finale, fascia più forte del campo che si allarga spegnendosi
+  const bl = (t) => { const o = { t, dead: false, update() {}, draw() { X.FX.disrBlast(this, 400, 21); } }; X.spawnEnt(o); Bd.length = 0; g.frame(); o.dead = true; return Bd.find((a) => a[0] === 400); };
+  const b0 = bl(0.35), b1 = bl(0.1);
+  console.log("esplosione finale: fascia forte all’inizio", b0 && +b0[2].toFixed(2), "· poi più larga e più debole", b1 && b1[1] > b0[1] && b1[2] < b0[2], ok(b0 && b0[2] > 1.2 && b0[1] === 21 && b1 && b1[1] > 21 && b1[2] < b0[2]));
   X.spawnEnt({ x: 0, y: 330, t: 5, age: 0.1, dead: false, update() {}, draw() { X.FX.disrField(this, 180, 560, 21); } });
   Bd.length = 0; g.frame();
   console.log("campo ancora in formazione (droni in volo): nessuna fascia per lui", Bd.filter((a) => a[0] === 330).length, ok(!Bd.some((a) => a[0] === 330)));

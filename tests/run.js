@@ -181,7 +181,7 @@ const T = [
     [/^HD-2D con WebGL finto: .* ✓/m, /^ondata senza fuoco .* ✓/m, /^scia: sorgenti .* ✓/m, /^fiammata di Alfa: .* ✓/m, /^Area infuocata: sorgenti .* ✓/m, /^missile: sorgenti .* ✓/m, /^fuori dal mondo: sorgenti .* ✓/m, /^in pausa il fuoco resta: .* ✓/m,
      /^contesto WebGL del fuoco perso: .* ✓/m, /^classica con WebGL: nessun fuoco .* ✓/m, /^HD-2D senza WebGL \(jsdom\): FIRE .* ✓/m, /^errori JS: nessuno/m]],
   ["v158.js", "1.58.0: distorsione dello spazio HD-2D (buco nero della Gravity Gun con la scia, campo del Disruption Drone): composizione accesa anche col bloom spento, niente in pausa, ripiego senza WebGL",
-    [/^bloom spento, nessuna distorsione: .* ✓/m, /^buco nero: distorsione al centro .* ✓/m, /^bloom spento con la distorsione: .* ✓/m, /^campo del Disruption Drone: fascia .* ✓/m,
+    [/^bloom spento, nessuna distorsione: .* ✓/m, /^buco nero: distorsione al centro .* ✓/m, /^bloom spento con la distorsione: .* ✓/m, /^campo del Disruption Drone: fascia .* ✓/m, /^esplosione finale: fascia .* ✓/m,
      /^campo ancora in formazione .* ✓/m, /^in pausa: nessuna distorsione.* ✓/m, /^bloom acceso con la distorsione: .* ✓/m, /^classica con WebGL: nessuna composizione.* ✓/m,
      /^HD-2D senza WebGL \(jsdom\): buco nero .* ✓/m, /^errori JS: nessuno ✓/m]],
   ["braccio.js", "1.43.3: braccio del guardiano verso il bersaglio (tetto, velocità, premendo dritto), colpi dalla bocca del cannone, Clone dalla bocca specchiata",
