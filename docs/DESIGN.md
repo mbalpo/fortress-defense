@@ -314,8 +314,19 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
   Letture di Claude **[Claude]**: bloom acceso solo durante l’ondata (`state === "play"`): nei menu, in pausa, nelle carte e nel rullo del pacco lo strato si nasconde,
   perché la copia è presa prima dei veli scuri di quelle schermate; testi dell’HUD senza bagliore; soglia, risoluzioni e intensità sono valori miei, da rivedere sul telefono.
   Senza WebGL, o se il browser perde il contesto, lo strato si spegne e resta il disegno di prima; in grafica classica lo strato non si crea.
-  **Misure**: con il contatore fps acceso, sotto gli fps compare “disegno X · copia Y · bloom Z ms” (medie ogni 500 ms); per misurare l’effetto si aspetta la GPU
-  leggendo un pixel, solo con il contatore acceso (con il contatore spento non c’è attesa).
+  **Misure** (fino alla 1.55): con il contatore fps acceso, sotto gli fps compariva “disegno X · copia Y · bloom Z ms” (medie ogni 500 ms); per misurare l’effetto si aspettava la GPU
+  leggendo un pixel, solo con il contatore acceso.
+  **Risultato sul telefono** (Marco, 17/12/2026): disegno 2,7 ms, copia 0,5 ms, bloom fino a 18 ms; con il bloom acceso da 60 a 44 fps.
+- **Composizione WebGL (1.56.0)** **[deciso]** (Marco, 17/12/2026): il passaggio del mondo HD-2D a WebGL si fa come **composizione**, non come riscrittura del disegno.
+  Motivo: il disegno nel Canvas costa poco (2,7 ms); il calo veniva dal bloom, in parte dall’attesa della GPU usata per misurarlo e dalla fusione dello strato fatta dal browser.
+  Riscrivere tutto il disegno in WebGL (cerchi, linee, sfumature, testo, ritagli: le funzioni che WebGL non ha) avrebbe richiesto molte versioni, con il rischio di differenze nel disegno, per guadagnare al massimo quei 2,7 ms.
+  Come funziona (`app/bloom.js`): il Canvas 2D disegna tutto come prima, mondo e HUD; il mondo si copia prima dell’HUD in piccolo per il bloom (come nella prova);
+  poi l’immagine intera del Canvas va in una texture e WebGL compone immagine e bloom (“screen”, la stessa formula di prima) nel canvas `#fx`, a piena risoluzione.
+  `#fx` si vede al posto del Canvas, che diventa trasparente e riceve ancora i tocchi; non c’è più la fusione CSS. Solo durante l’ondata col bloom acceso: altrimenti
+  si vede il Canvas, senza alcun costo. Senza WebGL, in classica o col contesto perso resta il Canvas, come sempre. Nessuna regola cambia, nessun disegno cambia.
+  **Misure** **[Claude]**: sotto gli fps “disegno X · copia Y · WebGL Z ms”, tempi della CPU senza attese della GPU (la lettura del pixel è tolta, falsava gli fps);
+  il costo della GPU si legge dagli fps. **[da provare]** sul telefono: stessa scena affollata, bloom acceso e spento.
+  Da qui gli effetti a shader si aggiungono uno alla volta sopra la composizione (primo candidato: la scia di fuoco, § 6 “Ritocchi della 1.54.0”).
 
 - **Popup opzioni** **[deciso]** (Marco, 17/12/2026): nella schermata principale, accorpare tutte le opzioni di attivazione/disattivazione in una schermata che si apre a popup in sovraimpressione, con switch a lato del nome dell’opzione (o barra, nel caso del volume)
   Costruito nella 1.47.0 (`optionsScreen` in draw.js): pulsante “Opzioni” al posto della riga “Classica ⇄ · volume · Campioni” in fondo al menu (anche tasto O).

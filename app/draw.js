@@ -825,9 +825,9 @@ function drawFps() {
   FPS.n++; if (now - FPS.t >= 500) { FPS.v = Math.round(FPS.n * 1000 / (now - FPS.t)); FPS.t = now; FPS.n = 0; }
   if (!settings.fps) return;
   txt(FPS.v + " fps", W - 10, 80, 10, FPS.v >= 50 ? "#3fe0a0" : FPS.v >= 30 ? "#ffd166" : "#ff5a5a", "right", "700");
-  // prova WebGL (1.47.0): tempi medi per fotogramma di disegno, copia del Canvas ed effetto (con il bloom acceso)
+  // composizione WebGL (1.56.0; prova dalla 1.47.0): tempi medi per fotogramma di disegno, copia del mondo e lavoro WebGL (CPU, senza attese della GPU)
   const P = typeof PERF !== "undefined" && PERF.show, ms = (v) => v.toFixed(1).replace(".", ",");
-  if (P) txt("disegno " + ms(P.draw) + (P.bloom ? " · copia " + ms(P.copy) + " · bloom " + ms(P.fx) : "") + " ms", W - 10, 92, 9, "#9fb4d9", "right", "600");
+  if (P) txt("disegno " + ms(P.draw) + (P.bloom ? " · copia " + ms(P.copy) + " · WebGL " + ms(P.fx) : "") + " ms", W - 10, 92, 9, "#9fb4d9", "right", "600");
 }
 // barre dell’HUD: vita del boss finale (k da 0 a 1) e carica della frenesia (f = in frenesia); punti di aggancio della grafica HD-2D
 function bossBar(k, col) {

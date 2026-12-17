@@ -31,7 +31,7 @@ const FAKE_GL = `<script>(() => {
   HTMLCanvasElement.prototype.getContext = function (type) { return type === "webgl" ? gl : base.call(this, type); };
 })();</script>
 `;
-const GL = (h) => h.replace('<script src="bloom.js"></script>', () => FAKE_GL + '<script src="bloom.js"></script>').replace("<script>\n// Planet Defense · prova WebGL", () => FAKE_GL + "<script>\n// Planet Defense · prova WebGL");
+const GL = (h) => h.replace('<script src="bloom.js"></script>', () => FAKE_GL + '<script src="bloom.js"></script>').replace("<script>\n// Planet Defense · composizione WebGL", () => FAKE_GL + "<script>\n// Planet Defense · composizione WebGL");
 const saved = (g) => JSON.parse(g.win.localStorage.getItem("fortress-proto-v1") || "{}");
 const shot = (g) => { g.texts.length = 0; g.frame(); return g.texts.slice(); };
 const tap = (g, x, y) => { g.click(x, y); g.up(x, y); };
@@ -138,17 +138,21 @@ console.log("— Prova WebGL (bloom) —");
   tap(g, 180, 614); const T = shot(g);
   console.log("riga del bloom: “Bagliore delle luci durante l’ondata”", T.includes("Bagliore delle luci durante l’ondata"), ok(T.includes("Bagliore delle luci durante l’ondata")));
   g.key("Escape"); g.key("Enter"); g.frame(); const d0 = L.draws, u0 = L.uploads; g.frame();
-  console.log("nell’ondata: strato visibile", !X.FXC.hidden, "· passaggi per fotogramma", L.draws - d0, "(soglia, 2 × 2 sfocature, uscita) · copie", L.uploads - u0, "· senza fps nessuna attesa della GPU", L.reads,
-    ok(!X.FXC.hidden && L.draws - d0 === 6 && L.uploads - u0 === 1 && L.reads === 0));
+  const cvs = g.win.document.getElementById("c").style;
+  // 1.56.0, composizione WebGL: due copie per fotogramma (mondo piccolo per il bloom, immagine intera da comporre); il Canvas sotto è trasparente
+  console.log("nell’ondata: composizione visibile", !X.FXC.hidden, "· Canvas trasparente", cvs.opacity === "0", "· passaggi per fotogramma", L.draws - d0,
+    "(soglia, 2 × 2 sfocature, composizione) · copie", L.uploads - u0, "· nessuna attesa della GPU", L.reads,
+    ok(!X.FXC.hidden && cvs.opacity === "0" && L.draws - d0 === 6 && L.uploads - u0 === 2 && L.reads === 0));
+  console.log("strato senza fusione del browser:", g.win.getComputedStyle(X.FXC).mixBlendMode || "(nessuna)", ok(!/screen/.test(g.win.getComputedStyle(X.FXC).mixBlendMode || "")));
   X.pauseGame(); g.frame(); const hp = X.FXC.hidden, dp = L.draws; g.frame();
-  console.log("in pausa: strato nascosto", hp, "· nessun passaggio", L.draws === dp, ok(hp && L.draws === dp));
+  console.log("in pausa: si vede il Canvas", hp, cvs.opacity === "", "· nessun passaggio", L.draws === dp, ok(hp && cvs.opacity === "" && L.draws === dp));
   X.resumeGame(); g.frame();
   X.settings.bloom = false; g.frame(); const off = X.FXC.hidden, d1 = L.draws; g.frame();
   console.log("bloom spento: strato nascosto", off, "· nessun passaggio", L.draws === d1, ok(off && L.draws === d1));
   X.settings.bloom = true; X.settings.fps = true; g.frame(); const r0 = L.reads; g.frame();
-  console.log("contatore fps acceso: lettura di un pixel per misurare l’effetto", L.reads - r0, ok(L.reads - r0 === 1));
+  console.log("contatore fps acceso: nessuna attesa della GPU (dalla 1.56.0)", L.reads - r0, ok(L.reads - r0 === 0));
   X.PERF.t = -1e9; g.frame(); g.texts.length = 0; g.frame();   // riepilogo subito (di solito ogni 500 ms)
-  const line = g.texts.find((s) => /^disegno \d+,\d .*copia \d+,\d · bloom \d+,\d ms$/.test(s));
+  const line = g.texts.find((s) => /^disegno \d+,\d .*copia \d+,\d · WebGL \d+,\d ms$/.test(s));
   if (!line) console.log("testi:", g.texts.filter((s) => /disegno|fps/.test(s)).join(" / "));
   console.log("misure sotto il contatore:", line || "(manca)", "·", JSON.stringify(X.PERF.show && Object.keys(X.PERF.show)), ok(!!line && X.PERF.show && X.PERF.show.bloom === true));
   console.log("errori JS:", g.errors.length ? g.errors[0] : "nessuno");
@@ -158,5 +162,7 @@ console.log("— Prova WebGL (bloom) —");
   const g = makeGame({ patch: (h) => GL(hook(h)), settings: { graphics: "hd2d" } }), X = g.win.__x;
   g.key("Enter"); g.frame(); g.frame();
   const ev = new g.win.Event("webglcontextlost", { cancelable: true }); X.FXC.dispatchEvent(ev); g.frame(); g.frame();
-  console.log("contesto WebGL perso: strato nascosto", X.FXC.hidden, "· ok", X.BLOOM.ok, "· stato", X.state(), ok(X.FXC.hidden && X.BLOOM.ok === false && X.state() === "play" && !g.errors.length));
+  const op = g.win.document.getElementById("c").style.opacity;
+  console.log("contesto WebGL perso: strato nascosto", X.FXC.hidden, "· Canvas di nuovo visibile", op === "", "· ok", X.BLOOM.ok, "· stato", X.state(),
+    ok(X.FXC.hidden && op === "" && X.BLOOM.ok === false && X.state() === "play" && !g.errors.length));
 }

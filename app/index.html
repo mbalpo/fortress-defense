@@ -21,8 +21,9 @@
     touch-action: none; user-select: none; -webkit-user-select: none;
     -webkit-tap-highlight-color: transparent;
   }
-  /* strato WebGL del bloom (1.47.0, prova WebGL, solo HD-2D): sopra il gioco, non riceve i tocchi, schiarisce soltanto (“screen”) */
-  #fx { position: fixed; left: 0; top: 0; background: #000; pointer-events: none; mix-blend-mode: screen; z-index: 1; }
+  /* composizione WebGL (1.56.0, solo HD-2D): canvas visibile al posto del gioco durante l’ondata col bloom acceso; non riceve i tocchi
+     (vanno al Canvas sotto, reso trasparente); niente fusione del browser: l’immagine è già composta (prima, dalla 1.47.0, era uno strato “screen”) */
+  #fx { position: fixed; left: 0; top: 0; background: #000; pointer-events: none; z-index: 1; }
   #fx[hidden] { display: none; }
   /* schermata Salvataggio: pannello HTML sopra il gioco (servono veri pulsanti per file, condivisione e appunti) */
   .panel { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(7,11,22,0.72); z-index: 5; }
@@ -4264,7 +4265,7 @@ resize();
    SALVATAGGIO: esporta e importa progressi e impostazioni
    File (JSON leggibile) oppure codice di testo "FD1:…" da copiare e incollare.
    ===================================================================== */
-const APP_VERSION = "1.55.0";
+const APP_VERSION = "1.56.0";
 const SAVE_GAME = "fortress-defense", SAVE_VERSION = 13, CODE_PREFIX = "FD1:";   // "fortress-defense" e "FD1:": nomi del primo nome del gioco, restano per i salvataggi già fatti (1.13.1)
 // versioni: 2: Sigilli, premi, nodi dell’albero, torrette equipaggiate · 3: equipaggiamento · 4: Sigilli maggiori · 5: blocchi (gear.lock, lk)
 // · 6: clearedEpic (livelli di Epica completati; dalle versioni precedenti si ricava dalle chiavi “e<N>” dei premi)
@@ -4383,12 +4384,14 @@ const LAUNCH = (() => {
   } catch (e) { return ""; }
 })();
 
-// PROVA WEBGL (1.47.0, DESIGN.md § 6): bloom solo in HD-2D, su uno strato WebGL sopra il Canvas (app/bloom.js). Il mondo della battaglia
-// si copia prima dell’HUD (bloomCapture, chiamata da draw()), l’effetto parte dopo il disegno; acceso solo durante l’ondata (state "play"):
-// nei menu, in pausa e nelle carte lo strato si nasconde. Senza WebGL BLOOM è null e resta il disegno di sempre. Nessuna regola cambia.
+// COMPOSIZIONE WEBGL (1.56.0, DESIGN.md § 6; prova del bloom dalla 1.47.0): solo in HD-2D (app/bloom.js). Il mondo della battaglia si copia
+// prima dell’HUD (bloomCapture, chiamata da draw()); dopo il disegno WebGL compone l’immagine intera del Canvas col bloom nel canvas #fx,
+// che si vede al posto del Canvas (reso trasparente: i tocchi gli arrivano lo stesso). Solo durante l’ondata (state "play") col bloom acceso:
+// altrimenti si vede il Canvas, senza costi. Senza WebGL BLOOM è null e resta il disegno di sempre. Nessuna regola cambia.
 const BLOOM = DRAW.GFX_ON === "hd2d" && typeof window.FORTRESS_BLOOM_CREATE === "function" ? window.FORTRESS_BLOOM_CREATE(cv, FXC) : null;
 const bloomOn = () => !!(BLOOM && BLOOM.ok && settings.bloom);
-// misure per il confronto sul telefono (contatore fps acceso): disegno, copia del Canvas ed effetto, in ms medi ogni 500 ms
+// misure per il confronto sul telefono (contatore fps acceso): disegno, copia del mondo e lavoro WebGL (tempi della CPU, senza aspettare la GPU),
+// in ms medi ogni 500 ms; il costo vero della GPU si legge dagli fps
 const PERF = { t: 0, n: 0, draw: 0, copy: 0, fx: 0, curCopy: 0, show: null };
 function bloomCapture() {
   if (!bloomOn() || state !== "play") return;
@@ -4397,9 +4400,9 @@ function bloomCapture() {
 function bloomRender(drawMs) {
   let fx = 0, shown = false;
   if (bloomOn() && state === "play") {
-    const t0 = performance.now(); shown = BLOOM.render(settings.fps); fx = performance.now() - t0;
+    const t0 = performance.now(); shown = BLOOM.render(); fx = performance.now() - t0;
   } else if (BLOOM) BLOOM.drop();
-  if (FXC && FXC.hidden === shown) FXC.hidden = !shown;
+  if (FXC && FXC.hidden === shown) { FXC.hidden = !shown; cv.style.opacity = shown ? "0" : ""; }   // si vede l’uno o l’altro
   PERF.draw += drawMs - PERF.curCopy; PERF.copy += PERF.curCopy; PERF.fx += fx; PERF.n++; PERF.curCopy = 0;
   const now = performance.now();
   if (now - PERF.t >= 500) {

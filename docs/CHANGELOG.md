@@ -3,6 +3,21 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.56.0 — Composizione WebGL della grafica HD-2D
+
+- **Decisione** (DESIGN.md § 6, “Composizione WebGL”, Marco 17/12/2026): il passaggio a WebGL si fa come composizione, non come riscrittura del disegno;
+  registrati i numeri del telefono (disegno 2,7 ms, copia 0,5 ms, bloom fino a 18 ms, da 60 a 44 fps col bloom).
+- `app/bloom.js`: oltre al bloom, WebGL carica l’immagine intera del Canvas (dopo l’HUD) e la compone col bloom (“screen”) nel canvas `#fx` a piena risoluzione.
+  `#fx` senza `mix-blend-mode`; durante la composizione il Canvas è trasparente (`opacity: 0`) e riceve ancora i tocchi. Fuori dall’ondata, col bloom spento,
+  in classica, senza WebGL o col contesto perso si vede il Canvas.
+- Misure: tolta l’attesa della GPU (lettura di un pixel) che con il contatore acceso falsava gli fps; la riga sotto gli fps è “disegno · copia · WebGL” (tempi della CPU).
+- Nessuna regola e nessun disegno cambiano. Versione 1.56.0 (`APP_VERSION` e `sw.js`).
+- Test: `npm test` tutti verdi; `tests/v147.js` aggiornato (due copie per fotogramma, Canvas trasparente nell’ondata e di nuovo visibile in pausa e col contesto perso,
+  nessuna fusione del browser, nessuna attesa della GPU con il contatore acceso). Prova nel browser con WebGL vero: shader compilati, immagine composta dritta
+  e allineata al Canvas, tocchi che arrivano, ritorno al Canvas nelle carte, nessun errore.
+- Catalogo grafico: non cambiato.
+- Checklist: aggiornata (versione 124): gruppo “Composizione WebGL (1.56)” e voce nei valori scelti da Claude.
+
 ## 1.55.0 — Guardiano ridisegnato: di fronte, di profilo quando si sposta, braccio col gomito
 
 - **Guardiano nuovo** in classica e HD-2D (DESIGN.md § 10, “Guardiano ridisegnato”, decisioni di Marco del 17/12/2026): di fronte quando è fermo e di profilo quando
