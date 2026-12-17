@@ -105,8 +105,9 @@ console.log("— Vibrazione —");
 {
   // in partita: barriera colpita, mini-boss e boss finale, frenesia pronta; esito uguale senza vibrazione
   const cnt = (g) => { const c = {}; for (const p of g.win.__vib) c[p] = (c[p] || 0) + 1; return c; };
-  const a = play({ seed: 1, cleared: 29, level: 30, patch: (h) => VIB(hook(h)) }, "smart");
-  const b = play({ seed: 1, cleared: 29, level: 30, patch: hook }, "smart");
+  // seme 5 dalla 1.55.0: col guardiano ridisegnato (bocca del cannone spostata) il seme 1 perde all’ondata 9; serve una partita vinta, con la barriera colpita e il boss finale
+  const a = play({ seed: 5, cleared: 29, level: 30, patch: (h) => VIB(hook(h)) }, "smart");
+  const b = play({ seed: 5, cleared: 29, level: 30, patch: hook }, "smart");
   const c = cnt(a.g);
   console.log("livello 30: esito", a.result + a.wave, "/", b.result + b.wave, "· vibrazioni:", JSON.stringify(c),
     ok(a.result === b.result && a.wave === b.wave && a.picks.join() === b.picks.join() && c["[15]"] > 0 && c["[40,50,40]"] >= 1 && a.result === "VINTO" && c["[60,60,60,60,150]"] === 1));

@@ -2691,16 +2691,23 @@ const FRENZY = { fill: [30, 25], dur: [8, 12], rate: 1.8, rateFast: 2, dmg: 1.35
 const frenzyDur = (p) => FRENZY.dur[has(p, "fdur") ? 1 : 0];
 // guardiano: cadenza alta e danno basso per colpo; portata totale; tutti i proiettili di una salva vanno sullo stesso bersaglio
 const PLAYER = { dmg: 3.5, interval: 0.15, range: 9999 };   // danno 3,5 dalla 1.43.0 (prima 7): le torrette sono essenziali (DESIGN.md § 16 “Torrette essenziali”) [Claude, provvisorio]
-// bocca del cannone del guardiano (braccio destro alzato), rispetto ai piedi: da qui partono i colpi; il clone la ha specchiata
-const GUN = { dx: 7, dy: -56 };
-// braccio del cannone (1.43.3, Marco): ruota sulla spalla destra (ARM.sx, ARM.sy dal piede del guardiano) verso il bersaglio; la bocca è a ARM.len
-// lungo il braccio (a braccio dritto coincide con GUN) e da lì partono i colpi. aim = angolo del braccio (−90° = dritto in alto),
-// al massimo ±ARM.max dalla verticale; gira a ARM.speed rad/s; premendo torna subito dritto (tiro in colonna)
-const ARM = { sx: 6, sy: -26, len: Math.hypot(GUN.dx - 6, GUN.dy + 26), off: Math.atan2(GUN.dx - 6, -(GUN.dy + 26)), max: 1.22, speed: 14 };
+// braccio del cannone (1.43.3, Marco): segue il bersaglio (aim = direzione del cannone, −90° = dritto in alto, al massimo ±ARM.max dalla verticale,
+// ARM.speed rad/s; premendo torna subito dritto, tiro in colonna). Dalla 1.55.0 (Marco: guardiano di fronte, più basso, braccio non rigido) è in due
+// pezzi: dalla spalla (ARM.sx, ARM.sy dal piede) il braccio lungo ARM.lu va al gomito inclinato di ARM.up(aim) dalla verticale (segue la mira a metà),
+// dal gomito il cannone lungo ARM.lc punta dove mira; i colpi partono dalla bocca, in fondo al cannone. Mentre si sposta il guardiano è di profilo
+// verso p.face: la spalla è quasi al centro del corpo e il gomito va in avanti, così il cannone passa davanti alla visiera; muzzle() lo sa
+// da p.movedT (DESIGN.md § 10) [Claude]
+const ARM = { sx: 7, sy: -30, lu: 8, lc: 15, max: 1.22, speed: 14, up: (a, side) => (side ? side * 1.15 : 0) + 0.55 * (a + Math.PI / 2) };   // a braccio dritto la bocca è a 7 px dal centro, come prima (colonna del tiro premendo)
+function armJoints(aim, side) {                  // gomito e bocca rispetto al piede, per la direzione aim; side: 0 di fronte, ±1 di profilo verso destra o sinistra
+  const sx = side ? side * 1.5 : ARM.sx, u = ARM.up(aim, side), ex = sx + Math.sin(u) * ARM.lu, ey = ARM.sy - Math.cos(u) * ARM.lu;
+  return { sx, ex, ey, mx: ex + Math.cos(aim) * ARM.lc, my: ey + Math.sin(aim) * ARM.lc };
+}
+// bocca del cannone a braccio dritto e di fronte, rispetto ai piedi: da qui si sceglie il bersaglio e si mira in colonna; il clone la ha specchiata
+const GUN = (() => { const j = armJoints(-Math.PI / 2); return { dx: j.mx, dy: j.my }; })();
 const armAim = (p) => (p.aim == null ? -Math.PI / 2 : p.aim);
 function muzzle(p) {                             // bocca del cannone con il braccio a p.aim
-  const a = armAim(p) + ARM.off;
-  return { x: p.x + ARM.sx + Math.cos(a) * ARM.len, y: GROUND_Y + ARM.sy + Math.sin(a) * ARM.len };
+  const j = armJoints(armAim(p), p.movedT > 0 ? p.face || 1 : 0);
+  return { x: p.x + j.mx, y: GROUND_Y + j.my };
 }
 function armTick(p, dt) {                         // il braccio segue l’ultimo bersaglio; senza bersaglio torna piano dritto
   const sx = p.x + ARM.sx, sy = GROUND_Y + ARM.sy, t = p.st.aimT;
@@ -3847,6 +3854,7 @@ function update(dt) {
   player.targetX = clamp(player.targetX, PLAYER_MIN, PLAYER_MAX);
   const dx = player.targetX - player.x, step = PLAYER_SPEED * dt;
   player.x += Math.abs(dx) <= step ? dx : Math.sign(dx) * step;
+  if (dx) { player.movedT = 0.15; player.face = Math.sign(dx); } else player.movedT = Math.max(0, (player.movedT || 0) - dt);   // di profilo mentre si sposta (1.55.0)
   seeInvis = !!(RG.conv && RG.conv.type === "energy"); playerTick(player, dt); seeInvis = false;   // il guardiano vede gli invisibili solo con la conversione energy
   rangerTick(dt);
   for (const s of slots) if (s) runTurret(s, dt);
@@ -4256,7 +4264,7 @@ resize();
    SALVATAGGIO: esporta e importa progressi e impostazioni
    File (JSON leggibile) oppure codice di testo "FD1:…" da copiare e incollare.
    ===================================================================== */
-const APP_VERSION = "1.54.0";
+const APP_VERSION = "1.55.0";
 const SAVE_GAME = "fortress-defense", SAVE_VERSION = 13, CODE_PREFIX = "FD1:";   // "fortress-defense" e "FD1:": nomi del primo nome del gioco, restano per i salvataggi già fatti (1.13.1)
 // versioni: 2: Sigilli, premi, nodi dell’albero, torrette equipaggiate · 3: equipaggiamento · 4: Sigilli maggiori · 5: blocchi (gear.lock, lk)
 // · 6: clearedEpic (livelli di Epica completati; dalle versioni precedenti si ricava dalle chiavi “e<N>” dei premi)

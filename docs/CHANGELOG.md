@@ -3,6 +3,22 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.55.0 — Guardiano ridisegnato: di fronte, di profilo quando si sposta, braccio col gomito
+
+- **Guardiano nuovo** in classica e HD-2D (DESIGN.md § 10, “Guardiano ridisegnato”, decisioni di Marco del 17/12/2026): di fronte quando è fermo e di profilo quando
+  si sposta, più basso (circa 48 px), visiera col riflesso, pannelli e cuciture, ginocchiere e stivali, braccio libero lungo il fianco; in frenesia cambiano solo luci, visiera e strisce.
+  HD-2D: disegno a parti a pixel da 1 (`guardBodySprite`, `guardCannonSprite`, sostituiscono `GUARD_GRID`); classica vettoriale (`guardianShape` in draw.js).
+- **Braccio del cannone in due pezzi**: braccio fino al gomito e cannone corto verso la mira (`ARM.lu`, `ARM.lc`, `ARM.up`, `armJoints`); `muzzle()` tiene conto del profilo
+  (`player.movedT`, `player.face`, aggiornati in `update`). `GUN` è calcolato dal braccio dritto.
+- **Animazioni** (solo disegno): respiro, rinculo, passo e corsa con la polvere. Forme e valori **[Claude] [da rivedere]**.
+- Nessuna regola di gioco cambia; i colpi partono dalla nuova bocca del cannone. Versione 1.55.0 (`APP_VERSION` e `sw.js`).
+- Test: `npm test` tutti verdi. `tests/v147.js`: la partita al livello 30 usa il seme 5 invece dell’1 (col guardiano nuovo il seme 1 perde all’ondata 9;
+  il controllo vuole una partita vinta con la barriera colpita e il boss finale). Confronto al livello 30, 30 partite per versione: 11 vinte ora, 9 prima.
+  Il test delle combo (tiro in colonna del Clone) ha mostrato che la bocca a 11 px dal centro colpiva meno il nemico sopra il guardiano: riportata a 7 px come prima.
+  Anteprime in `docs/anteprime/guardiano-*`.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (anche HD-2D).
+- Checklist: aggiornata (versione 123): gruppo “Guardiano nuovo (1.55)” e voce nei valori scelti da Claude.
+
 ## 1.54.0 — Ranger, segni, giganti a 1 px; Firewheel Drone e scia continua; anello dei pacchi regalo
 
 - **A 1 px** (DESIGN.md § 6, decisioni di Marco del 17/12/2026): ranger (`FX.ranger`), segni chain e level up delle carte (`markSprite`), boss giganti (`layerBody` con griglia 1,

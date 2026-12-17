@@ -215,51 +215,104 @@ function elbow(ax, ay, bx, by, l1, l2, side) {
   const al = Math.acos(clamp((l1 * l1 + D * D - l2 * l2) / (2 * l1 * D), -1, 1));
   return [ax + Math.cos(a0 - side * al) * l1, ay + Math.sin(a0 - side * al) * l1];
 }
-// guardiano: soldato futuristico visto di spalle (guarda i nemici), elmetto integrale e tuta spaziale; braccio destro alzato e teso
-// che finisce in un cannone cibernetico e ruota verso la mira (la bocca è muzzle(), da lì partono i colpi), il sinistro piegato che lo afferra. mirror: clone specchiato
+// guardiano (1.55.0, Marco): soldato futuristico con casco integrale e tuta spaziale, visto di fronte quando è fermo e di profilo quando si sposta
+// (cammina o corre di lato, verso dove va); braccio del cannone in due pezzi (armJoints: braccio fino al gomito, cannone verso la mira, la bocca
+// accesa è muzzle(), da lì partono i colpi), l’altro braccio libero; visiera col riflesso, pannelli e cuciture, ginocchiere e stivali; in frenesia
+// cambiano solo luci, visiera e strisce; respiro e rinculo. Le stesse misure del disegno HD-2D. mirror: clone specchiato [Claude]
+const GMOVE = { x: null, t: 0, v: 0, ph: 0, cd: 0, rec: -9 };
+function guardMotion(x) {                        // stato dell’animazione (solo disegno): velocità, fase del passo, ultimo colpo
+  const dt = clock - GMOVE.t;
+  if (GMOVE.x == null || dt < 0 || dt > 0.25) GMOVE.v = 0;
+  else if (dt > 0) { const vx = (x - GMOVE.x) / dt; GMOVE.v = GMOVE.v * 0.6 + vx * 0.4; GMOVE.ph += Math.abs(x - GMOVE.x) / (Math.abs(GMOVE.v) > 200 ? 34 : 22); }
+  if (dt !== 0) { GMOVE.x = x; GMOVE.t = clock; }
+  if (player.cd > GMOVE.cd + 0.02) GMOVE.rec = clock;
+  GMOVE.cd = player.cd;
+  const rt = clock - GMOVE.rec, r = rt >= 0 && rt < 0.05 ? 2 : rt >= 0 && rt < 0.1 ? 1 : 0, dir = player.face || 1;
+  if (!(player.movedT > 0)) return { side: 0, b: Math.sin(clock * 2.4) > 0.2 ? -1 : 0, r, run: false, dir };
+  const run = Math.abs(GMOVE.v) > 200, ph = (GMOVE.ph % 1) * 6.2832, A = run ? 0.75 : 0.42, K = run ? 1.5 : 0.7;
+  const legs = [0, Math.PI].map((o) => [A * Math.sin(ph + o), 0.15 + K * Math.max(0, Math.cos(ph + o))]);
+  return { side: dir, legs, arm: -A * 0.9 * Math.sin(ph), run, r, dir, b: 0 };
+}
 function guardianShape(x, mirror) {
-  const g = GROUND_Y, f = frenzyOn(player), d = mirror ? -1 : 1, X = (v) => x + d * v;
-  const suit = f ? "#5a3426" : "#2a3f6e", suit2 = f ? "#80492f" : "#3d5a9a", trim = f ? "#ff9a5a" : TYPES.physical.color, dark = "#0d1530";
-  const glowC = f ? "#ffb347" : "#7fe8ff";
-  const limb = (pts, w) => {                     // arto: contorno scuro e colore della tuta
-    for (const [c, lw] of [[dark, w + 2], [suit2, w]]) {
-      ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.beginPath(); pts.forEach(([a, b], k) => k ? ctx.lineTo(X(a), g + b) : ctx.moveTo(X(a), g + b)); ctx.stroke();
-    }
-  };
+  const g = GROUND_Y, f = frenzyOn(player), d = mirror ? -1 : 1;
+  const po = mirror ? GMOVE.pose || guardMotion(W - x) : (GMOVE.pose = guardMotion(x));
+  const suit = "#2f4785", suit2 = "#4565ad", suitD = "#1d2a52", plate = "#d5dce8", plateD = "#9aa6c2", met = "#2e3654", dark = "#0d1530";
+  const acc = f ? "#ffb347" : "#7fe8ff", str = f ? "#ff8a3d" : "#5f86d6", visC = f ? ["#3a1310", "#9a4420"] : ["#0e1a3a", "#25528f"];
+  // di profilo guarda dove va: fc = verso del disegno sullo schermo (il clone va dall’altra parte)
+  const fc = po.side ? (mirror ? -po.dir : po.dir) : 1, X = (v) => x + fc * (po.side ? 1 : d) * v;
   ctx.lineJoin = "round"; ctx.lineCap = "round";
-  // gambe e stivali
-  limb([[-3, -13], [-4, -4]], 4.2); limb([[3, -13], [4, -4]], 4.2);
-  ctx.fillStyle = dark; rr(x - 8, g - 4, 7, 4, 1.5); ctx.fill(); rr(x + 1, g - 4, 7, 4, 1.5); ctx.fill();
-  // zaino e busto
-  ctx.fillStyle = dark; rr(x - 8, g - 27, 16, 12, 3); ctx.fill();
-  ctx.fillStyle = suit2; rr(x - 6.5, g - 27, 13, 15, 4); ctx.fill(); ctx.strokeStyle = trim; ctx.lineWidth = 1.1; ctx.stroke();
-  ctx.fillStyle = trim; ctx.fillRect(x - 5.5, g - 14.5, 11, 1.5);                      // cintura
-  ctx.fillStyle = dark; rr(x - 3.5, g - 24, 7, 7, 1.5); ctx.fill();                     // zaino
-  disc(x, g - 20.5, 1.5, glowC, 0.95);
-  // elmetto integrale visto da dietro: calotta, visore che si intravede ai lati, antenna
-  disc(x, g - 31, 5.2, suit2); ctx.strokeStyle = trim; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.arc(x, g - 31, 5.2, 0, 6.2832); ctx.stroke();
-  ctx.strokeStyle = glowC; ctx.lineWidth = 1.6;
-  ctx.beginPath(); ctx.arc(x, g - 31.5, 5.2, -0.45, 0.25); ctx.stroke(); ctx.beginPath(); ctx.arc(x, g - 31.5, 5.2, Math.PI - 0.25, Math.PI + 0.45); ctx.stroke();
-  ctx.strokeStyle = trim; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(X(-2.5), g - 35.5); ctx.lineTo(X(-4.5), g - 40); ctx.stroke();
-  disc(X(-4.5), g - 40, 1, f ? "#ffd166" : "#ff7a3d");
-  // braccio destro teso che finisce nel cannone cibernetico: ruota sulla spalla verso la mira (ARM, 1.43.3); la bocca è da dove partono i colpi.
-  // Disegnato in coordinate del braccio: origine sulla spalla, u verso destra, v verso il basso (a braccio dritto come prima)
-  const th = armAim(player) + Math.PI / 2, sx = X(ARM.sx), sy = g + ARM.sy;
-  ctx.save(); ctx.translate(sx, sy); ctx.scale(d, 1); ctx.rotate(th);
-  for (const [c, lw] of [[dark, 6.4], [suit2, 4.4]]) { ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(0, 1); ctx.lineTo(1.5, -14); ctx.stroke(); }
-  ctx.fillStyle = dark; rr(-3, -21, 8, 8, 2); ctx.fill();                              // attacco del cannone
-  ctx.strokeStyle = trim; ctx.lineWidth = 1; ctx.stroke();
-  ctx.fillStyle = suit2; rr(-1.6, -29, 5.2, 9, 1.5); ctx.fill(); ctx.stroke();         // canna
-  ctx.strokeStyle = glowC; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(1, -27); ctx.lineTo(1, -15); ctx.stroke();   // linea di energia
-  disc(1, -29.5, 2.3, glowC, 0.95); disc(1, -29.5, 1, "#ffffff");                     // bocca
+  const limb = (pts, w, c) => { for (const [cc, lw] of [[dark, w + 2], [c || suit2, w]]) {
+    ctx.strokeStyle = cc; ctx.lineWidth = lw; ctx.beginPath(); pts.forEach(([a, b], k) => k ? ctx.lineTo(X(a), g + b) : ctx.moveTo(X(a), g + b)); ctx.stroke(); } };
+  const pad = (cx, cy, rx, ry, c) => { ctx.fillStyle = c || plate; ctx.strokeStyle = dark; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(X(cx), g + cy, rx, ry, 0, 0, 6.2832); ctx.fill(); ctx.stroke(); };
+  const boot = (ax, ay, fwd) => { ctx.fillStyle = met; ctx.strokeStyle = dark; ctx.lineWidth = 1;
+    const x0 = fwd ? Math.min(X(ax - 2.4), X(ax + 3.8)) : X(ax) - 3.2; rr(x0, g + ay, fwd ? 6.2 : 6.4, 4.5, 1.5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = plateD; ctx.fillRect(x0 + 0.5, g + ay + 0.3, fwd ? 5.2 : 5.4, 1); };
+  const helmet = (hx, hy, side) => {             // casco: calotta chiara con la cresta, visiera col riflesso e la riga accesa, antenna
+    const rx = side ? 6.6 : 7;
+    if (!side) for (const s of [-1, 1]) { ctx.fillStyle = met; ctx.fillRect(X(hx + s * 7) - 1.5, g + hy - 2.4, 3, 4.8); }
+    pad(hx, hy, rx, 7.6); ctx.fillStyle = str; ctx.fillRect(X(hx) - 0.6, g + hy - 7.4, 1.2, 3);
+    const gr = ctx.createLinearGradient(0, g + hy - 4, 0, g + hy + 3); gr.addColorStop(0, visC[0]); gr.addColorStop(1, visC[1]);
+    ctx.fillStyle = gr; ctx.beginPath();
+    if (side) ctx.ellipse(X(hx + 3.4), g + hy - 0.5, 3.4, 3.6, 0, 0, 6.2832); else { rr(X(hx) - 5.3, g + hy - 4, 10.6, 7, 2.5); }
+    ctx.fill();
+    ctx.strokeStyle = "rgba(220,240,255,0.45)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(hx + (side ? 2 : -3.6)), g + hy - 1); ctx.lineTo(X(hx + (side ? 4 : -1.2)), g + hy - 3.3); ctx.stroke();   // riflesso
+    ctx.strokeStyle = acc; ctx.beginPath(); ctx.moveTo(X(hx + (side ? 1.5 : -3.2)), g + hy + 1.8); ctx.lineTo(X(hx + (side ? 5.6 : 3.2)), g + hy + 1.8); ctx.stroke();   // riga accesa
+    if (side) { disc(X(hx - 3), g + hy + 1, 1.8, met); }
+    const ax = side ? hx - 4 : hx - 5.2; ctx.strokeStyle = plateD; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(X(ax), g + hy - 5.2); ctx.lineTo(X(ax - 3), g + hy - 10.4); ctx.stroke();
+    disc(X(ax - 3), g + hy - 10.6, 1, f ? "#ffd166" : "#ff7a3d");
+  };
+  let ty = po.b;
+  if (!po.side) {
+    // di fronte: gambe con ginocchiere e stivali, cintura, busto coi pannelli, braccio libero, pettorale col nucleo, spalline, casco
+    for (const s of [-1, 1]) { limb([[s * 3.6, -17], [s * 4, -9.5], [s * 4.3, -4.5]], 4.2); boot(s * 4.3, -4.8, false); pad(s * 4, -9.5, 2.9, 2.2); ctx.fillStyle = str; ctx.fillRect(X(s * 4) - 1.5, g - 10, 3, 1); }
+    ctx.fillStyle = suit; ctx.strokeStyle = dark; ctx.lineWidth = 1; rr(x - 7, g - 33 + ty, 14, 14, 3.5); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = suitD; ctx.lineWidth = 0.8; ctx.beginPath();
+    for (const yy of [-24, -21.5]) { ctx.moveTo(x - 5.5, g + yy + ty); ctx.lineTo(x + 5.5, g + yy + ty); }
+    for (const xx of [0, -4.5, 4.5]) { ctx.moveTo(x + xx, g - 25 + ty); ctx.lineTo(x + xx, g - 19.5 + ty); }
+    ctx.stroke();
+    ctx.fillStyle = met; ctx.fillRect(x - 7, g - 20.5 + ty, 14, 3); ctx.fillStyle = plate; ctx.fillRect(x - 2, g - 20.5 + ty, 4, 3); disc(x, g - 19 + ty, 0.8, acc);
+    limb([[-8.5, -30 + ty], [-10.5, -24 + ty], [-9.5, -19.5 + ty]], 3.6); pad(-9.5, -18.5 + ty, 2.1, 2, met);   // braccio libero, pugno
+    ctx.fillStyle = plate; ctx.strokeStyle = dark; ctx.lineWidth = 1; ctx.beginPath();
+    ctx.moveTo(x - 5.6, g - 32.5 + ty); ctx.lineTo(x + 5.6, g - 32.5 + ty); ctx.lineTo(x + 3.8, g - 25.5 + ty); ctx.lineTo(x - 3.8, g - 25.5 + ty); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = acc; ctx.beginPath(); ctx.moveTo(x, g - 31.2 + ty); ctx.lineTo(x + 1.6, g - 29.5 + ty); ctx.lineTo(x, g - 27.8 + ty); ctx.lineTo(x - 1.6, g - 29.5 + ty); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = met; ctx.fillRect(x - 2.5, g - 34.5 + ty, 5, 2.5);
+    for (const s of [-1, 1]) { pad(s * 8.5, -30.5 + ty, 4, 3.2); ctx.fillStyle = str; ctx.fillRect(X(s * 8.5) - 3, g - 30 + ty, 6, 1); }
+    helmet(-0.8, -40.5 + ty, false);
+  } else {
+    // di profilo (verso fc): gamba dietro più scura, zaino, busto, cintura, gamba davanti, braccio libero che oscilla, spallina, casco
+    const L = po.legs.map(([th, fl]) => { const kx = Math.sin(th) * 7.5, ky = Math.cos(th) * 7.5; return [kx, ky, kx + Math.sin(th - fl) * 6.5, ky + Math.cos(th - fl) * 6.5]; });
+    const hipY = -Math.max(...L.map((l) => l[3] + 4.5)); ty = hipY + 17;
+    const ln = po.run ? 2 : 1, leg = ([kx, ky, ax, ay], back) => {
+      limb([[0, hipY], [kx, hipY + ky], [ax, hipY + ay]], 4.2, back ? suit : suit2); boot(ax, hipY + ay - 0.3, true); pad(kx + 0.6, hipY + ky, 2.4, 2.4, back ? plateD : plate); };
+    leg(L[1], true);
+    ctx.fillStyle = met; ctx.strokeStyle = dark; ctx.lineWidth = 1; rr(Math.min(X(-6.8 + ln * 0.4), X(-3.6 + ln * 0.4)), g - 31 + ty, 3.2, 8, 1); ctx.fill(); ctx.stroke(); disc(X(-5.2 + ln * 0.4), g - 27.5 + ty, 0.8, acc);   // zaino
+    ctx.fillStyle = suit; ctx.beginPath(); ctx.moveTo(X(-4.4), g - 19.5 + ty); ctx.lineTo(X(-4.4 + ln), g - 33 + ty); ctx.lineTo(X(5 + ln), g - 33 + ty); ctx.lineTo(X(4.6), g - 19.5 + ty); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = plate; ctx.beginPath(); ctx.moveTo(X(0.5 + ln), g - 32.5 + ty); ctx.lineTo(X(5.4 + ln), g - 32.5 + ty); ctx.lineTo(X(4.4 + ln * 0.5), g - 25.5 + ty); ctx.lineTo(X(0.5 + ln * 0.5), g - 25.5 + ty); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = suitD; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(X(-3.4), g - 24 + ty); ctx.lineTo(X(3.6), g - 24 + ty); ctx.stroke();
+    ctx.fillStyle = met; ctx.fillRect(Math.min(X(-4.6), X(5)), g - 20.5 + ty, 9.6, 3);
+    leg(L[0], false);
+    const sa = po.arm, ex = 0.5 + ln + Math.sin(sa) * 6, ey = -30 + ty + Math.cos(sa) * 6, fa = sa + (po.run ? 0.9 : 0.4);
+    limb([[0.5 + ln, -30 + ty], [ex, ey], [ex + Math.sin(fa) * 4.5, ey + Math.cos(fa) * 4.5]], 3.4); pad(ex + Math.sin(fa) * 4.5, ey + Math.cos(fa) * 4.5, 2, 1.9, met);
+    ctx.fillStyle = met; ctx.fillRect(X(0.5 + ln) - 2.2, g - 34.5 + ty, 4.4, 2.5);
+    pad(0.5 + ln, -30.5 + ty, 3.6, 3.2); ctx.fillStyle = str; ctx.fillRect(X(0.5 + ln) - 2.6, g - 30 + ty, 5.2, 1);
+    helmet(0.5 + ln * 1.4, -40.5 + ty, true);
+  }
+  // braccio del cannone: spalla → gomito (gomitiera) → cannone verso la mira (avambraccio, polsino, corpo con la linea di energia, canna, bocca accesa)
+  const aim = armAim(player), J = armJoints(aim, po.side ? po.dir : 0), lean = po.side ? fc * (po.run ? 2 : 1) : 0, R = po.r;
+  const sx = x + d * J.sx + lean, sy = g + ARM.sy + ty, ex = x + d * J.ex + lean, ey = g + J.ey + ty;
+  for (const [c, lw] of [[dark, 6], [suit2, 4]]) { ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke(); }
+  ctx.save(); ctx.translate(ex, ey); ctx.scale(d, 1); ctx.rotate(aim + Math.PI / 2);   // coordinate del cannone: −y verso la bocca
+  ctx.strokeStyle = dark; ctx.lineWidth = 1;
+  ctx.fillStyle = suit2; rr(-2.2, -4.2 + R, 4.4, 5.4, 1.5); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = plate; rr(-2.7, -5.8 + R, 5.4, 2, 0.8); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = met; rr(-2.9, -11.2 + R, 5.8, 5.6, 1.2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = dark; ctx.fillRect(-2.4, -9.8 + R, 1, 0.8); ctx.fillRect(1.4, -9.8 + R, 1, 0.8); ctx.fillRect(-2.4, -7.6 + R, 1, 0.8); ctx.fillRect(1.4, -7.6 + R, 1, 0.8);
+  ctx.strokeStyle = acc; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-0.3, -10.4 + R); ctx.lineTo(-0.3, -6.2 + R); ctx.stroke();
+  ctx.fillStyle = "#48537a"; ctx.strokeStyle = dark; rr(-1.9, -14 + R, 3.8, 3, 0.8); ctx.fill(); ctx.stroke();
+  disc(0, -14.8 + R, 1.8 + R * 0.4, acc, 0.95); disc(0, -14.8 + R, 0.8, "#ffffff");
+  if (R === 2) disc(0, -17, 2.2, acc, 0.4);
   ctx.restore();
-  // braccio sinistro piegato: la mano afferra l’attacco del cannone e lo segue; gomito verso l’esterno (due segmenti, 11 e 13 px, come il destro);
-  // quando l’attacco è troppo lontano la mano si ferma, col braccio teso verso di lui (non si allunga)
-  const tx = sx + d * (-3 * Math.cos(th) + 18 * Math.sin(th)), ty = sy - 3 * Math.sin(th) - 18 * Math.cos(th), ax = X(-6), ay = g - 25;
-  const k = Math.min(1, 23.5 / (Math.hypot(tx - ax, ty - ay) || 1)), hx = ax + (tx - ax) * k, hy = ay + (ty - ay) * k;
-  const [ex, ey] = elbow(ax, ay, hx, hy, 11, 13, d);
-  for (const [c, lw] of [[dark, 6], [suit2, 4]]) { ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ex, ey); ctx.lineTo(hx, hy); ctx.stroke(); }
-  disc(hx, hy, 2.5, suit); ctx.strokeStyle = dark; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(hx, hy, 2.5, 0, 6.2832); ctx.stroke();
+  disc(ex, ey, 2.4, plate); ctx.strokeStyle = dark; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(ex, ey, 2.4, 0, 6.2832); ctx.stroke();   // gomitiera
 }
 // indicatori sopra il nemico: rallentamento, paralisi, indebolimento, vulnerabilità, bruciatura
 const STATUS_ICONS = [

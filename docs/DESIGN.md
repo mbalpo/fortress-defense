@@ -657,9 +657,20 @@ Accettati: tutti tranne quelli segnati **[da rivedere]**.
 - **Braccio del cannone (1.43.3)** **[deciso]** (Marco, 10/12/2026): il braccio destro del guardiano, con il cannone, ruota sulla spalla verso il bersaglio
   e i colpi (anche Ventaglio, Colpo caricato e Clone, che specchia) partono dalla bocca del cannone dove punta il braccio. Premendo il braccio torna subito dritto (tiro in colonna);
   senza bersaglio torna piano dritto. La scelta del bersaglio non cambia (dal cannone a braccio dritto, `GUN`). Il braccio sinistro piegato segue la mano sull’attacco del cannone e passa davanti alla testa, in tutte e due le grafiche (in HD-2D dalla 1.43.4, prima passava dietro; deciso da Marco).
-  Valori **[Claude]**: spalla a (6, −26) dal piede, bocca a 30 px lungo il braccio (a braccio dritto è `GUN`), al massimo ±70° dalla verticale, 14 rad/s (`ARM`);
+  Valori **[Claude]** fino alla 1.54 (dalla 1.55.0 vedi “Guardiano ridisegnato”): spalla a (6, −26) dal piede, bocca a 30 px lungo il braccio (a braccio dritto è `GUN`), al massimo ±70° dalla verticale, 14 rad/s (`ARM`);
   in HD-2D il braccio col cannone è ridisegnato a pixel a passi di 6°. Il braccio sinistro non si allunga: quando l’attacco del cannone è troppo lontano (verso destra, oltre circa 20° in HD-2D e 35° nella classica) la mano si ferma, col braccio teso verso di lui.
   Effetto sul bilanciamento: nessuno misurato (i colpi partono al più una ventina di px più in là e inseguono comunque il bersaglio).
+- **Guardiano ridisegnato (1.55.0)** **[deciso]** (Marco, 17/12/2026), in tutte e due le grafiche con le stesse misure:
+  - **di fronte quando è fermo, di profilo quando si sposta** (cammina o corre di lato, verso dove va); più basso: circa 48 px senza antenna (prima 60);
+  - visiera col riflesso leggero e la riga accesa, pettorale chiaro col nucleo a rombo, pannelli e cuciture della tuta, spalline, ginocchiere e stivali; il braccio libero pende lungo il fianco col pugno chiuso (non tiene più il cannone);
+  - **braccio del cannone in due pezzi** (non più rigido): dalla spalla (7, −30) il braccio di 8 px va al gomito, inclinato di metà della mira (a braccio dritto è verticale: la bocca resta a 7 px dal centro come prima, quindi la colonna del tiro premendo non cambia; il casco è spostato di 1 px a sinistra per non coprire la visiera);
+    dal gomito il cannone di 15 px punta dove mira e i colpi partono dalla bocca (`ARM`, `armJoints`, `muzzle`); `GUN` è la bocca a braccio dritto, da cui si sceglie il bersaglio e si mira in colonna.
+    Di profilo la spalla è quasi al centro (±1,5 px) e il gomito va in avanti (1,15 rad), così il cannone passa davanti alla visiera; la logica lo sa da `player.movedT`
+    (0,15 s dopo l’ultimo spostamento) e `player.face`. Massimo ±70° e 14 rad/s come prima;
+  - in frenesia la tuta resta blu: cambiano visiera (calda), strisce di casco, spalline e ginocchiere (arancioni) e luci;
+  - animazioni (solo disegno): respiro (busto su di 1 px), rinculo dopo ogni colpo (cannone indietro di 2 px poi 1 px, 0,1 s in tutto, lampo più grande),
+    passo sotto i 200 px/s e corsa sopra (falcata più lunga, busto inclinato, polvere dietro i piedi).
+  Forme, colori, misure e tempi **[Claude] [da rivedere]**. Bilanciamento: nessun effetto misurato (la bocca a braccio dritto si abbassa di 3 px; livello 30, 30 partite per versione coi semi 100–129: 11 vinte col guardiano nuovo, 9 con quello di prima).
 - **Rimbalzo del guardiano e del Clone (1.14.4)** **[deciso]** (Marco): come il raggio del Laser, un proiettile che tocca un bordo dello schermo (lati e alto) rimbalza indietro
   con la traiettoria riflessa (angolo di uscita uguale a quello di entrata, come `trace()`), senza limite di rimbalzi, e prosegue finché non esaurisce le perforazioni
   (con 0 perforazioni si ferma al primo nemico colpito). Dopo un rimbalzo smette di inseguire il bersaglio. Non vale per Ventaglio e frammenti.

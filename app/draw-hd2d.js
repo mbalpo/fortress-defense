@@ -215,72 +215,210 @@ const TURRET_GRID = {
     "kkkkkkkkkkkkkkkk"],
 };
 const DISR_DRONE = ["...k...", "..k5k..", ".k453k.", "k45332k", ".k322k.", "..k2k..", "...k..."];
-// guardiano visto di spalle: cannone alzato a destra, mano sinistra che lo afferra, zaino con la luce
-// generata a strati (dal fondo: braccio sinistro, busto, gambe, testa, collo, braccio destro, cannone, mano): l’avambraccio sinistro passa
-// dietro la testa e ricompare con la mano sull’attacco del cannone; le due braccia hanno lo stesso spessore; il collo stacca la testa dalle spalle
-// (dalla 1.43.3 in gioco si usano GUARD_BODY e il braccio ridisegnato: il braccio sinistro passa davanti alla testa, 1.43.4)
-const GUARD_GRID = [
-  "............gg..",
-  "...........kGGk.",
-  "...........kMmk.",
-  "...........kMmk.",
-  "...........kMmk.",
-  "........kk.kMmk.",
-  ".......kHSkmmmmk",
-  "......kSSSkmVmmk",
-  ".....kSkkkkmmmmk",
-  "....kSkTTTkkkkk.",
-  "...kHkTHHTTkHSk.",
-  "..kHSkVHTTVkHSk.",
-  ".kHSkkVTTTVkHSk.",
-  ".kHSk.kTTTkkHSk.",
-  ".kHSk.kssskkHSk.",
-  "..kHSkkssskkHSk.",
-  "..kHkHSSSSSkHSk.",
-  "...kkHSbbbbSkk..",
-  "....kHSbLLbSsk..",
-  "....kHSbbbbSsk..",
-  "....kHSbbbbSsk..",
-  "....kHSSSSSSsk..",
-  "....kHSSSSSSsk..",
-  "....kttttttttk..",
-  ".....kHSkkSsk...",
-  ".....kHSkkSsk...",
-  ".....kHSkkSsk...",
-  ".....kHSkkSsk...",
-  "....kbbbkkbbbk..",
-  ".....kkk..kkk..."];
-// 1.43.3: il braccio del cannone ruota verso la mira. GUARD_BODY = GUARD_GRID senza cannone e braccia; il braccio destro col cannone
-// è ridisegnato a pixel per ogni angolo (passi di 6°, come la canna dell’Aeroblast) sulla spalla GUARD_PIV (coordinate della griglia);
-// il braccio sinistro e la mano che afferra l’attacco del cannone sono disegnati a parte (guardLeftArm)
-const GUARD_BODY = GUARD_GRID.map((r, j) => [...r].map((ch, i) =>
-  j < 8 ? "." : j === 8 ? (i >= 7 && i <= 10 ? ch : ".") : j <= 16 ? (i >= 12 || i < (j <= 9 ? 6 : j <= 12 ? 5 : j <= 14 ? 6 : j === 15 ? 5 : 4) ? "." : ch) : ch).join(""));
-const GUARD_PIV = { x: 13, y: 17 }, GUARD_STEP = Math.PI / 30, GUARD_HAND = { u: -4, v: -9.5 };
-function guardArmSprite(f, q) {                 // q = passi di 6° dalla verticale (positivi verso destra); u di traverso, v lungo il braccio (in su negativo)
-  return procSprite("guardArm2:" + (f ? 1 : 0) + ":" + q, 80, 80, (i, j) => {   // dalla 1.50.0 a risoluzione doppia (pixel da 1), stesse misure
-    const P = guardPal(f), th = q * GUARD_STEP, du = (i + 0.5) / 2 - 20, dv = (j + 0.5) / 2 - 20;
-    const u = du * Math.cos(th) + dv * Math.sin(th), v = -du * Math.sin(th) + dv * Math.cos(th);
-    if (v > -17 && v <= -16 && Math.abs(u) < 1) return P.g;                    // bocca
-    if (v > -16 && v <= -15 && Math.abs(u) < 1) return P.G;
-    if (v > -15 && v <= -11 && Math.abs(u) < 1) return u < 0 ? P.M : P.m;     // canna
-    if (v > -11 && v <= -8 && Math.abs(u) < 2) return Math.abs(u + 0.5) < 0.5 && v > -10 && v <= -9 ? P.V : P.m;   // attacco del cannone con la luce
-    if (v > -8 && v <= 0.5 && Math.abs(u) < 1) return u < 0 ? P.H : P.S;      // braccio
-    return null;
-  });
+// guardiano: dalla 1.55.0 disegnato a parti (guardBodySprite, guardCannonSprite più avanti); il braccio del cannone a passi di 6°
+const GUARD_STEP = Math.PI / 30;
+// 1.55.0: guardiano ridisegnato a pixel da 1 (Marco): di fronte quando è fermo, di profilo quando si sposta (cammina o corre di lato); visiera col
+// riflesso leggero, pannelli e cuciture della tuta, stivali e ginocchiere, braccio del cannone in due pezzi (braccio e cannone, col gomito) e bocca
+// accesa; in frenesia cambiano solo luci, visiera e strisce; respiro e rinculo. Disegno a parti con il contorno di ogni parte nel suo tono più
+// scuro; il contorno esterno lo aggiunge procSprite. Misure dai piedi (y in su negativa): casco −48…−33, spalle a −30, cintura −20…−17 [Claude]
+function guardFrontPal(f) {
+  return {
+    suit: ["#0f1630", "#1d2a52", "#2f4785", "#4565ad", "#6687cf"],          // tuta (la stessa in frenesia)
+    plate: ["#3a4466", "#7d89aa", "#b4bed6", "#dde3ef", "#ffffff"],         // armatura chiara: casco, pettorale, spalline, ginocchiere
+    met: ["#0b0f20", "#1c2238", "#2e3654", "#48537a", "#7482a8"],           // metallo scuro: stivali, collo, cintura, cannone
+    vis: f ? ["#160707", "#3a1310", "#6a2818", "#9a4420", "#ffd6a0"] : ["#070b1a", "#0e1a3a", "#183466", "#25528f", "#bfe8ff"],   // visiera (in frenesia calda)
+    acc: f ? "#ffb347" : "#7fe8ff", hot: f ? "#fff0b0" : "#e8fbff",         // luci: nucleo del petto, fibbia, bocca, riga della visiera
+    str: f ? "#ff8a3d" : "#5f86d6",                                          // strisce di spalline, ginocchiere e casco
+    tip: f ? "#ffd166" : "#ff7a3d",                                          // punta dell’antenna
+  };
 }
-// braccio sinistro a pixel dalla spalla alla mano (gomito con elbow() di draw.js, 5,5 e 7,5 pixel della griglia); la mano va sull’attacco
-// del cannone finché ci arriva, poi si ferma tesa verso di lui. back: solo il braccio, altrimenti solo la mano (dalla 1.43.4 tutti e due davanti alla testa)
-function guardLeftArm(x, th, d, pal, back) {
-  const P = (gx, gy) => [x + d * (gx - 9.5) * PX, GROUND_Y + (gy - 30) * PX];
-  const { u, v } = GUARD_HAND, [tx, ty] = P(GUARD_PIV.x + u * Math.cos(th) - v * Math.sin(th), GUARD_PIV.y + u * Math.sin(th) + v * Math.cos(th));
-  const [ax, ay] = P(3.5, 16.5), l1 = 5.5 * PX, l2 = 7.5 * PX, D = Math.hypot(tx - ax, ty - ay), k = Math.min(1, (l1 + l2 - 0.5) / D);
-  const hx = ax + (tx - ax) * k, hy = ay + (ty - ay) * k, [ex, ey] = elbow(ax, ay, hx, hy, l1, l2, d);
-  const sq = (px, py, w, col) => { ctx.fillStyle = col; ctx.fillRect(Math.round(px - w / 2), Math.round(py - w / 2), w, w); };   // pixel da 1 (1.50.0), contorno da 1
-  if (!back) { sq(hx, hy, 6, pal.k); sq(hx, hy, 4, pal.S); ctx.fillStyle = pal.H; ctx.fillRect(Math.round(hx - 2), Math.round(hy - 2), 2, 2); return; }
-  for (const [w, col] of [[4, pal.k], [2, pal.S]]) for (const [x0, y0, x1, y1] of [[ax, ay, ex, ey], [ex, ey, hx, hy]]) {
-    const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0)) + 1;
-    for (let i = 0; i <= n; i++) sq(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, w, col);
+const gDark = (pal) => [pal[0], pal[0], pal[1], pal[2], pal[3]];              // la stessa tavolozza un tono più scura (parti dietro, di profilo)
+// pittore a pixel: map(i, j) → coordinate logiche (centro del pixel); part riempie i pixel dentro inside() col tono di tone() (0…1, luce in alto
+// a sinistra; o un colore fisso) e mette il tono più scuro sul bordo della parte; bb = [i0, j0, i1, j1] in pixel della tela
+function guardPainter(w, h, map) {
+  const buf = new Array(w * h).fill(null);
+  const idx = (t) => (t < 0.3 ? 1 : t < 0.62 ? 2 : t < 0.88 ? 3 : 4);
+  return {
+    buf,
+    part(inside, tone, pal, bb, edge) {
+      const [i0, j0, i1, j1] = bb || [0, 0, w - 1, h - 1];
+      for (let j = Math.max(0, j0); j <= Math.min(h - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(w - 1, i1); i++) {
+        const [x, y] = map(i, j); if (!inside(x, y)) continue;
+        let b = false;
+        if (edge !== false) for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const [x2, y2] = map(i + a, j + c); if (!inside(x2, y2)) { b = true; break; } }
+        buf[j * w + i] = b ? (edge || pal[0]) : typeof tone === "string" ? tone : pal[idx(tone(x, y))];
+      }
+    },
+  };
+}
+const GF = { w: 40, h: 58, ox: 20, oy: 54 };       // tela del corpo: origine ai piedi
+const gE = (cx, cy, rx, ry) => (x, y) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
+const gEs = (cx, cy, rx, ry) => (x, y) => 0.6 - 0.38 * ((x - cx) / rx * 0.6 + (y - cy) / ry * 0.8);
+function gCap(ax, ay, bx, by, r) {                 // capsula (arto) da A a B, raggio r; tono: lato sinistro più chiaro
+  const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1;
+  const near = (x, y) => { const t = clamp(((x - ax) * dx + (y - ay) * dy) / L2, 0, 1); return [ax + dx * t, ay + dy * t]; };
+  return [(x, y) => { const [px, py] = near(x, y); return (x - px) ** 2 + (y - py) ** 2 <= r * r; },
+          (x, y) => { const [px] = near(x, y); return 0.6 - 0.42 * (x - px) / r; }];
+}
+// corpo senza il braccio del cannone. Di fronte: pose.b = busto su di 1 px (respiro). Di profilo (pose.side, verso destra; a sinistra si specchia):
+// gambe dall’angolo della coscia e dalla piega del ginocchio (pose.legs), il piede più basso tocca terra; busto inclinato di pose.lean px in cima
+function guardBodySprite(f, pose) {
+  const key = "guardBody3:" + (f ? 1 : 0) + ":" + (pose.side ? "s:" + pose.legs.map((v) => v.map((n) => n.toFixed(2)).join("/")).join(",") + ":" + pose.lean + ":" + pose.arm.toFixed(2) : "f:" + pose.b);
+  return procSprite(key, GF.w, GF.h, (() => {
+    const P = guardFrontPal(f), G = guardPainter(GF.w, GF.h, (i, j) => [i - GF.ox + 0.5, j - GF.oy + 0.5]);
+    const B = (x0, y0, x1, y1) => [Math.floor(x0 + GF.ox) - 1, Math.floor(y0 + GF.oy) - 1, Math.ceil(x1 + GF.ox) + 1, Math.ceil(y1 + GF.oy) + 1];
+    const ALL = [0, 0, GF.w - 1, GF.h - 1];
+    if (!pose.side) guardFront(G, P, B, pose.b); else guardSide(G, P, B, ALL, pose);
+    return (i, j) => G.buf[j * GF.w + i];
+  })());
+}
+function guardKnee(G, P, B, kx, ky, pal) {         // ginocchiera con la striscia
+  G.part(gE(kx, ky, 2.9, 2.2), gEs(kx, ky, 2.9, 2.2), pal || P.plate, B(kx - 4, ky - 3, kx + 4, ky + 3));
+  G.part((x, y) => Math.abs(y - ky) < 0.5 && Math.abs(x - kx) < 1.5, P.str, P.plate, B(kx - 3, ky - 2, kx + 3, ky + 2), false);
+}
+function guardHelmet(G, P, B, hx0, hy0, side) {    // casco: calotta chiara con la cresta, visiera col riflesso e la riga accesa, moduli, antenna
+  const rx = side ? 6.6 : 7, helm = gE(hx0, hy0, rx, 7.6);
+  if (!side) for (const s of [-1, 1]) G.part((x, y) => Math.abs(x - hx0 - s * 7) < 1.5 && Math.abs(y - hy0) < 2.4, (x, y) => 0.6 - 0.15 * (y - hy0), P.met, B(hx0 - 10, hy0 - 4, hx0 + 10, hy0 + 4));
+  G.part(helm, gEs(hx0, hy0, rx, 7.6), P.plate, B(hx0 - 9, hy0 - 9, hx0 + 9, hy0 + 9));
+  G.part((x, y) => helm(x, y) && Math.abs(x - hx0 + (side ? 1 : 0)) < 0.5 && y < hy0 - 4.5, P.str, P.plate, B(hx0 - 3, hy0 - 9, hx0 + 2, hy0 - 3), false);
+  const vis = side ? (x, y) => helm(x, y) && y > hy0 - 4 && y < hy0 + 3 && x > hx0 - 1 && x < hx0 + rx - 0.8
+                   : (x, y) => y > hy0 - 4 && y < hy0 + 3 && Math.abs(x - hx0) < 5.3 - (y > hy0 + 1 ? (y - hy0 - 1) * 1.2 : 0);
+  const vx = side ? hx0 + 3.5 : hx0;
+  G.part(vis, (x, y) => 0.18 + 0.42 * (y - hy0 + 4) / 7 - 0.08 * (x - vx) / 5, P.vis, B(hx0 - 7, hy0 - 6, hx0 + 8, hy0 + 5));
+  const rl = side ? -5.5 : -3.5;                 // riflesso in diagonale, leggero
+  G.part((x, y) => vis(x, y) && Math.abs((x - hx0) + (y - hy0) - rl - (side ? 4 : 0)) < 0.6 && y < hy0 - 1, P.vis[3], P.vis, B(hx0 - 7, hy0 - 6, hx0 + 8, hy0), false);
+  G.part((x, y) => vis(x, y) && Math.abs((x - hx0) + (y - hy0) - rl - (side ? 4 : 0)) < 0.6 && y < hy0 - 2.5, P.vis[4], P.vis, B(hx0 - 7, hy0 - 6, hx0 + 8, hy0), false);
+  G.part((x, y) => vis(x, y) && Math.abs(y - hy0 - 1.8) < 0.5 && Math.abs(x - vx) < (side ? 2.6 : 3.4), P.acc, P.vis, B(hx0 - 5, hy0, hx0 + 8, hy0 + 4), false);   // riga accesa
+  if (side) {                                    // modulo sul lato del casco con la luce
+    G.part(gE(hx0 - 3, hy0 + 1, 1.6, 2.2), (x, y) => 0.6 - 0.2 * (y - hy0), P.met, B(hx0 - 6, hy0 - 3, hx0, hy0 + 4));
+    G.part((x, y) => Math.abs(x - hx0 + 3) < 0.5 && Math.abs(y - hy0 - 1) < 0.5, P.str, P.met, B(hx0 - 5, hy0 - 1, hx0, hy0 + 3), false);
   }
+  const ax = side ? hx0 - 4 : hx0 - 5.2, sl = side ? 0.6 : 0.45;   // antenna (dietro, di profilo)
+  G.part((x, y) => { const v = hy0 - 5.2 - y; return v > 0 && v < 5 && Math.abs(x - (ax - v * sl)) < 0.6; }, P.met[3], P.met, B(hx0 - 10, hy0 - 12, hx0 - 2, hy0 - 4), false);
+  G.part((x, y) => Math.abs(x - (ax - 5 * sl - 0.4)) < 1 && Math.abs(y - (hy0 - 10.6)) < 1, P.tip, P.met, B(hx0 - 11, hy0 - 13, hx0 - 3, hy0 - 8), false);
+}
+function guardFront(G, P, B, ty) {
+  // gambe: anca → ginocchio → caviglia, parastinchi, stivale con la punta in fuori e il bordo chiaro, ginocchiera
+  for (const s of [-1, 1]) {
+    const hx = s * 3.6, hy = -17, kx = s * 4, ky = -9.5, fx = s * 4.3, fy = 0;
+    const [ti, tt] = gCap(hx, hy, kx, ky, 2.5); G.part(ti, tt, P.suit, B(-10, -22, 10, 0));
+    const [si, st] = gCap(kx, ky, fx, fy - 4.5, 2.2); G.part(si, st, P.suit, B(-10, -22, 10, 0));
+    G.part((x, y) => Math.abs(x - fx) <= 1.4 && y > ky + 2 && y < fy - 5, (x) => 0.75 - 0.3 * (x - fx), P.plate, B(-10, -12, 10, 0));
+    const bt = (x, y) => y > fy - 5 && y < fy && x > fx - 3.2 - (s < 0 && y > fy - 2 ? 1 : 0) && x < fx + 3.2 + (s > 0 && y > fy - 2 ? 1 : 0);
+    G.part(bt, (x, y) => (y > fy - 1.2 ? 0.1 : y < fy - 3.8 ? 0.95 : 0.55 - 0.1 * (x - fx)), P.met, B(fx - 6, fy - 6, fx + 6, fy + 1));
+    G.part((x, y) => y > fy - 5 && y < fy - 3.6 && Math.abs(x - fx) < 3, (x) => 0.7 - 0.12 * (x - fx), P.plate, B(fx - 5, fy - 6, fx + 5, fy - 2));
+    guardKnee(G, P, B, kx, ky);
+  }
+  // cintura con la fibbia accesa
+  G.part((x, y) => y > -20.5 + ty && y < -17.5 + ty && Math.abs(x - 0.5) < 6.9, (x) => 0.55 - 0.05 * x, P.met, B(-9, -22, 9, -16));
+  G.part((x, y) => y > -20.5 + ty && y < -17.5 + ty && Math.abs(x - 0.5) < 2.1, (x, y) => (y < -19.5 + ty ? 0.95 : 0.7), P.plate, B(-4, -22, 4, -16));
+  G.part((x, y) => Math.abs(y + 19 - ty) < 0.5 && Math.abs(x - 0.5) < 0.6, P.acc, P.plate, B(-2, -21, 2, -17), false);
+  // busto: tuta con i pannelli e le cuciture (con i punti chiari)
+  const hw = (y) => { const v = y - ty; return v < -29 ? 6 + (v + 32.5) * 0.4 : v < -25 ? 7.4 - (v + 29) * 0.15 : 6.8 - (v + 25) * 0.1; };
+  const torso = (x, y) => y > -33 + ty && y < -19.5 + ty && Math.abs(x - 0.5) < hw(y);
+  G.part(torso, (x, y) => 0.62 - 0.35 * x / 7, P.suit, B(-10, -36, 10, -18));
+  const row = (y) => Math.abs(y + 24 - ty) < 0.5 || Math.abs(y + 21.5 - ty) < 0.5;
+  const seam = (x, y) => torso(x, y) && (row(y) && Math.abs(x - 0.5) < hw(y) - 1.5 || (Math.abs(x - 0.5) < 0.5 || Math.abs(Math.abs(x - 0.5) - 4.5) < 0.5) && y > -25 + ty && y < -19.5 + ty);
+  G.part(seam, P.suit[0], P.suit, B(-10, -27, 10, -18), false);
+  G.part((x, y) => seam(x, y) && row(y) && (Math.floor(x) & 1), P.suit[3], P.suit, B(-10, -27, 10, -18), false);
+  // braccio libero lungo il fianco (dalla parte opposta al cannone), leggermente piegato, pugno chiuso
+  { const sx = -8.5, sy = -30 + ty, ex = sx - 2, ey = sy + 6, fx = sx - 1, fy = sy + 11.5;
+    const [ui, ut] = gCap(sx, sy, ex, ey, 2.2); G.part(ui, ut, P.suit, B(-14, -34, -2, -14));
+    const [li, lt] = gCap(ex, ey, fx, fy - 1, 2); G.part(li, lt, P.suit, B(-14, -34, -2, -14));
+    G.part((x, y) => Math.abs(y - ey - 0.5) < 1.1 && Math.abs(x - ex) < 2.3, (x) => 0.75 - 0.2 * (x - ex), P.plate, B(-14, -28, -4, -20));
+    G.part(gE(fx, fy, 2.2, 2), gEs(fx, fy, 2.2, 2), P.met, B(-14, -22, -4, -14)); }
+  // pettorale con la cucitura in mezzo e il nucleo acceso a rombo
+  const pw = (y) => 5.6 - (y - ty + 32) * 0.3, plate = (x, y) => y > -32.5 + ty && y < -25.5 + ty && Math.abs(x - 0.5) < pw(y);
+  G.part(plate, (x, y) => 0.7 - 0.25 * x / 5 - 0.22 * (y - ty + 29) / 4, P.plate, B(-8, -35, 8, -24));
+  G.part((x, y) => plate(x, y) && Math.abs(x - 0.5) < 0.5 && y > -31.5 + ty && y < -26.5 + ty, P.plate[1], P.plate, B(-2, -34, 3, -25), false);
+  G.part((x, y) => Math.abs(x - 0.5) + Math.abs(y - ty + 29.5) <= 1.6, (x, y) => (Math.abs(x - 0.5) + Math.abs(y - ty + 29.5) < 0.6 ? 1 : 0.7), [P.acc, P.acc, P.acc, P.acc, P.hot], B(-3, -32, 4, -27), false);
+  // collo e spalline con la striscia
+  G.part((x, y) => y > -34.5 + ty && y < -32 + ty && Math.abs(x - 0.5) < 2.6, (x) => 0.45 - 0.08 * x, P.met, B(-4, -36, 5, -31));
+  for (const s of [-1, 1]) {
+    const cx = 0.5 + s * 8.5, cy = -30.5 + ty;
+    G.part(gE(cx, cy, 4, 3.2), gEs(cx, cy, 4, 3.2), P.plate, B(cx - 5, cy - 4, cx + 5, cy + 4));
+    G.part((x, y) => gE(cx, cy, 4, 3.2)(x, y) && Math.abs(y - cy - 1) < 0.5 && Math.abs(x - cx) < 3, P.str, P.plate, B(cx - 4, cy - 1, cx + 4, cy + 3), false);
+  }
+  guardHelmet(G, P, B, -0.5, -40.5 + ty, false);   // casco 1 px a sinistra: il cannone dritto (a 7 px) non copre la visiera
+}
+// di profilo, verso destra: gamba dietro (più scura), zaino, busto, cintura, gamba davanti, braccio libero che oscilla, spallina, casco con la visiera davanti
+function guardSide(G, P, B, ALL, pose) {
+  const leg = (th, fl) => { const kx = Math.sin(th) * 7.5, ky = Math.cos(th) * 7.5, sh = th - fl; return [kx, ky, kx + Math.sin(sh) * 6.5, ky + Math.cos(sh) * 6.5]; };
+  const L = pose.legs.map(([th, fl]) => leg(th, fl)), hipY = -Math.max(...L.map((l) => l[3] + 4.5)), ty = hipY + 17;   // il piede più basso tocca terra
+  const sh = (y) => pose.lean * clamp((hipY - y) / 15, 0, 1.4);   // inclinazione del busto (corsa)
+  const U = (fn) => (x, y) => fn(x - sh(y), y);   // parti del busto e della testa: coordinate inclinate
+  const drawLeg = ([kx, ky, ax, ay], back) => {
+    const sp = back ? gDark(P.suit) : P.suit, pp = back ? gDark(P.plate) : P.plate, mp = back ? gDark(P.met) : P.met;
+    const hx = 0, hy = hipY, KX = hx + kx, KY = hy + ky, AX = hx + ax, AY = hy + ay;
+    const [ti, tt] = gCap(hx, hy, KX, KY, 2.5); G.part(ti, tt, sp, ALL);
+    const [si, st] = gCap(KX, KY, AX, AY, 2.2); G.part(si, st, sp, ALL);
+    G.part((x, y) => x > AX - 2.4 && x < AX + 3.8 && y > AY - 0.5 && y < AY + 4.5 && !(x > AX + 2.6 && y < AY + 1.5), (x, y) => (y > AY + 3.3 ? 0.1 : y < AY + 0.8 ? 0.95 : 0.55), mp, ALL);   // stivale, punta avanti
+    G.part(gE(KX + 0.6, KY, 2.4, 2.4), gEs(KX + 0.6, KY, 2.4, 2.4), pp, ALL);   // ginocchiera
+    if (!back) G.part((x, y) => Math.abs(y - KY) < 0.5 && Math.abs(x - KX - 0.8) < 1.3, P.str, P.plate, ALL, false);
+  };
+  drawLeg(L[1], true);
+  G.part(U((x, y) => x > -6.8 && x < -3.6 && y > -31 + ty && y < -23 + ty), U((x, y) => 0.5 - 0.1 * (y - ty + 27)), P.met, ALL);   // zaino con la luce
+  G.part(U((x, y) => Math.abs(x + 5.6) < 0.6 && Math.abs(y - ty + 27.5) < 1), P.acc, P.met, ALL, false);
+  const bw = (y) => (y - ty < -26 ? 5 : 4.6);
+  const torso = U((x, y) => y > -33 + ty && y < -19.5 + ty && x > -4.4 && x < bw(y));
+  G.part(torso, U((x) => 0.62 - 0.3 * x / 5), P.suit, ALL);
+  G.part(U((x, y) => torso(x, y) && (Math.abs(y + 24 - ty) < 0.5 && x > -3.4 && x < 3.6 || Math.abs(x + 0.5) < 0.5 && y > -25 + ty)), P.suit[0], P.suit, ALL, false);   // cuciture
+  G.part(U((x, y) => torso(x, y) && Math.abs(y + 24 - ty) < 0.5 && x > -3.4 && x < 3.6 && (Math.floor(x) & 1)), P.suit[3], P.suit, ALL, false);
+  G.part(U((x, y) => y > -32.5 + ty && y < -25.5 + ty && x > 0.5 && x < bw(y) + 0.6 - (y - ty + 32) * 0.15), U((x, y) => 0.75 - 0.2 * (y - ty + 29) / 4), P.plate, ALL);   // pettorale
+  G.part(U((x, y) => Math.abs(x - 3.5) + Math.abs(y - ty + 29.5) <= 1.1), P.acc, P.plate, ALL, false);   // nucleo, di lato
+  G.part(U((x, y) => y > -20.5 + ty && y < -17.5 + ty && x > -4.6 && x < 5), U((x) => 0.55 - 0.05 * x), P.met, ALL);   // cintura
+  G.part(U((x, y) => y > -20.5 + ty && y < -17.5 + ty && x > 3.4 && x < 5.4), P.plate[2], P.plate, ALL);
+  drawLeg(L[0], false);
+  // braccio libero (davanti): oscilla al contrario della gamba davanti; avambraccio piegato in avanti
+  { const sa = pose.arm, sx = 0.5, sy = -30 + ty, ex = sx + Math.sin(sa) * 6, ey = sy + Math.cos(sa) * 6;
+    const fa = sa + (pose.run ? 0.9 : 0.4), fx = ex + Math.sin(fa) * 4.5, fy = ey + Math.cos(fa) * 4.5;
+    const [ui, ut] = gCap(sx + sh(sy), sy, ex + sh(sy), ey, 1.9); G.part(ui, ut, P.suit, ALL);
+    const [li, lt] = gCap(ex + sh(sy), ey, fx + sh(sy), fy, 1.8); G.part(li, lt, P.suit, ALL);
+    G.part(gE(ex + sh(sy), ey, 1.8, 1.8), gEs(ex + sh(sy), ey, 1.8, 1.8), P.plate, ALL);
+    G.part(gE(fx + sh(sy), fy, 2.1, 2), gEs(fx + sh(sy), fy, 2.1, 2), P.met, ALL); }
+  G.part(U((x, y) => y > -34.5 + ty && y < -32 + ty && Math.abs(x - 0.5) < 2.4), P.met[2], P.met, ALL);   // collo
+  const cy = -30.5 + ty;                          // spallina
+  G.part(U(gE(0.5, cy, 3.6, 3.2)), U(gEs(0.5, cy, 3.6, 3.2)), P.plate, ALL);
+  G.part(U((x, y) => gE(0.5, cy, 3.6, 3.2)(x, y) && Math.abs(y - cy - 1) < 0.5 && Math.abs(x - 0.5) < 2.7), P.str, P.plate, ALL, false);
+  const hy0 = -40.5 + ty; guardHelmet({ part: (a, b, c, d, e) => G.part(U(a), typeof b === "function" ? U(b) : b, c, d, e) }, P, B, 0.5, hy0, true);
+}
+// braccio del cannone a passi di 6° (q), visto dalla spalla: braccio fino al gomito (inclinato di ARM.up), gomitiera, poi il cannone che punta
+// dove mira: avambraccio, polsino chiaro, corpo scuro con le prese d’aria e la linea di energia, canna corta, bocca accesa; r = rinculo (0…2 px)
+function guardCannonSprite(f, q, r, side) {
+  return procSprite("guardCannon3:" + (f ? 1 : 0) + ":" + q + ":" + r + ":" + side, 64, 64, (() => {
+    const P = guardFrontPal(f), aim = q * GUARD_STEP - Math.PI / 2, J = armJoints(aim, side), ex = J.ex - J.sx, ey = J.ey - ARM.sy;
+    const c = Math.cos(aim), sn = Math.sin(aim);
+    const G = guardPainter(64, 64, (i, j) => [i - 32 + 0.5, j - 32 + 0.5]);
+    const UV = (fn) => (x, y) => { const t = (x - ex) * c + (y - ey) * sn, u = -(x - ex) * sn + (y - ey) * c; return fn(u, -t); };   // v negativo verso la bocca
+    const box = (u0, u1, v0, v1) => UV((u, v) => u > u0 && u < u1 && v > v0 && v < v1);
+    const [ai, at] = gCap(0, 0, ex, ey, 2.3); G.part(ai, at, P.suit);                                        // braccio
+    G.part(gE(ex, ey, 2.4, 2.4), gEs(ex, ey, 2.4, 2.4), P.plate);                                           // gomitiera
+    const R = r, ut = (k) => UV((u) => k - 0.3 * u / 2.6);
+    G.part(box(-2.2, 2.2, -4.2 + R, 1.2), ut(0.62), P.suit);                                                // avambraccio
+    G.part(box(-2.7, 2.7, -5.8 + R, -3.8 + R), ut(0.72), P.plate);                                         // polsino
+    G.part(box(-2.9, 2.9, -11.2 + R, -5.4 + R), ut(0.55), P.met);                                          // corpo del cannone
+    G.part(UV((u, v) => Math.abs(Math.abs(u) - 2) < 0.5 && (Math.abs(v + 9.5 - R) < 0.5 || Math.abs(v + 7.3 - R) < 0.5)), P.met[0], P.met, null, false);   // prese d’aria
+    G.part(UV((u, v) => Math.abs(u + 0.4) < 0.5 && v > -10.6 + R && v < -6 + R), P.acc, P.met, null, false);   // linea di energia
+    G.part(box(-1.9, 1.9, -14 + R, -11 + R), ut(0.75), P.met);                                             // canna corta
+    G.part(box(-1.3, 1.3, -15.6 + R, -13.6 + R), UV((u) => (Math.abs(u) < 0.6 ? 1 : 0.7)), [P.met[0], P.acc, P.acc, P.acc, P.hot]);   // bocca accesa
+    return (i, j) => G.buf[j * 64 + i];
+  })());
+}
+// stato dell’animazione del guardiano (solo disegno): velocità dal movimento tra un fotogramma e l’altro, fase del passo, ultimo colpo (rinculo);
+// di profilo quando la logica dice che si sposta (player.movedT), verso player.face; passo sotto i 200 px/s, corsa sopra
+const GANIM = { x: null, t: 0, v: 0, ph: 0, cd: 0, rec: -9 };
+function guardPose(x) {
+  const dt = clock - GANIM.t;
+  if (GANIM.x == null || dt < 0 || dt > 0.25) GANIM.v = 0;
+  else if (dt > 0) { const vx = (x - GANIM.x) / dt; GANIM.v = GANIM.v * 0.6 + vx * 0.4; GANIM.ph += Math.abs(x - GANIM.x) / (Math.abs(GANIM.v) > 200 ? 34 : 22); }
+  if (dt !== 0) { GANIM.x = x; GANIM.t = clock; }
+  if (player.cd > GANIM.cd + 0.02) GANIM.rec = clock;   // il tempo di ricarica è risalito: ha appena sparato
+  GANIM.cd = player.cd;
+  const rt = clock - GANIM.rec, r = rt >= 0 && rt < 0.05 ? 2 : rt >= 0 && rt < 0.1 ? 1 : 0, dir = player.face || 1;
+  if (!(player.movedT > 0)) return { side: false, b: Math.sin(clock * 2.4) > 0.2 ? -1 : 0, r, mode: 0, dir };   // respiro: busto su di 1 px
+  const run = Math.abs(GANIM.v) > 200, k = Math.floor((GANIM.ph % 1) * 8), A = run ? 0.75 : 0.42, K = run ? 1.5 : 0.7;
+  const legs = [0, Math.PI].map((o) => { const ph = k / 8 * 6.2832 + o; return [A * Math.sin(ph), 0.15 + K * Math.max(0, Math.cos(ph))]; });
+  return { side: true, legs, arm: -A * 0.9 * Math.sin(k / 8 * 6.2832), lean: run ? 2 : 1, run, r, mode: run ? 2 : 1, k, dir };
 }
 // HD-2D: icone a pixel 7×7 su un tondo scuro col contorno; distruzione: una riga ondulata per pila (fino a 5)
 const STATUS_GRID = {
@@ -613,10 +751,6 @@ function hdTurretExtra(id, x, g, c, a, s) {
     ctx.globalAlpha = a; light(x, g - 27, 20, "#ffe14d", 0.8 * a); light(x, g - 14, 14, c, 0.35 * a);
   }
 }
-function guardPal(f) {
-  return f ? { k: OUTLINE, s: "#4a2620", S: "#7a3f2c", H: "#b0643c", t: "#ffb36a", T: "#8a4a32", V: "#ffd166", m: "#3a2a2a", M: "#8c6a5a", G: "#fff6d0", g: "#ffb347", b: "#24141a", L: "#ffd166" }
-           : { k: OUTLINE, s: "#1d2a52", S: "#2f4785", H: "#4f6fb8", t: "#d5dce8", T: "#3d5a9a", V: "#7fe8ff", m: "#252c44", M: "#6f7fa6", G: "#ffffff", g: "#7fe8ff", b: "#141a30", L: "#7fe8ff" };
-}
 // HD-2D: barra a pixel (contorno scuro, fondo, riempimento con la riga chiara in alto, tacche ogni 10%)
 // dalla 1.52.0 a pixel da 1: contorno di 2 px come prima, una riga chiara e una scura di 1 px, l’orlo del riempimento più chiaro [Claude]
 function pxBar(x, y, w, h, k, col, notch) {
@@ -782,17 +916,27 @@ drawDomeEdge = function drawDomeEdge() {                         // HD-2D: bordo
 };
 // guardiano: soldato futuristico visto di spalle (guarda i nemici), elmetto integrale e tuta spaziale; braccio destro alzato e teso
 // che finisce in un cannone cibernetico (la bocca è GUN, da lì partono i colpi), il sinistro piegato che lo afferra. mirror: clone specchiato
-guardianShape = function guardianShape(x, mirror) {               // HD-2D: sprite GUARD_GRID (tavolozza blu, arancione in frenesia)
-  const f = frenzyOn(player), a = ctx.globalAlpha, d = mirror ? -1 : 1;
-  if (!mirror) groundShadow(x + 3, GROUND_Y - 1, 13, 0.45 * a);
-  const th = armAim(player) + Math.PI / 2, q = Math.round(th / GUARD_STEP);   // braccio verso la mira (1.43.3), a passi di 6°
-  blit(gridSprite("guardBody2:" + (f ? 1 : 0), fineGrid(GUARD_BODY), guardPal(f)), x, GROUND_Y, 19, 60, mirror, 1);   // griglia doppia (1.50.0)
-  blit(guardArmSprite(f, q), x, GROUND_Y, 41 - (GUARD_PIV.x - 9.5) * 2, 41 - (GUARD_PIV.y - 30) * 2, mirror, 1);   // procSprite: contorno di 1 pixel attorno
-  guardLeftArm(x, q * GUARD_STEP, d, guardPal(f), true);    // braccio sinistro davanti alla testa, come nella classica (1.43.4, Marco)
-  guardLeftArm(x, q * GUARD_STEP, d, guardPal(f), false);
-  const glowC = f ? "#ffb347" : "#7fe8ff", m = muzzle({ x: 0, aim: armAim(player) });   // luce sulla bocca del cannone
-  light(x + d * m.x, m.y + 1, 16 + 3 * Math.sin(clock * 9), glowC, 0.8 * a);
-  light(x, GROUND_Y - 20, 10, glowC, 0.5 * a);
+guardianShape = function guardianShape(x, mirror) {               // HD-2D, dalla 1.55.0 di fronte o di profilo, a pixel da 1 (guardBodySprite, guardCannonSprite)
+  const f = frenzyOn(player), a = ctx.globalAlpha, d = mirror ? -1 : 1, P = guardFrontPal(f);
+  const po = mirror ? GANIM.pose || guardPose(W - x) : (GANIM.pose = guardPose(x));
+  if (!mirror) groundShadow(x, GROUND_Y - 1, 12, 0.45 * a);
+  const aim = armAim(player), q = Math.round((aim + Math.PI / 2) / GUARD_STEP);   // cannone verso la mira (1.43.3), a passi di 6°
+  const flip = po.side ? (mirror ? po.dir > 0 : po.dir < 0) : mirror;   // di profilo guarda dove va (il clone va dall’altra parte)
+  blit(guardBodySprite(f, po), x, GROUND_Y, GF.ox + 1, GF.oy + 1, flip, 1);
+  const side = po.side ? po.dir : 0, J = armJoints(aim, side), lean = po.side ? (flip ? -1 : 1) * Math.round(po.lean * 0.85) : 0;
+  const by = po.side ? 0 : po.b, sx = x + d * J.sx + lean, sy = GROUND_Y + ARM.sy + by;   // spalla (di profilo al centro; il busto sale e scende col passo)
+  const leg = po.side ? -Math.max(...po.legs.map(([th, fl]) => Math.cos(th) * 7.5 + Math.cos(th - fl) * 6.5 + 4.5)) + 17 : 0;
+  blit(guardCannonSprite(f, q, po.r, side), sx, sy + Math.round(leg), 33, 33, mirror, 1);
+  if (po.mode === 2 && !mirror) {                // corsa: sbuffi di polvere dietro i piedi
+    const t0 = (GANIM.ph * 8) % 1;
+    for (let k = 0; k < 3; k++) pxDot(x - po.dir * (7 + k * 3 + t0 * 4), GROUND_Y - 1 - k % 2 - t0 * 2, "#8c94b0", (1 - t0) * 0.6 * a);
+    ctx.globalAlpha = a;
+  }
+  const m = muzzle({ x: 0, aim, movedT: po.side ? 1 : 0, face: po.dir }), mx = x + d * m.x + lean, my = m.y + by + Math.round(leg);   // luce sulla bocca (più forte nel rinculo)
+  light(mx, my + 1, 13 + 3 * Math.sin(clock * 9) + po.r * 5, P.acc, (0.7 + po.r * 0.15) * a);
+  if (po.r === 2) { ctx.globalAlpha = a; pxDot(mx + Math.cos(aim) * 2 * d, my + Math.sin(aim) * 2, P.hot, a); }
+  light(x + (po.side ? 0 : 0.5), GROUND_Y - 29 + by, 8, P.acc, 0.4 * a);
+  ctx.globalAlpha = a;
 };
 statusIcon = function statusIcon(kind, x, y, c, e) {   // dalla 1.52.0 a pixel da 1: tondo col bordo del colore, disegni di STATUS_FINE (14×14) [Claude]
   const D = kind === "destr", R = D ? 10.5 : 8.5, n = Math.ceil(R * 2);
