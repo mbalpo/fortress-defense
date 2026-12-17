@@ -290,6 +290,19 @@ const STATUS_GRID = {
   vuln: ["...w...", "..www..", ".w.w.w.", "wwwwwww", ".w.w.w.", "..www..", "...w..."],
   burn: ["...w...", "..ww...", "..ww.w.", ".wwwww.", ".wwYww.", ".wYYYw.", "..www.."],
 };
+// 1.52.0: le stesse icone a pixel da 1, 14×14, tratti di 1-2 px; W = colore schiarito per il rilievo [Claude]
+const STATUS_FINE = {
+  slow: ["..............", ".Ww........Ww.", "..Ww......Ww..", "...Ww....Ww...", "....Ww..Ww....", ".....WwWw.....", "......ww......",
+         ".Ww........Ww.", "..Ww......Ww..", "...Ww....Ww...", "....Ww..Ww....", ".....WwWw.....", "......ww......", ".............."],
+  para: [".........WWw..", "........Www...", ".......Www....", "......Www.....", ".....Www......", "....WWWWWWWw..", "...wwwwwwwww..",
+         ".......Www....", "......Www.....", ".....Www......", "....Www.......", "...Ww.........", "..Ww..........", ".............."],
+  weak: [".....WWWW.....", "...WW....ww...", "..W........w..", ".W..........w.", ".W..........w.", "W............w", "W..WWWWWWWW..w",
+         "W..wwwwwwww..w", "W............w", ".W..........w.", ".w..........w.", "..w........w..", "...ww....ww...", ".....wwww....."],
+  vuln: ["......WW......", ".....WwwW.....", "....W.Ww.w....", "...W..Ww..w...", "..W...Ww...w..", ".W....Ww....w.", "WWWWWWWWWWWWWW",
+         "wwwwwwwwwwwwww", ".W....Ww....w.", "..W...Ww...w..", "...w..Ww..w...", "....w.Ww.w....", ".....wwww.....", "......ww......"],
+  burn: ["......W.......", "......WW......", ".....WWw......", ".....Www..W...", "....WWww..Ww..", "....Wwwww.Ww..", "...Wwwwwwwww..",
+         "...WwwwYwwwww.", "..WwwwYYwwwww.", "..WwwYYYYwwww.", "..WwwYYYYYwww.", "..wwYYYYYYwww.", "...wwYYYYwww..", "....wwwwwww..."],
+};
 // HD-2D: simboli dei tipi per il segno delle combo (1.25.1), 7×7 come STATUS_GRID: c colore del tipo, d più scuro, h più chiaro, y cuore della fiamma
 const TYPE_GRID = {
   physical: [".hhhc..", "hhhccc.", "hhcccdd", "hcccddd", ".ccdddd", ".cdddd.", "...dd.."],     // roccia sfaccettata e spigolosa: luce in alto a sinistra, ombra in basso a destra
@@ -591,15 +604,18 @@ function guardPal(f) {
            : { k: OUTLINE, s: "#1d2a52", S: "#2f4785", H: "#4f6fb8", t: "#d5dce8", T: "#3d5a9a", V: "#7fe8ff", m: "#252c44", M: "#6f7fa6", G: "#ffffff", g: "#7fe8ff", b: "#141a30", L: "#7fe8ff" };
 }
 // HD-2D: barra a pixel (contorno scuro, fondo, riempimento con la riga chiara in alto, tacche ogni 10%)
+// dalla 1.52.0 a pixel da 1: contorno di 2 px come prima, una riga chiara e una scura di 1 px, l’orlo del riempimento più chiaro [Claude]
 function pxBar(x, y, w, h, k, col, notch) {
-  x = Math.round(x / PX) * PX; y = Math.round(y / PX) * PX; w = Math.round(w / PX) * PX; h = Math.max(PX * 2, Math.round(h / PX) * PX);
-  const fw = Math.round(w * clamp(k, 0, 1) / PX) * PX;
-  ctx.fillStyle = OUTLINE; ctx.fillRect(x - PX, y - PX, w + PX * 2, h + PX * 2);
-  ctx.fillStyle = "#231c46"; ctx.fillRect(x, y, w, h);
+  x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.max(4, Math.round(h));
+  const fw = Math.round(w * clamp(k, 0, 1));
+  ctx.fillStyle = OUTLINE; ctx.fillRect(x - 2, y - 2, w + 4, h + 4);
+  ctx.fillStyle = "#231c46"; ctx.fillRect(x, y, w, h); ctx.fillStyle = "#171334"; ctx.fillRect(x, y, w, 1);   // fondo con l’ombra in alto
   ctx.fillStyle = mix(col, "#171338", 0.3); ctx.fillRect(x, y, fw, h);
-  ctx.fillStyle = col; ctx.fillRect(x, y, fw, h - PX);
-  ctx.fillStyle = mix(col, "#fffbea", 0.45); ctx.fillRect(x, y, fw, PX);
-  if (notch) { ctx.fillStyle = "rgba(10,7,22,0.45)"; for (let i = 1; i < 10; i++) ctx.fillRect(x + Math.round(w * i / 10 / PX) * PX, y, PX / 2, h); }
+  ctx.fillStyle = col; ctx.fillRect(x, y, fw, h - 2);
+  ctx.fillStyle = mix(col, "#fffbea", 0.45); ctx.fillRect(x, y + 1, fw, 1);
+  ctx.fillStyle = mix(col, "#ffffff", 0.7); ctx.fillRect(x, y, fw, 1);
+  if (fw > 1 && fw < w) { ctx.fillStyle = mix(col, "#ffffff", 0.55); ctx.fillRect(x + fw - 1, y, 1, h - 1); }
+  if (notch) { ctx.fillStyle = "rgba(10,7,22,0.5)"; for (let i = 1; i < 10; i++) ctx.fillRect(x + Math.round(w * i / 10), y, 1, h); }
 }
 // HD-2D: fascio di luce, alone largo additivo, nucleo bianco, scintille a pixel lungo il raggio, luce all’impatto
 function hdBeam(x1, y1, x2, y2, color, w, a) {
@@ -759,22 +775,24 @@ guardianShape = function guardianShape(x, mirror) {               // HD-2D: spri
   light(x + d * m.x, m.y + 1, 16 + 3 * Math.sin(clock * 9), glowC, 0.8 * a);
   light(x, GROUND_Y - 20, 10, glowC, 0.5 * a);
 };
-statusIcon = function statusIcon(kind, x, y, c, e) {
-  blit(procSprite("statusBadge:" + (kind === "destr" ? 1 : 0), kind === "destr" ? 11 : 9, kind === "destr" ? 11 : 9, (i, j) => {
-    const R = kind === "destr" ? 5 : 4; return Math.hypot(i - R, j - R) <= R + 0.3 ? "#0b0820" : null; }), x, y, kind === "destr" ? 6 : 5, kind === "destr" ? 6 : 5);
-  if (kind === "destr") {
-    const n = Math.min(5, e.destrN), y0 = y - (n - 1) * PX;
-    for (let i = 0; i < n; i++) for (let k = -3; k <= 3; k++) pxDot(x + k * PX - 1, y0 + i * PX * 2 + ((k + i) % 2 ? 0 : -PX * 0.5), c, 1, PX);
-    ctx.globalAlpha = 1; return;
+statusIcon = function statusIcon(kind, x, y, c, e) {   // dalla 1.52.0 a pixel da 1: tondo col bordo del colore, disegni di STATUS_FINE (14×14) [Claude]
+  const D = kind === "destr", R = D ? 10.5 : 8.5, n = Math.ceil(R * 2);
+  blit(procSprite("statusBadge2:" + (D ? 1 : 0) + ":" + c, n, n, (i, j) => { const d = Math.hypot(i + 0.5 - R, j + 0.5 - R);
+    return d > R ? null : d > R - 1 ? mix(c, "#0b0820", 0.55) : "#0b0820"; }), x, y, n / 2 + 1, n / 2 + 1, false, 1);
+  if (D) {                                       // distruzione: una riga ondulata continua per pila (fino a 5)
+    const k = Math.min(5, e.destrN), y0 = Math.round(y - (k - 1) * 2 - 1), W2 = [0, -1, -1, 0, 1, 1];   // onda di periodo 6, tratto alto 2
+    for (let i = 0; i < k; i++) for (let u = -7; u <= 7; u++) { const v = y0 + i * 4 + W2[(u + 7) % 6];
+      ctx.fillStyle = c; ctx.fillRect(Math.round(x) + u, v, 1, 2); ctx.fillStyle = mix(c, "#ffffff", 0.5); ctx.fillRect(Math.round(x) + u, v, 1, 1); }
+    return;
   }
-  blit(gridSprite("status:" + kind + ":" + c, STATUS_GRID[kind], { w: c, Y: "#fff6b0" }), x, y, 3.5, 3.5);
+  blit(gridSprite("status2:" + kind + ":" + c, STATUS_FINE[kind], { w: c, W: mix(c, "#ffffff", 0.55), Y: "#fff6b0" }), x, y, 7, 7, false, 1);
 };
 // segno sopra il pallino della carta (1.12.5): chain = catene verticali affiancate (una per livello della chain),
 // level up = frecce ^ una sotto l’altra (una per livello); HD-2D: a pixel, con la luce del tipo
 // simbolo del tipo a pixel (base in (x, bot)), col contorno scuro come le altre figure HD-2D
 typeSymbol = function typeSymbol(type, x, bot, c) {
   const pal = { c, d: mix(c, "#171338", 0.45), h: mix(c, "#fffbea", 0.5), y: "#fff6b0" };
-  blit(procSprite("typeSym:" + type + ":" + c, 7, 7, (i, j) => pal[TYPE_GRID[type][j][i]] || null), x, bot - 1, 4.5, 8);
+  blit(procSprite("typeSym2:" + type + ":" + c, 14, 14, (i, j) => pal[TYPE_GRID[type][j >> 1][i >> 1]] || null), x, bot - 1, 8, 15, false, 1);   // raddoppiato, contorno da 1 (1.52.0)
 };
 // combo (1.25.1): coppia di simboli, a sinistra la principale (o il guardiano) e a destra la secondaria, con le due luci dei tipi
 cardMark = function cardMark(o, cx, bot, c) {
@@ -998,11 +1016,12 @@ enemyBody = function enemyBody(e, c, look) {
 // barra della vita a pixel con il contorno, il fondo scuro e la riga chiara in alto
 enemyBar = function enemyBar(e, look) {
   const r = e.def.r, x = e.x, w = r * 2, by = e.y - r * (look === "shard" ? 1.05 : 1) - 8;
-  const bx = Math.round((x - r) / PX) * PX, bw = Math.round(w / PX) * PX, bY = Math.round(by / PX) * PX, fw = Math.round(bw * clamp(e.hp / e.maxHp, 0, 1) / PX) * PX, tc = TYPES[e.def.type].color;
-  ctx.fillStyle = OUTLINE; ctx.fillRect(bx - 1, bY - 1, bw + 2, PX * 2 + 2);
-  ctx.fillStyle = "#2a2040"; ctx.fillRect(bx, bY, bw, PX * 2);
-  ctx.fillStyle = mix(tc, "#171338", 0.35); ctx.fillRect(bx, bY, fw, PX * 2);
-  ctx.fillStyle = mix(tc, "#fffbea", 0.35); ctx.fillRect(bx, bY, fw, PX);
+  const bx = Math.round(x - r), bw = Math.round(w), bY = Math.round(by), fw = Math.round(bw * clamp(e.hp / e.maxHp, 0, 1)), tc = TYPES[e.def.type].color;
+  ctx.fillStyle = OUTLINE; ctx.fillRect(bx - 1, bY - 1, bw + 2, 6);   // pixel da 1 (1.52.0): alta 4 come prima, tre toni
+  ctx.fillStyle = "#2a2040"; ctx.fillRect(bx, bY, bw, 4);
+  ctx.fillStyle = mix(tc, "#171338", 0.4); ctx.fillRect(bx, bY, fw, 4);
+  ctx.fillStyle = tc; ctx.fillRect(bx, bY, fw, 3);
+  ctx.fillStyle = mix(tc, "#fffbea", 0.5); ctx.fillRect(bx, bY, fw, 1);
 };
 // HUD: cornice dorata e barra a pixel con le tacche per il boss finale; barra della frenesia a pixel che si illumina quando è pronta o attiva
 bossBar = function bossBar(k, col) { ctx.fillStyle = "#ffd166"; ctx.fillRect(28, 98, 304, 16); pxBar(32, 102, 296, 8, k, col, true); };

@@ -3,6 +3,17 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.52.0 — Icone degli stati e barre HD-2D a 1 px
+
+- **Icone degli stati e barre a 1 px** (DESIGN.md § 6, decisione di Marco del 17/12/2026): in `draw-hd2d.js` le icone degli stati sono ridisegnate a 14×14
+  (`STATUS_FINE`) su un tondo col bordo del colore; la distruzione ha righe ondulate continue; i simboli dei tipi delle combo sono raddoppiati col contorno da 1 px;
+  `pxBar` (boss finale, frenesia, cupola) ed `enemyBar` sono a righe di 1 px con tre toni, stesse misure. Disegni **[Claude] [da rivedere]**.
+- Effetti della barriera: già a 1 px dalla 1.49-1.51, non cambiati.
+- Nessuna regola cambia. Versione 1.52.0 (`APP_VERSION` e `sw.js`).
+- Test: `npm test` tutti verdi. Schermate HD-2D rigenerate e controllate; confronto prima/dopo in `docs/anteprime/icone-barre-*`.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (anche HD-2D): icone e barre a 1 px.
+- Checklist: aggiornata (versione 119): gruppo “Icone degli stati e barre a 1 px (1.52)” e voce nei valori scelti da Claude.
+
 ## 1.51.0 — Proiettili a 1 px e colpi del guardiano nel tipo della conversione
 
 - **Proiettili a 1 px** (DESIGN.md § 6, decisione di Marco del 17/12/2026): in `draw-hd2d.js` missili, colpi del Railgun, bombe, schegge e mine dell’Aeroblast,

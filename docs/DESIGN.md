@@ -273,7 +273,7 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
   “Torri e potenziamenti” della pausa, poi “Torna alle carte”. Questi pulsanti e “Rinnova le carte” si attivano al rilascio, come le carte.
 
 - **Grafica: Classica o HD-2D** (1.13.0) **[deciso]** (Marco): pulsante “Grafica: … ⇄” nel **menu principale** (non durante le ondate): la scelta si salva
-  nelle impostazioni e la pagina si ricarica da sola, perché il disegno si sceglie al caricamento. Di base la classica. HD-2D: pixel art a 2 px logici (dalla 1.48-1.51 nemici, effetti, torrette, guardiano e proiettili a 1 px, sotto) con luci
+  nelle impostazioni e la pagina si ricarica da sola, perché il disegno si sceglie al caricamento. Di base la classica. HD-2D: pixel art a 2 px logici (dalla 1.48-1.52 nemici, effetti, torrette, guardiano, proiettili, icone e barre a 1 px, sotto) con luci
   additive, cielo stellato fino all’orizzonte, sprite generati dal codice; testi nello stesso carattere (leggibilità). Aspetto **[Claude]** (proposta approvata
   da Marco a fasi, catalogo `docs/catalogo-grafico-alternativo.html`). Fluidità sul telefono da provare: contatore dei fotogrammi al secondo sotto “Liv…”
   nell’HUD, acceso e spento toccando la versione in basso a destra nel menu. **[da provare]**
@@ -340,13 +340,18 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
   Possibile passo successivo, non deciso: ridisegnare a mano più dettagli (tuta e zaino del guardiano, pannelli delle torrette).
   **Proiettili a 1 px** (1.51.0) **[deciso]** (Marco, 17/12/2026): anche missili, colpi del Railgun, bombe, schegge e mine dell’Aeroblast, colpi e droni dell’Hive,
   nucleo del vortice, scudo della barriera e il tracciante del guardiano stanno sulla griglia di 1 px, stesse misure (sprite raddoppiati con `fineGrid` o ricalcolati).
-  Restano a 2 px le icone degli stati, le barre, cielo e terreno.
+  Restavano a 2 px le icone degli stati e le barre (a 1 px dalla 1.52.0), cielo e terreno.
   **Colpi del guardiano nel tipo della conversione** (1.51.0) **[deciso]** (Marco, 17/12/2026): con un ranger di conversione la cui quota **supera il 50%** (dal livello 6;
   a 50/50 resta fisico, come l’esplosione dei Colpi esplosivi, § 17 “Conversione e danni extra”) i colpi del guardiano prendono l’aspetto del tipo convertito, in tutte e due le grafiche.
   Atlante non cambia l’aspetto (il suo tipo è il fisico). Forme **[Claude] [da rivedere]**: fuoco = goccia di fiamma col cuore chiaro e due braci; elettrico = saetta
   a zig-zag che cambia forma; energy = pallino di plasma col centro bianco e la scia; force = sferetta scura col bordo viola e un anello che gira.
   Colpo caricato invariato; nel ventaglio e nei frammenti forme più piccole (×0,65). Con le combo Proiettili incendiari / gravitazionali il tipo convertito prende il posto
   del fisico nell’alternanza dei colori e ogni colpo ha la forma del suo colore **[Claude]**. Solo disegno: il danno non cambia.
+  **Icone degli stati e barre a 1 px** (1.52.0) **[deciso]** (Marco, 17/12/2026): icone degli stati, simboli dei tipi delle combo e barre (vita dei nemici, boss finale,
+  frenesia, cupola) sulla griglia di 1 px, stesse misure delle barre. Gli effetti della barriera erano già a 1 px (1.49-1.51). Disegni **[Claude] [da rivedere]**:
+  icone ridisegnate a 14×14 (`STATUS_FINE`) con il lato in alto a sinistra più chiaro; distruzione con righe ondulate (una per pila) al posto delle righe dritte;
+  tondo col bordo sottile del colore dello stato, un po’ più piccolo di prima; barre con tre toni a righe di 1 px, orlo chiaro alla fine del riempimento, tacche di 1 px.
+  In HD-2D restano a 2 px cielo, terreno e pulsanti.
   Disegni **[Claude] [da rivedere]**:
   - navicella: disco di metallo con l’anello del tipo, cupola di vetro e tre luci che si accendono a turno (in HD-2D ondeggia);
   - cristallo-cometa: cristallo del tipo con un nucleo di roccia in alto, da cui esce la coda;
