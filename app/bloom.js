@@ -147,7 +147,9 @@ window.FORTRESS_FIRE_CREATE = function (W, H) {
     "   float L = 6.0 + 34.0 * pow(ns(vec2(u * 0.19 + sin(s * 0.05) * 0.4, t * 2.2 - s * 0.012)) * 0.75 + ns(vec2(u * 0.07, t * 0.9)) * 0.25, 2.0);" +   // altezza della lingua in questa colonna
     "   vec2 pw = p + sd * (ns(vec2(s * 0.09 - t * 2.3, u * 0.05)) - 0.5) * 5.0;" +             // bordi che ondeggiano
     "   float v = H(pw).r * 1.05;" +
-    "   for (int k = 1; k <= 10; k++) { float d = float(k) * 2.6; v = max(v, H(pw - fl * d).r * pow(max(0.0, 1.0 - d / L), 0.75)); }" +   // calore indietro, sfuma con la distanza
+    "   for (int k = 1; k <= 10; k++) { float d = float(k) * 2.6; vec4 hk = H(pw - fl * d);" +   // calore indietro, sfuma con la distanza;
+    "     vec2 gk = hk.r > 0.004 ? hk.gb / hk.r * 2.0 - 1.0 : vec2(0.0, -1.0); float al = smoothstep(0.2, 0.7, dot(gk, fl) / max(length(gk), 0.05));" +   // conta solo il fuoco
+    "     v = max(v, hk.r * al * pow(max(0.0, 1.0 - d / L), 0.75)); }" +                         // che va nella stessa direzione (1.57.2: niente lingue verso l’alto dai getti)
     "   float n = ns(vec2(u * 0.4, s * 0.21 - t * 8.0));" +                                     // tremito che scorre lungo la fiamma
     "   v = v * (0.7 + 0.6 * n) * 2.1;" +
     "   v = floor(v * 12.0 + hs(p + floor(t * 12.0)) * 0.2) / 12.0;" +                       // gradini sottili (griglia a 1 px) con un filo di grana

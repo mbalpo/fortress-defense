@@ -341,6 +341,10 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
   per ogni lingua del disegno a pixel (sul bordo dell’ovale, una ogni 4,5 px circa, e cinque più grandi al centro) che pulsa; brace a terra, braci e luce restano
   del Canvas **[Claude]** (un tappeto fitto di sorgenti dava una macchia senza lingue). Per altro fuoco (combo future) basta aggiungere sorgenti:
   sorgenti fitte a metà raggio con calore fino a 1, una sorgente da sola (una lingua) con calore 2–4.
+  **Missile della Sky Guard** (1.57.2, Marco 17/12/2026: prova, poi “più corta e chiara”): fiamma del propulsore in shader, un getto all’indietro di 10 px
+  (6 nei mini-missili) che parte giallo chiaro e diventa rosso in fretta; scia di fumo e luce restano del Canvas; senza WebGL il puntino chiaro di prima.
+  Correzione dello shader (1.57.2) **[Claude]**: una lingua prende calore solo dal fuoco che va nella sua stessa direzione, così i getti (missile, Alfa)
+  non mandano più lingue verso l’alto dove la direzione non si legge.
   **Ripiego**: in classica, senza WebGL o col contesto perso, le fiamme a pixel della 1.54.0 (scia), della 1.47.0 (fiammata) e di prima (Area infuocata); il catalogo grafico, fatto in Node
   senza WebGL, mostra il ripiego. Nessuna regola cambia. **[da provare]** sul telefono: fps con scie lunghe e due Alfa.
 

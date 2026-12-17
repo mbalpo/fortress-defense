@@ -1442,8 +1442,15 @@ Object.assign(FX, {
     const tc = o.tint || TYPES.fire.color, sp = fineSprite("missile:" + tc, [".kk.......", "kdckkkkkk.", "kddeeeee4k", "kdckkkkkk.", ".kk......."], turretPal(tc));   // tint: missili del ranger Epsilon
     ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.a); ctx.imageSmoothingEnabled = false;
     const z = (mini ? 1.3 : PX) / 2; ctx.drawImage(sp, -12 * z, -5 * z, sp.width * z, sp.height * z); ctx.imageSmoothingEnabled = true; ctx.restore();   // sprite a griglia doppia (1.51.0)
-    const f = 0.8 + 0.2 * Math.sin((typeof clock === "number" ? clock : 0) * 40 + o.x);
-    ctx.fillStyle = "#fff3b0"; ctx.fillRect(Math.round((o.x - ca * (L + 3)) / FXP) * FXP, Math.round((o.y - sa * (L + 3)) / FXP) * FXP, FXP, FXP);
+    const f = 0.8 + 0.2 * Math.sin((typeof clock === "number" ? clock : 0) * 40 + o.x), F = fireGL();
+    if (F) {                                       // 1.57.2 [Claude]: fiamma del propulsore in shader, un getto corto all’indietro che si allarga e si spegne
+      const len = mini ? 6 : 10;                   // corta e chiara alla bocca (Marco): calore alto subito, poi cala in fretta
+      for (let i = 0; i <= len;) {
+        const k = i / len, rr = (mini ? 1.5 : 2) + (mini ? 1 : 1.6) * k;
+        F.add(o.x - ca * (L + 2 + i), o.y - sa * (L + 2 + i), rr, f * (2.4 - 2 * k), -ca, -sa);
+        i += Math.max(1.2, rr * 0.45);
+      }
+    } else { ctx.fillStyle = "#fff3b0"; ctx.fillRect(Math.round((o.x - ca * (L + 3)) / FXP) * FXP, Math.round((o.y - sa * (L + 3)) / FXP) * FXP, FXP, FXP); }
     light(o.x - ca * (L + 2), o.y - sa * (L + 2), (mini ? 14 : 22) * f, "#ff9a4a", 0.9);
   },
   laserRays(rays) {                              // Laser · raggio principale e mini-raggi (con i rimbalzi sui bordi); HD-2D: fascio con alone e scintille

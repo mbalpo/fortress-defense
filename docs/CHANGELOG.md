@@ -3,6 +3,18 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.57.2 — Fiamma del missile della Sky Guard col fuoco in shader
+
+- Prova chiesta da Marco, poi “più corta e chiara” (DESIGN.md § 6, “Fuoco in shader”): in HD-2D con WebGL `FX.missile` aggiunge un getto corto all’indietro
+  (10 px, 6 nei mini-missili), giallo chiaro alla bocca; scia di fumo e luce restano; senza WebGL il puntino chiaro di prima.
+- `app/bloom.js`: le lingue prendono calore solo dal fuoco che va nella stessa direzione (prima i getti mandavano striscioline rosse verso l’alto);
+  vale anche per la fiammata di Alfa; scia e Area infuocata non cambiano.
+- Versione 1.57.2 (terzo numero: passo dello stesso blocco). Nessuna regola cambia.
+- Test: `npm test` tutti verdi; `tests/v157.js` controlla anche il missile (sorgenti dietro, all’indietro, più calde alla bocca). Prova nel browser con WebGL vero,
+  a confronto con la fiamma di prima.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (in Node non c’è WebGL: mostra il ripiego, invariato).
+- Checklist: aggiornata (versione 127): voce del missile nel gruppo “Fuoco in shader (1.57)”.
+
 ## 1.57.1 — Area infuocata della Sky Guard col fuoco in shader
 
 - Richiesta di Marco: anche l’Area infuocata passa al fuoco in shader (DESIGN.md § 6, “Fuoco in shader”). In HD-2D con WebGL `FX.fireField` aggiunge
