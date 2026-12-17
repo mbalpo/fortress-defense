@@ -278,6 +278,34 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
   da Marco a fasi, catalogo `docs/catalogo-grafico-alternativo.html`). Fluidità sul telefono da provare: contatore dei fotogrammi al secondo sotto “Liv…”
   nell’HUD, acceso e spento toccando la versione in basso a destra nel menu. **[da provare]**
 
+- **Vibrazione** **[deciso]** (Marco, 17/12/2026): leggera e
+  opzionale, con `navigator.vibrate`. Eventi: colpo alla barriera,
+  morte di boss e mini-boss, frenesia pronta. Le esplosioni non
+  vibrano. Pattern diversi per evento.
+  Dettagli **[deciso]**  (Marco, 17/12/2026): accesa di base, si spegne
+  dal menu; impostazione in `fortress-proto-v1`, fuori
+  dall’esportazione. Pattern in ms (vibra, pausa, …): barriera
+  [15] · frenesia pronta [20,60,20] · mini-boss [40,50,40] ·
+  boss [60,60,60,60,150]. La barriera vibra solo se perde vita,
+  al massimo una volta ogni 500 ms. Priorità: boss, mini-boss,
+  frenesia, barriera; un evento meno importante non interrompe
+  la vibrazione in corso. Senza supporto, non fa nulla.
+  **[da provare]**
+
+- **Prova WebGL** **[deciso]** (Marco, 17/12/2026): due livelli,
+  il Canvas disegna e uno strato WebGL aggiunge gli effetti.
+  Se si vede un calo di prestazioni, resta la possibilità di
+  portare tutto il disegno su WebGL.
+  Dettagli **[deciso]**  (Marco, 17/12/2026): primo prototipo con il
+  solo bloom in HD-2D, a risoluzione ridotta, disattivabile (attivo di default);
+  senza WebGL resta il disegno attuale; nessuna regola di gioco
+  cambia. Confronto sul telefono con il contatore dei fotogrammi,
+  stessa scena affollata, bloom acceso e spento. Prima di
+  decidere il passaggio completo, misurare quanto pesano
+  disegno, copia del Canvas ed effetto. **[da provare]**
+
+- **Popup opzioni** **[deciso]** (Marco, 17/12/2026): nella schermata principale, accorpare tutte le opzioni di attivazione/disattivazione in una schermata che si apre a popup in sovraimpressione, con switch a lato del nome dell'opzione (o barra, nel caso del volume)
+
 ## 7. Salvataggio e PWA
 
 - Menu → “Salvataggio · esporta o importa”: file JSON (sul telefono si apre la condivisione) o codice `FD1:…` (base64 del JSON).

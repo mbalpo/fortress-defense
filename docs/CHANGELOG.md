@@ -3,6 +3,14 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## Decisioni del 17/12/2026: vibrazione, prova WebGL, popup opzioni (nessun cambio al gioco)
+
+- DESIGN.md § 6: tre voci nuove in fondo alla sezione, testo di Marco dal progetto su claude.ai: **Vibrazione** (eventi, pattern, priorità, impostazione fuori
+  dall’esportazione), **Prova WebGL** (strato di bloom HD-2D a risoluzione ridotta, disattivabile, misure sul telefono) e **Popup opzioni** (opzioni del menu
+  principale in un popup con interruttori e barra del volume). Tutte [deciso]; vibrazione e WebGL anche [da provare]. Ancora da realizzare nel codice.
+- Nessun cambio al codice: versione, test e catalogo grafico invariati (catalogo grafico: non cambiato).
+- Checklist: aggiornata (versione 113): tre voci in “Resto del progetto, non ancora costruito” (vibrazione, prova WebGL, popup opzioni).
+
 ## Decisioni del 14/12/2026 sul pacco regalo (nessun cambio al gioco)
 
 - Marco conferma gli ultimi cinque punti [Claude] della 1.46.1, ora [deciso] in DESIGN.md: nodi del pacco dopo la Carta extra e prima del Tetto della riduzione;
