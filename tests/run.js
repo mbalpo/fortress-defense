@@ -183,7 +183,7 @@ const T = [
   ["v158.js", "1.58.0: distorsione dello spazio HD-2D (buco nero della Gravity Gun con la scia, campo del Disruption Drone): composizione accesa anche col bloom spento, niente in pausa, ripiego senza WebGL",
     [/^bloom spento, nessuna distorsione: .* ✓/m, /^buco nero: distorsione al centro .* ✓/m, /^bloom spento con la distorsione: .* ✓/m, /^campo del Disruption Drone: fascia .* ✓/m, /^esplosione finale: fascia .* ✓/m, /^varchi: ingresso risucchia .* ✓/m, /^teletrasporto HD-2D: effetto a pixel .* ✓/m, /^scarica distruttiva: .* ✓/m, /^Campo laser: calore .* ✓/m, /^Campo amplificato: forza .* ✓/m, /^salva dei droni: .* ✓/m, /^effetti 1\.58\.8: .* ✓/m,
      /^campo ancora in formazione .* ✓/m, /^in pausa: nessuna distorsione.* ✓/m, /^bloom acceso con la distorsione: .* ✓/m, /^classica con WebGL: nessuna composizione.* ✓/m,
-     /^HD-2D senza WebGL \(jsdom\): buco nero .* ✓/m, /^gruppo C \(1\.58\.15\) .* ✓/m, /^gruppo B \(1\.58\.14\) .* ✓/m, /^errori JS: nessuno ✓/m]],
+     /^HD-2D senza WebGL \(jsdom\): buco nero .* ✓/m, /^gruppo D \(1\.58\.16\) .* ✓/m, /^gruppo C \(1\.58\.15\) .* ✓/m, /^gruppo B \(1\.58\.14\) .* ✓/m, /^errori JS: nessuno ✓/m]],
   ["braccio.js", "1.43.3: braccio del guardiano verso il bersaglio (tetto, velocità, premendo dritto), colpi dalla bocca del cannone, Clone dalla bocca specchiata",
     [/bocca è GUN: .* ✓/, /senza nemici il braccio resta dritto: .* ✓/, /^in alto a destra .* ✓/m, /^in alto a sinistra .* ✓/m, /^quasi orizzontale .* ✓/m,
      /premendo il braccio torna subito dritto: .* ✓/, /rotazione per fotogramma: .* ✓/, /colpi del clone \d+, partono dalla bocca specchiata: true.* ✓/]],

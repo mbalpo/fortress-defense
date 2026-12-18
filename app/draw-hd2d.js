@@ -486,7 +486,9 @@ function blit(c, x, y, ox, oy, flip, grid) {   // grid: lato del pixel (di base 
   ctx.imageSmoothingEnabled = true;
 }
 // luce: alone additivo (nucleo, corona, coda morbida)
+let LXF = null;                                  // 1.58.16: rotazione in corso (testa di una torretta che mira): le luci la seguono
 function light(x, y, r, color, a) {
+  if (LXF) { const dx = x - LXF.cx, dy = y - LXF.cy; x = LXF.cx + dx * LXF.ca - dy * LXF.sa + LXF.ox; y = LXF.cy + dx * LXF.sa + dy * LXF.ca + LXF.oy; }
   const L = { x, y, r, color, a: a == null ? 1 : a };
   if (HD.lights) HD.lights.push(L); else drawLights([L]);
 }
@@ -620,8 +622,94 @@ function fineGrid(rows) {
 // sprite di una griglia raddoppiata (pixel da 1): si disegna con blit(..., grid 1) e con l’origine raddoppiata
 function fineSprite(key, rows, pal) { return SPR.get(key + ":f") || gridSprite(key + ":f", fineGrid(rows), pal); }
 function turretSprite(id, c) { return gridSprite("t2:" + id + ":" + c, fineGrid(TURRET_GRID[id]), turretPal(c)); }
+// gruppo D (1.58.16) [Claude], solo disegno: la testa delle torrette mira al bersaglio (lo stesso del prossimo colpo, come l’Aeroblast) e rincula quando spara.
+// Perno e rotazione massima da MOUNT (index.html), gli stessi da cui partono i colpi. P: riga dello sprite (pixel da 1, 0-32) dove la testa si stacca dalla base;
+// hb: di quanto la testa sta sopra il perno; ball: raggio dello snodo a semisfera (Marco: Railgun, Sky Guard e Teslacoil “montate su una semisfera che ruota
+// sulla base”, la Teslacoil come un cannone). La testa si ridisegna a pixel per ogni angolo (headSprite), non si ruota come immagine: niente deformazioni.
+const TURRET_AIM = {
+  sky: { P: 20, hb: 4, ball: 7, rec: 3, col: "#ffb070" },
+  rail: { P: 24, hb: 4, ball: 7, rec: 4, col: "#bfe6ff" },
+  tesla: { P: 26, hb: 3, ball: 6, rec: 2 },
+  beam: { P: 21, hb: 0, rec: 1 },
+  wheel: { P: 26, hb: 0, rec: 2 },
+  vortex: { P: 24, hb: 0, rec: 1 },
+  hive: { P: 32, hb: 0, rec: 0, hive: true },
+};
+const FLASH = { sky: true, rail: true };          // lampo alla bocca
+const rotPt = (x, y) => { const dx = x - LXF.cx, dy = y - LXF.cy; return { x: LXF.cx + dx * LXF.ca - dy * LXF.sa + LXF.ox, y: LXF.cy + dx * LXF.sa + dy * LXF.ca + LXF.oy }; };
+const AIM_STEP = 0.05;
+function headSprite(id, c, fr) {                  // testa girata di fr × AIM_STEP: ogni pixel preso dalla griglia (vicino più prossimo), perno in (37, 41)
+  const A = TURRET_AIM[id], a = fr * AIM_STEP, ca = Math.cos(a), sa = Math.sin(a), rows = fineGrid(TURRET_GRID[id]), pal = turretPal(c);
+  return procSprite("head:" + id + ":" + c + ":" + fr, 72, 52, (i, j) => {
+    const u = i - 36 + 0.5, v = j - 40 + 0.5, su = u * ca + v * sa, sv = -u * sa + v * ca;
+    const col = Math.floor(su + 16), row = Math.floor(sv + A.P + A.hb);
+    if (row < 0 || row >= A.P || col < 0 || col >= 32) return null;
+    return pal[rows[row][col]] || null;
+  }, false);
+}
+function mountBall(R) {                           // semisfera di metallo, luce in alto a sinistra, orlo scuro
+  return procSprite("ball:" + R, R * 2 + 1, R + 2, (i, j) => {
+    const u = i - R, v = j - R - 0.5; if (v > 1.5) return null; const d = Math.hypot(u, Math.min(v, 0)); if (d > R + 0.3) return null;
+    if (v > 0) return METAL.a;                                                         // collare sulla base
+    const nx = u / R, ny = Math.min(v, 0) / R, lam = -(nx * 0.6 + ny * 0.8);
+    return lam > 0.75 ? METAL.e : lam > 0.4 ? METAL.d : lam > 0 ? METAL.c : lam > -0.35 ? METAL.b : METAL.a;
+  });
+}
+function turretAimState(s, id, x, py) {          // mira e rinculo, aggiornati a ogni disegno (tempo del gioco)
+  const A = TURRET_AIM[id], dt = s.__t == null ? 0 : clamp(clock - s.__t, 0, 0.1); s.__t = clock;
+  const want = A.hive || state !== "play" ? 0 : mountAng(s, mountTarget(s)), has = !A.hive && state === "play" && !!mountTarget(s);
+  s.__aim = s.__aim == null ? want : s.__aim + (want - s.__aim) * Math.min(1, dt * (has ? 8 : 2));
+  if (s.__cd != null && s.cd > s.__cd + 0.2) { s.__rec = 1; s.__fl = (s.__fl || 0) + 1; }   // il tempo di ricarica è risalito: ha appena sparato
+  s.__cd = s.cd; s.__rec = Math.max(0, (s.__rec || 0) - dt * (A.hive ? 1.6 : 3.5));
+}
+function turretAimDraw(id, x, g, c, s) {
+  const A = TURRET_AIM[id], M = MOUNT[id], spr = turretSprite(id, c), P = A.P, X = Math.round(x), Y = Math.round(g), py = Y - M.py;
+  turretAimState(s, id, X, py);
+  const rec = s.__rec, a = ctx.globalAlpha;
+  ctx.imageSmoothingEnabled = false;
+  if (A.hive) { hiveOpen(spr, X, Y, c, rec, a); ctx.imageSmoothingEnabled = true; return; }
+  ctx.drawImage(spr, 0, P, 32, 32 - P, X - 16, Y - 32 + P, 32, 32 - P);                       // base ferma
+  ctx.imageSmoothingEnabled = true;
+  const fr = Math.round(s.__aim / AIM_STEP), ang = fr * AIM_STEP, ca = Math.cos(ang), sa = Math.sin(ang), back = Math.round(rec * A.rec);
+  blit(headSprite(id, c, fr), X - Math.round(sa * back), py + Math.round(ca * back), 37, 41, false, 1);   // testa girata e arretrata
+  if (A.ball) { blit(mountBall(A.ball), X, py, A.ball + 1.5, A.ball + 1.5, false, 1);              // snodo a semisfera davanti all’attacco della testa
+    pxDot(X + sa * A.ball * 0.55, py - 1 - ca * A.ball * 0.55, "#ffd27a", a, 1); ctx.globalAlpha = a; }   // spia che gira con lo snodo
+  const v0 = back - A.hb;                                            // le parti animate e le luci seguono la testa
+  LXF = { cx: X, cy: py, ca, sa, ox: -sa * v0, oy: ca * v0 };
+  ctx.save(); ctx.translate(X, py); ctx.rotate(ang); ctx.translate(0, v0); ctx.translate(-X, -py);
+  try {
+    if (id === "sky") { light(x - 5, g - 27, 12, "#ffb070", 0.7 * a); light(x + 5, g - 27, 12, "#ffb070", 0.7 * a); }
+    else if (id === "vortex") {
+      for (let k = 0; k < 10; k++) { const t = (clock * 0.9 + k / 10) % 1, an = clock * 4 + k * 2.4 + t * 5, rr = 7 * (1 - t);
+        ctx.fillStyle = k % 3 ? c : "#ffe0ff"; ctx.globalAlpha = a * (0.3 + 0.7 * t); ctx.fillRect(Math.round(x + Math.cos(an) * rr) - 1, Math.round(g - 19 + Math.sin(an) * rr * 0.9) - 1, 1, 1); }
+      ctx.globalAlpha = a; light(x, g - 19, 26, c, 0.7 * a);
+    } else hdTurretExtra(id, x, g, c, a, s);
+  } finally { ctx.restore(); LXF = null; ctx.globalAlpha = a; }
+  if (id === "sky") light(x, g - 5, 16, "#ffd27a", 0.45 * a);
+  if (FLASH[id] && rec > 0.35) for (const m of M.m) {                // lampo alle bocche (le stesse da cui partono i colpi; il Sky Guard spara dai due tubi)
+    const k = (rec - 0.35) / 0.65, fx = sa, fy = -ca;
+    const mx = X + m[0] * ca - (m[1] + back) * sa, my = py + m[0] * sa + (m[1] + back) * ca;
+    for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const d = Math.abs(i) + Math.abs(j); if (d <= 3) pxDot(mx + i, my + j, d <= 1 ? "#ffffff" : d <= 2 ? "#fff6b0" : A.col, a * k); }   // vampa a rombo
+    for (let i = 1; i <= 6; i++) pxDot(mx + fx * (3 + i * 2), my + fy * (3 + i * 2), i < 3 ? "#ffffff" : A.col, a * k * (1 - i / 7), 2);   // fiammata in avanti
+    for (const d of [-1, 1]) for (let i = 1; i <= 3; i++) pxDot(mx - fy * d * (3 + i * 2) + fx * i, my + fx * d * (3 + i * 2) + fy * i, A.col, a * k * (1 - i / 4), 1);   // sbuffi ai lati
+    ctx.globalAlpha = 1; light(mx + fx * 3, my + fy * 3, 36, A.col, 1.3 * k * a); light(mx, my, 12, "#ffffff", 0.9 * k * a);
+  }
+  ctx.globalAlpha = a;
+}
+function hiveOpen(spr, X, Y, c, rec, a) {         // Hive: quando lancia i droni si apre in tre sezioni, due ai lati e il tetto dietro; dentro la luce del nido
+  const o = rec > 0.7 ? (1 - rec) / 0.3 : rec / 0.7, k = Math.min(1, o) ;       // si apre in fretta e si richiude piano
+  if (k > 0.02) { ctx.globalAlpha = a * k; ctx.fillStyle = "#1a0d2a"; ctx.fillRect(X - 9, Y - 22, 18, 20); for (let i = 0; i < 6; i++) pxDot(X - 6 + (i % 3) * 6, Y - 18 + Math.floor(i / 3) * 7, i % 2 ? c : "#ffe0ff", a * k * (0.5 + 0.5 * Math.sin(clock * 20 + i))); ctx.globalAlpha = 1; light(X, Y - 12, 26, c, 0.9 * k * a); ctx.globalAlpha = a; }
+  ctx.drawImage(spr, 0, 28, 32, 4, X - 16, Y - 4, 32, 4);                                       // zoccolo
+  const side = (sx, sw, dir) => { ctx.save(); ctx.translate(X + dir * 14, Y - 4); ctx.rotate(dir * 0.55 * k); ctx.translate(dir * 2 * k, 0);
+    ctx.drawImage(spr, sx, 14, sw, 14, X + (sx - 16) - (X + dir * 14), -14, sw, 14); ctx.restore(); };
+  side(0, 16, -1); side(16, 16, 1);
+  ctx.drawImage(spr, 0, 0, 32, 14, X - 16, Y - 32 - 5 * k, 32, 14);                             // tetto che si alza
+  ctx.globalAlpha = a; for (let k2 = 0; k2 < 3; k2++) { const an = clock * (2 + k2 * 0.4) + k2 * 2.1; pxDot(X + Math.cos(an) * (12 + k2 * 2), Y - 16 + Math.sin(an) * 6, k2 % 2 ? c : "#ffe0ff", a); }
+  ctx.globalAlpha = a; light(X, Y - 8, 14, c, 0.5 * a);
+}
 function hdTurret(id, x, g, c, s) {
   groundShadow(x + 3, g - 1, 15, 0.45);
+  if (s && TURRET_AIM[id] && typeof turretAimDraw === "function") { turretAimDraw(id, x, g, c, s); return; }   // 1.58.16: in battaglia la testa mira
   blit(turretSprite(id, c), x, g, 16, 32, false, 1);
   const a = ctx.globalAlpha;
   if (id === "sky") { light(x - 5, g - 27, 12, "#ffb070", 0.7 * a); light(x + 5, g - 27, 12, "#ffb070", 0.7 * a); light(x, g - 5, 16, "#ffd27a", 0.45 * a); }
@@ -734,7 +822,7 @@ function hdTurretExtra(id, x, g, c, a, s) {
   else if (id === "wheel") {
     pixelOrb(x, g - 15, 2, "#ff8a3d", clock);
     const F = fireGL();                          // 1.57.3 [Claude]: la fiamma sempre accesa sulla forcella in shader (una lingua sola); senza WebGL a pixel
-    if (F) F.add(x, g - 15, 4.5, a * (3.4 + 0.6 * Math.sin(clock * 9)), 0, -1);
+    if (F) { const q = LXF ? rotPt(x, g - 15) : { x, y: g - 15 }; F.add(q.x, q.y, 4.5, a * (3.4 + 0.6 * Math.sin(clock * 9)), LXF ? LXF.sa : 0, LXF ? -LXF.ca : -1); }
     else pixelFlame(x, g - 17, 8 + 3 * Math.sin(clock * 9), 3, a, 7);
     light(x, g - 17, 26, "#ff8a3d", 0.8 * a);
   } else if (id === "hive") {
@@ -882,7 +970,7 @@ drawGround = function drawGround() {                          // HD-2D: piattafo
   }
   blit(HD.ground, 0, GROUND_Y, 0, 0, false, 1);
   for (let i = 0; i < 4; i++) {
-    if (slots[i]) continue;
+    if (slots[i] || !MENU_STATES.includes(state)) continue;       // in battaglia dalla 1.58.16 al posto del riquadro c’è la botola (hatch)
     ctx.fillStyle = "rgba(10,7,22,0.5)"; ctx.fillRect(SLOT_X[i] - 10, GROUND_Y - 4, 20, 4);
     ctx.setLineDash([2, 2]); ctx.lineWidth = 1; ctx.strokeStyle = "#5a6aa0"; ctx.strokeRect(SLOT_X[i] - 10, GROUND_Y - 8, 20, 8); ctx.setLineDash([]);
   }
@@ -1422,17 +1510,17 @@ cardBadge = function cardBadge(o, cx, cy, c, label) { light(cx, cy, 40, c, 0.45)
 
 // TURRET_ART: voci della grafica HD-2D (11)
 Object.assign(TURRET_ART, {
-  sky(x, g, c) { hdTurret("sky", x, g, c); },   // HD-2D: sprite in TURRET_GRID
+  sky(x, g, c, s) { hdTurret("sky", x, g, c, s); },   // HD-2D: sprite in TURRET_GRID
   laser(x, g, c) { hdTurret("laser", x, g, c); },   // HD-2D: sprite in TURRET_GRID
   disr(x, g, c) { hdTurret("disr", x, g, c); },   // HD-2D: sprite in TURRET_GRID
   aero(x, g, c, s) { hdTurret("aero", x, g, c, s); },   // s: la torretta, per la direzione della canna (assente nelle tessere)   // HD-2D: sprite in TURRET_GRID
   thunder(x, g, c) { hdTurret("thunder", x, g, c); },   // HD-2D: sprite in TURRET_GRID
-  beam(x, g, c) { hdTurret("beam", x, g, c); },   // HD-2D: sprite in TURRET_GRID
-  wheel(x, g, c) { hdTurret("wheel", x, g, c); },   // HD-2D: sprite in TURRET_GRID
-  hive(x, g, c) { hdTurret("hive", x, g, c); },   // HD-2D: sprite in TURRET_GRID
-  rail(x, g, c) { hdTurret("rail", x, g, c); },   // HD-2D: sprite in TURRET_GRID
-  tesla(x, g, c) { hdTurret("tesla", x, g, c); },   // HD-2D: sprite in TURRET_GRID
-  vortex(x, g, c) { hdTurret("vortex", x, g, c); },   // HD-2D: sprite in TURRET_GRID
+  beam(x, g, c, s) { hdTurret("beam", x, g, c, s); },   // HD-2D: sprite in TURRET_GRID
+  wheel(x, g, c, s) { hdTurret("wheel", x, g, c, s); },   // HD-2D: sprite in TURRET_GRID
+  hive(x, g, c, s) { hdTurret("hive", x, g, c, s); },   // HD-2D: sprite in TURRET_GRID
+  rail(x, g, c, s) { hdTurret("rail", x, g, c, s); },   // HD-2D: sprite in TURRET_GRID
+  tesla(x, g, c, s) { hdTurret("tesla", x, g, c, s); },   // HD-2D: sprite in TURRET_GRID
+  vortex(x, g, c, s) { hdTurret("vortex", x, g, c, s); },   // HD-2D: sprite in TURRET_GRID
 });
 
 // FX: voci della grafica HD-2D (32)
@@ -2520,4 +2608,89 @@ function domeSweepFx() {
     ctx.globalAlpha = 1;
   };
 }
+// gruppo D (1.58.16) [Claude], solo disegno: botola negli slot vuoti, torretta che esce dal suolo, anello del livello, polvere e bossoli del guardiano,
+// scintille dove i suoi colpi colpiscono (la mira delle torrette sta in turretAimDraw)
+const TFX = new WeakMap();                        // per torretta: { t0: uscita dal suolo, lv: livello visto, up: istante del level up }
+function hatch(x, g, k, a) {                      // botola a filo del terreno; k: apertura (0 chiusa, 1 aperta a metà, le due ante scorrono ai lati)
+  const sl = Math.round(10 * k);
+  if (k > 0) { ctx.globalAlpha = a; ctx.fillStyle = "#07050f"; ctx.fillRect(Math.round(x) - 11, g - 1, 22, 4); }
+  for (const d of [-1, 1]) {
+    const x0 = Math.round(x) + (d < 0 ? -12 - sl : sl);
+    ctx.globalAlpha = a; ctx.fillStyle = OUTLINE; ctx.fillRect(x0, g - 2, 12, 5);
+    ctx.fillStyle = METAL.c; ctx.fillRect(x0 + 1, g - 1, 10, 3); ctx.fillStyle = METAL.d; ctx.fillRect(x0 + 1, g - 1, 10, 1);
+    ctx.fillStyle = METAL.a; ctx.fillRect(x0 + (d < 0 ? 10 : 1), g - 1, 1, 3);                   // bordo dell’anta verso il centro
+    ctx.fillStyle = "#ffd27a"; ctx.fillRect(x0 + (d < 0 ? 3 : 8), g, 1, 1);                       // spia
+  }
+  ctx.globalAlpha = 1;
+}
+{
+  const ground0 = drawGround;
+  drawGround = function drawGround() {
+    ground0();
+    if (MENU_STATES.includes(state) || typeof slots === "undefined") return;
+    for (let i = 0; i < 4; i++) if (!slots[i]) hatch(SLOT_X[i], GROUND_Y, 0, 1);              // slot vuoto: botola chiusa
+  };
+  const turret0 = drawTurret;
+  drawTurret = function drawTurret(s) {
+    let T = TFX.get(s);
+    if (!T) { if (state !== "play") { hatch(s.x, GROUND_Y, 0, 1); return; } T = { t0: clock, lv: s.level, up: -9 }; TFX.set(s, T); }   // nuova: esce quando si torna a giocare
+    if (s.level > T.lv && state === "play") { T.lv = s.level; T.up = clock; }
+    const e = clock - T.t0;
+    if (e < 1.4) {                                                    // uscita: la botola si apre a metà (0,25 s), la torretta sale (0,25-0,85 s), le ante si richiudono sotto la base
+      const op = e < 0.25 ? e / 0.25 : e < 1.0 ? 1 : 1 - (e - 1.0) / 0.4, rise = clamp((e - 0.25) / 0.6, 0, 1), ease = 1 - Math.pow(1 - rise, 3);
+      hatch(s.x, GROUND_Y, op, 1);
+      if (rise > 0) {
+        ctx.save(); ctx.beginPath(); ctx.rect(s.x - 40, 0, 80, GROUND_Y + 1); ctx.clip(); ctx.translate(0, Math.round(34 * (1 - ease)));
+        try { TURRET_ART[s.id](s.x, GROUND_Y, TYPES[s.def.type].color, s); } finally { ctx.restore(); }
+        if (rise < 1) for (let k = 0; k < 6; k++) pxDot(s.x - 10 + k * 4 + (hash2(k, Math.floor(clock * 14)) - 0.5) * 3, GROUND_Y - 2 - hash2(k + 7, Math.floor(clock * 14)) * 6, k % 2 ? "#8a94ad" : "#c9b28a", 0.7, 2);   // polvere
+        if (e > 0.8 && e < 1.1) { ctx.globalAlpha = 1; light(s.x, GROUND_Y - 8, 30, TYPES[s.def.type].color, (1.1 - e) / 0.3); }
+      }
+      ctx.globalAlpha = 1;
+      if (rise >= 1) txt("L" + s.level + (s.done ? " ★" : " " + s.used + "/3"), s.x, GROUND_Y + 18, 9, s.done ? "#ffd166" : "#9fb4d9", "center", "700");
+      return;
+    }
+    turret0(s);
+    const u = clock - T.up;
+    if (u >= 0 && u < 1.1) {                                          // level up: anello di luce a terra che si allarga e scintille che salgono lungo la torretta
+      const c = TYPES[s.def.type].color, q = u / 1.1, R = 8 + 22 * (1 - Math.pow(1 - q, 2)), al = 1 - q;
+      for (let k = 0; k < 28; k++) { const an = k / 28 * 6.283; pxDot(s.x + Math.cos(an) * R, GROUND_Y - 2 + Math.sin(an) * R * 0.28, k % 3 ? c : "#ffffff", al, 2); }
+      for (let k = 0; k < 10; k++) { const v = (q * 1.6 + k / 10) % 1, yy = GROUND_Y - 4 - v * 40;
+        pxDot(s.x + (hash2(k, 31) - 0.5) * 24, yy, k % 3 ? "#fff6b0" : c, al * (1 - v), 2); }
+      ctx.globalAlpha = 1; light(s.x, GROUND_Y - 14, 40, c, 0.9 * al);
+      if (q < 0.5) txt("LIVELLO " + s.level, s.x, GROUND_Y - 44 - q * 16, 10, "#ffd166", "center", "800");
+    }
+  };
+  // guardiano: polvere sotto i piedi quando corre (sbuffi lasciati dietro, solo disegno)
+  const DUST = [], player0 = drawPlayer; let lastX = null, lastC = 0, dustAt = 0;
+  drawPlayer = function drawPlayer() {
+    const dt = clamp(clock - lastC, 0, 0.1); lastC = clock;
+    if (state === "play" && lastX != null && dt > 0) {
+      const v = (player.x - lastX) / dt;
+      if (Math.abs(v) > 40 && Math.abs(clock - dustAt) > 0.045) { dustAt = clock; DUST.push({ x: player.x - Math.sign(v) * 5, y: GROUND_Y - 1, d: -Math.sign(v), t0: clock, n: DUST.length + Math.floor(clock * 10) }); }
+    }
+    lastX = player.x;
+    for (let i = DUST.length - 1; i >= 0; i--) { const D = DUST[i], u = (clock - D.t0) / 0.6; if (u > 1 || u < 0) { DUST.splice(i, 1); continue; }
+      for (let k = 0; k < 6; k++) {                                   // sbuffo che si allarga e sale: un nucleo chiaro e granelli attorno
+        const r = 2 + u * 5, an = hash2(D.n, k) * 6.283, px = D.x + D.d * (u * 10 + k) + Math.cos(an) * r, py = D.y - 2 - u * 7 + Math.sin(an) * r * 0.5;
+        pxDot(px, py, k % 3 ? "#a8a6b8" : "#d8c8a4", 0.85 * (1 - u), 2); }
+      pxDot(D.x + D.d * u * 10, D.y - 3 - u * 7, "#e8dcc0", 0.7 * (1 - u), 3); }
+    ctx.globalAlpha = 1;
+    player0();
+  };
+}
+Object.assign(FX, {
+  casing(o) {                                     // bossolo dorato che gira e rimbalza, sparisce sfumando
+    const a = Math.min(1, o.t / 0.3), c = Math.cos(o.rot), s = Math.sin(o.rot);
+    for (let i = -2; i <= 2; i++) { pxDot(o.x + c * i, o.y + s * i, i < 2 ? "#ffd166" : "#fff6c8", a, 1); pxDot(o.x + c * i - s, o.y + s * i + c, "#c8902e", a, 1); }   // 5 × 2 px
+    pxDot(o.x - c * 3, o.y - s * 3, "#7a4c18", a, 1); if (o.t > 0.75) { ctx.globalAlpha = 1; light(o.x, o.y, 8, "#ffd27a", 0.6); }
+    ctx.globalAlpha = 1;
+  },
+  guardSpark(o) {                                 // scintilla dell’impatto: schegge che rimbalzano indietro, lampo piccolo
+    const q = 1 - o.t / 0.2, a = 1 - q;
+    for (let k = 0; k < 7; k++) { const an = Math.atan2(-o.vy, -o.vx) + (hash2(k, Math.round(o.x)) - 0.5) * 2.4, d = 3 + q * (10 + k * 2);
+      pxDot(o.x + Math.cos(an) * d, o.y + Math.sin(an) * d, k % 2 ? o.c : "#ffffff", a, 2); pxDot(o.x + Math.cos(an) * (d - 3), o.y + Math.sin(an) * (d - 3), "#fff6b0", a * 0.6, 1); }
+    if (q < 0.5) for (let j = -2; j <= 2; j++) { pxDot(o.x + j, o.y, "#ffffff", 1 - q, 1); pxDot(o.x, o.y + j, "#ffffff", 1 - q, 1); }   // lampo a croce
+    ctx.globalAlpha = 1; light(o.x, o.y, 20, o.c, 0.9 * a); light(o.x, o.y, 8, "#ffffff", 0.8 * a);
+  },
+});
 }

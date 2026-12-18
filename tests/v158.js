@@ -157,6 +157,34 @@ const blk12 = (gfx) => {
   console.log("effetti 1.58.12 HD-2D: scia del colpo", h.tr, "· scintilla all’arrivo", h.hit, "finisce", h.hitEnd, "· dondolio del cubo", +h.sw.toFixed(3), "max", +h.swMax.toFixed(3),
     "· classica: scintilla", c.hit, "dondolio", c.sw, "· errori", h.err + c.err, ok(h.tr >= 2 && h.tr <= 5 && h.hit && h.hitEnd && h.sw > 0.02 && h.swMax <= 0.14 && !c.hit && c.sw === 0 && !h.err && !c.err));
 }
+// 1.58.16: gruppo D. Logica: i colpi partono dalla bocca delle torrette (MOUNT/muzzle), con la testa girata verso il bersaglio. Solo disegno, HD-2D: teste che
+// mirano (turretAimDraw), botola negli slot vuoti, uscita dal suolo, anello del livello, polvere del guardiano, bossoli e scintille d’impatto (entità solo in HD-2D)
+{
+  const run = (gfx) => {
+    const rec = (k) => "(window.__gd = window.__gd || {})." + k + " = (window.__gd." + k + " || 0) + 1; ";
+    const g = makeGame({ patch: (h) => GLI(P(hook(h), ["cv, tpFx, spawn,", "cv, tpFx, turretMuzzle, MOUNT, slots: () => slots, player: () => player, newTurret, GROUND_Y, spawn,"],
+      ...(gfx === "hd2d" ? [["function turretAimDraw(id, x, g, c, s) {", "function turretAimDraw(id, x, g, c, s) { " + rec("mira")], ["function hatch(x, g, k, a) {", "function hatch(x, g, k, a) { if (k > 0) " + rec("aperta") + " else " + rec("chiusa")],
+        ["if (u >= 0 && u < 1.1) {", "if (u >= 0 && u < 1.1) { " + rec("livello")], ["DUST.push({", rec("polvere") + "DUST.push({"]] : []))), settings: { graphics: gfx, bloom: false } }), X = g.win.__x;
+    g.key("Enter"); g.frame();
+    const R = {}, S = X.slots();
+    X.spawn({ enemy: "brute", x: 300 }); const e = X.enemies()[X.enemies().length - 1]; e.hp = e.maxHp = 1e9; e.speed = 0; e.curSpeed = 0;
+    X.spawnEnt({ dead: false, update() { e.x = 300; e.y = 360; e.hp = 1e9; }, draw() {} });
+    const rail = X.newTurret("rail", 0), m0 = X.turretMuzzle(rail, 0, null), m1 = X.turretMuzzle(rail, 0, e), M = X.MOUNT.rail;
+    R.bocca = Math.abs(m0.x - rail.x) < 1e-9 && Math.abs(m0.y - (X.GROUND_Y - M.py + M.m[0][1])) < 1e-9 && m1.x > rail.x + 10 && m1.y > m0.y;   // dritta e girata a destra
+    S[0] = rail; S[3] = null;
+    const seen = new Set(X.ents()); let cas = 0, spk = 0;
+    for (let i = 0; i < 60; i++) { g.frame(); for (const o of X.ents()) if (!seen.has(o)) { seen.add(o); if (o.rot != null && o.n != null) cas++; if (o.kind != null && Math.abs(o.t - 0.2) < 0.06) spk++; } }
+    R.cas = cas; R.spk = spk;
+    for (let i = 0; i < 60; i++) g.frame();       // l’uscita dal suolo è finita
+    S[0].level++; g.frame(); g.frame();
+    X.player().targetX = 40; for (let i = 0; i < 10; i++) g.frame();
+    R.d = Object.assign({}, g.win.__gd || {}); R.err = g.errors.length; return R;
+  };
+  const h = run("hd2d"), c = run("classic"), d = h.d;
+  console.log("gruppo D (1.58.16) bocca del Railgun:", h.bocca, c.bocca, "· HD-2D mira", d.mira || 0, "botola chiusa", d.chiusa || 0, "aperta", d.aperta || 0, "livello", d.livello || 0, "polvere", d.polvere || 0,
+    "bossoli", h.cas, "scintille", h.spk, "· classica bossoli", c.cas, "scintille", c.spk, "· errori", h.err + c.err,
+    ok(h.bocca && c.bocca && d.mira && d.chiusa && d.aperta && d.livello && d.polvere && h.cas && h.spk && c.cas + c.spk === 0 && !h.err && !c.err));
+}
 // 1.58.15: gruppo C. Scuotimento dello schermo (in tutte e due le grafiche, spento dalle Opzioni) all’ingresso dei boss; in HD-2D crepe della cupola
 // sotto il 30%, allarme sotto il 25%, onda di luce dopo un’ondata ripulita (quando si torna a giocare), crollo alla sconfitta, fuochi alla vittoria
 {

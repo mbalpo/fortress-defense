@@ -486,6 +486,21 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
     lungo il bordo della cupola da sinistra a destra in 1,4 s, con il bordo acceso dietro e scintille che salgono; parte quando si torna a giocare (dopo le carte;
     in Protezione planetaria a ogni ondata ripulita). Prima più tenue, si confondeva con il lampo che gira sul bordo. **Sconfitta**: la cupola si spegne e il bordo
     si spezza in 30 pezzi che cadono e alzano polvere. **Vittoria**: sopra “LIVELLO SUPERATO” cinque razzi a turno con fuochi a pixel (ingranditi dopo la prima prova).
+  - **Gruppo D, torrette e guardiano (1.58.16)**: scelte di Claude dentro le indicazioni di Marco, approvate con l’anteprima. **Botola** negli slot vuoti (al posto del
+    riquadro tratteggiato, solo in battaglia). **Uscita dal suolo**: la botola si apre a metà, la torretta sale in 0,6 s alzando polvere, le ante si richiudono sotto la base;
+    una torretta presa nelle carte esce quando si torna a giocare (anche quelle di partenza e quelle di una partita ripresa). **Level up**: anello di luce a terra nel colore
+    del tipo, scintille che salgono, “LIVELLO N” per mezzo secondo. **Mira**: Railgun, Sky Guard, Teslacoil, Beam, Firewheel e Vortex Gun girano la testa verso il bersaglio
+    del prossimo colpo (come l’Aeroblast); senza bersaglio tornano dritte piano. Railgun, Sky Guard e Teslacoil **[deciso]** (Marco, ritocco: “montate su una semisfera
+    che ruota sulla base”, la Teslacoil come un cannone, senza deformazioni): snodo a semisfera di metallo con una spia che gira, testa rigida sopra; rotazione massima
+    0,6 rad (Beam 0,7, Firewheel e Vortex 0,5). La testa si ridisegna a pixel per ogni angolo (passi di 0,05 rad), non si ruota come immagine. **Rinculo** lungo l’asse
+    e **lampo alla bocca** su Railgun e Sky Guard (due tubi). **Hive**: quando lancia i droni si apre in tre sezioni, due ai lati e il tetto, con il nido acceso dentro.
+    **Guardiano**: polvere sotto i piedi quando corre, bossoli dorati che rimbalzano (al massimo uno ogni 0,09 s), scintilla dove i colpi colpiscono (non per ventaglio
+    e frammenti). Bossoli e scintille sono entità di solo disegno create solo in HD-2D, senza Math.random.
+    **I colpi partono dalla bocca** **[deciso]** (Marco: “i colpi devono sempre partire dal punto corretto”, su tutte le torrette): tabella `MOUNT` in index.html
+    (perno, rotazione massima, bocche) usata dalla logica (`turretMuzzle`) e dal disegno HD-2D; anche in classica, dove la torretta non gira e la bocca può staccarsi
+    di qualche pixel dal disegno. Misura (calib2, pool completo, semi 1-30 per bot, 60 partite per livello, prima → dopo): livello 10 35% → 28%,
+    30 35% → 37%, 50 3% → 2%; dentro il rumore (circa ±7 punti con 60 partite), nessun numero della difficoltà cambiato.
+    **Punto aperto** (Marco, prova sul telefono): la distorsione delle esplosioni non gli piace; da rivedere in un lavoro a parte.
 
 - **Popup opzioni** **[deciso]** (Marco, 17/12/2026): nella schermata principale, accorpare tutte le opzioni di attivazione/disattivazione in una schermata che si apre a popup in sovraimpressione, con switch a lato del nome dell’opzione (o barra, nel caso del volume)
   Costruito nella 1.47.0 (`optionsScreen` in draw.js): pulsante “Opzioni” al posto della riga “Classica ⇄ · volume · Campioni” in fondo al menu (anche tasto O).

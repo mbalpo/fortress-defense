@@ -1719,6 +1719,33 @@ const hitSegs = (e, segs, w) => {
 // portata delle torrette (1.14.2, [deciso] Marco): si misura sempre dal punto di partenza del guardiano (centro, in basso), anche per le torrette laterali;
 // i colpi partono comunque dalla torretta e “più vicino” resta la distanza dalla torretta
 const RANGE_FROM = { x: W / 2, y: GROUND_Y - 30 };
+// 1.58.16 (Marco: “i colpi devono sempre partire dal punto corretto”): i colpi partono dalla bocca della torretta. MOUNT: perno della testa (py: px sopra
+// GROUND_Y), rotazione massima dalla verticale verso il bersaglio (0: ferma), bocche [dx, dy] dal perno con la testa dritta; aero: canna lunga len dal perno,
+// angolo come nel disegno. Lo stesso perno e la stessa rotazione li usa il disegno HD-2D (turretAimDraw); misure prese dagli sprite HD-2D [Claude]
+const MOUNT = {
+  sky: { py: 12, max: 0.6, m: [[-8, -22], [8, -22]] },
+  rail: { py: 8, max: 0.6, m: [[0, -28]] },
+  tesla: { py: 6, max: 0.6, m: [[0, -24]] },
+  beam: { py: 11, max: 0.7, m: [[0, -17]] },
+  wheel: { py: 6, max: 0.5, m: [[0, -9]] },
+  vortex: { py: 8, max: 0.5, m: [[0, -11]] },
+  laser: { py: 0, max: 0, m: [[0, -26]] },
+  hive: { py: 0, max: 0, m: [[-6, -14], [6, -14], [0, -14]] },
+  aero: { py: 12, aero: true, len: 28 },
+};
+const mountTarget = (s) => pickTargets({ x: s.x, y: s.y - 8 }, rangeOf(s), 1)[0];   // lo stesso bersaglio che il disegno segue
+function mountAng(s, t) {                         // rotazione della testa verso t (dalla verticale; per l’Aeroblast l’angolo della canna)
+  const M = MOUNT[s.id], py = GROUND_Y - M.py;
+  if (M.aero) return t ? clamp(Math.atan2(t.y - py, t.x - s.x), -Math.PI + 0.35, -0.35) : -Math.PI / 2;
+  return M.max && t ? clamp(Math.atan2(t.x - s.x, py - t.y), -M.max, M.max) : 0;
+}
+function turretMuzzle(s, k, t) {                        // bocca k (a turno se sono più d’una) con la testa girata verso t
+  const M = MOUNT[s.id]; if (!M) return { x: s.x, y: s.y - 8 };
+  const py = GROUND_Y - M.py, a = mountAng(s, t);
+  if (M.aero) return { x: s.x + Math.cos(a) * M.len, y: py + Math.sin(a) * M.len };
+  const [dx, dy] = M.m[k % M.m.length], c = Math.cos(a), n = Math.sin(a);
+  return { x: s.x + dx * c - dy * n, y: py + dx * n + dy * c };
+}
 const inReach = (e, range) => edist(e, RANGE_FROM.x, RANGE_FROM.y) <= range + e.def.r;
 function pickTargets(pos, range, n) {
   const c = [];
@@ -1755,7 +1782,8 @@ function skyFire(s) {
   if (!list.length) return false;
   const cnt = skyCount(s);
   const charged = !!kOn(s, "kTesla");
-  for (let k = 0; k < cnt; k++) Object.assign(missile(s, s.x + (k - (cnt - 1) / 2) * 6, s.y - 10, false, list[Math.floor(Math.random() * list.length)]), { charged });
+  const aim = mountTarget(s);                    // 1.58.16: dai tubi, a turno, con la testa girata verso il bersaglio
+  for (let k = 0; k < cnt; k++) { const m = turretMuzzle(s, k, aim); Object.assign(missile(s, m.x, m.y, false, list[Math.floor(Math.random() * list.length)]), { charged }); }
   return true;
 }
 const skyCount = (s) => 2 + N(s, "msl") + (has(s, "plus2") ? 2 : 0);    // missili per salva
@@ -1820,14 +1848,14 @@ function laserHit(s, e, amount, dbMul, wk, ign) {
 function laserFire(s) {
   const pos = { x: s.x, y: s.y - 8 }, t = pickTargets(pos, rangeOf(s), 1)[0];
   if (!t) return false;
-  const base = Math.atan2(t.y - pos.y, t.x - pos.x);
+  const mz = turretMuzzle(s, 0, t), base = Math.atan2(t.y - mz.y, t.x - mz.x);   // 1.58.16: dalla lente
   const dur = 2.2 * (1 + stdB(s, "dur", 0.3) * N(s, "dur")) * (has(s, "longer") ? 1.7 : 1);
   const w = 8 * (has(s, "wide") ? 2 : 1), bounces = N(s, "bounce"), dbMul = has(s, "debuffdur") ? 1.5 : 1, ign = new Map();
   // i rimbalzi valgono per il raggio principale; i mini-raggi rimbalzano solo con la chain lv3 (e solo allora pagano il −20%)
-  const rays = [{ segs: trace(pos.x, pos.y, base, bounces), dps: 20 * dmgM(s) * Math.pow(stdM(s, "bounce", 0.8), bounces), w }];
+  const rays = [{ segs: trace(mz.x, mz.y, base, bounces), dps: 20 * dmgM(s) * Math.pow(stdM(s, "bounce", 0.8), bounces), w }];
   if (has(s, "multi1")) {
     const mb = has(s, "multi3") ? bounces : 0, mdps = 20 * dmgM(s) * (has(s, "multiD") ? 0.7 : 0.4) * Math.pow(stdM(s, "bounce", 0.8), mb);
-    for (const k of [-1, 1]) rays.push({ segs: trace(pos.x, pos.y, base + k * 0.17, mb), dps: mdps, w: w * 0.6 });
+    for (const k of [-1, 1]) rays.push({ segs: trace(mz.x, mz.y, base + k * 0.17, mb), dps: mdps, w: w * 0.6 });
   }
   busy(s, 1);
   // combo: Raggi incendiari (solo il raggio principale e i suoi rimbalzi), Raggi a sciame e Raggi esplosivi (una volta per bersaglio e per raggio)
@@ -1957,7 +1985,8 @@ function aeroFire(s) {
   for (let k = 0; k < cnt; k++) {
     const t = list[k % list.length], ft = edist(t, pos.x, pos.y) / 260;
     const tx = clamp(t.x, 0, W), ty = t.y + t.curSpeed * ft;
-    spawnEnt({ x: pos.x + (k - (cnt - 1) / 2) * 5, y: pos.y, dead: false, proj: true,
+    const mz = turretMuzzle(s, k, t);                  // 1.58.16: dalla bocca della canna girata verso il suo bersaglio
+    spawnEnt({ x: mz.x + (k - (cnt - 1) / 2) * 2, y: mz.y, dead: false, proj: true,
       update(dt) {
         const d = dist(tx, ty, this.x, this.y), mv = 260 * dt;
         if (d <= mv) { this.dead = true; aeroBoom(s, tx, ty, false); } else { this.x += (tx - this.x) / d * mv; this.y += (ty - this.y) / d * mv; }
@@ -2155,7 +2184,7 @@ function beamFire(s) {
       const hit = new Set(), branches = [], ord = new Map(); this.links = [];
       for (const p of prim) {
         if (!p) continue;
-        this.links.push([pos, p]); hit.add(p); ord.set(p, 0);
+        this.links.push([turretMuzzle(s, 0, p), p]); hit.add(p); ord.set(p, 0);   // 1.58.16: il raggio parte dall’ago della parabola
         const firsts = [];
         for (let k = 0; k < forksK; k++) {
           const nx = nearestTo(p.x, p.y, 220, hit); if (!nx) break;
@@ -2201,9 +2230,10 @@ function wheelFire(s) {
   const heat = has(s, "heat") ? 1.6 : 1, launch = { hit: new Set() };     // launch.hit: nemici colpiti da tutto il lancio (Raffreddamento)
   const dur = 5 * (1 + stdB(s, "dur", 0.3) * N(s, "dur")), rad = 55 * (1 + stdB(s, "rad", 0.3) * N(s, "rad")), dps = 20 * dmgM(s) * heat;
   // radN (1.58.8, solo disegno, Marco): una sfera di fuoco in più sul bordo dell’area per ogni pila di Fiamme più ampie
-  wheelDrone(s, s.x, s.y - 14, rnd(-2.4, -0.7), { mini: false, dur, rad, dps, launch, radN: N(s, "rad") });
+  const mz = turretMuzzle(s, 0, mountTarget(s));       // 1.58.16: dalla forcella
+  wheelDrone(s, mz.x, mz.y, rnd(-2.4, -0.7), { mini: false, dur, rad, dps, launch, radN: N(s, "rad") });
   if (has(s, "mini1"))
-    for (let i = 0; i < 2; i++) wheelDrone(s, s.x, s.y - 14, rnd(-2.6, -0.5), Object.assign(wheelMini(s), { launch }));
+    for (let i = 0; i < 2; i++) wheelDrone(s, mz.x, mz.y, rnd(-2.6, -0.5), Object.assign(wheelMini(s), { launch }));
   return true;
 }
 const wheelMini = (s) => ({ mini: true, dur: 5 * (1 + stdB(s, "dur", 0.3) * N(s, "dur")), rad: 28, launch: { hit: new Set() },
@@ -2278,7 +2308,7 @@ function hiveFire(s) {
   if (!living().some((e) => inReach(e, rangeOf(s)))) return false;
   const cnt = 3 + N(s, "drone");
   // ricarica da quando finisce [deciso, Marco 06/12/2026]: ogni drone del lancio tiene occupata la torretta finché non sparisce (die)
-  for (let k = 0; k < cnt; k++) { hiveDrone(s, s.x + (k - (cnt - 1) / 2) * 12, s.y - 12, 1, 0).own = true; busy(s, 1); }
+  for (let k = 0; k < cnt; k++) { const mz = turretMuzzle(s, k, null); hiveDrone(s, mz.x, mz.y, 1, 0).own = true; busy(s, 1); }   // 1.58.16: dal nido aperto
   return true;
 }
 const HIVE_RANGE = 62;       // i droni sparano solo se un nemico è entro questa distanza
@@ -2430,7 +2460,8 @@ function hiveDrone(s, x, y, lvl, gen) {
 function railFire(s) {
   const pos = { x: s.x, y: s.y - 10 }, t = pickTargets(pos, rangeOf(s), 1)[0];
   if (!t) return false;
-  railShot(s, pos.x, pos.y, Math.atan2(t.y - pos.y, t.x - pos.x),
+  const mz = turretMuzzle(s, 0, t);                    // 1.58.16: dalla punta delle rotaie
+  railShot(s, mz.x, mz.y, Math.atan2(t.y - mz.y, t.x - mz.x),
     { pierce: 3 + stdC(s, "pierce", 1) * N(s, "pierce") + (has(s, "pen") ? 2 : 0), hits: 0, child: false });
   return true;
 }
@@ -2498,7 +2529,7 @@ function teslaTick(s, dt) {
   if (s.st.charge <= 0) {
     s.st.charge = 0;
     const t = pickTargets({ x: s.x, y: s.y - 10 }, rangeOf(s), 1)[0];
-    if (t) teslaBall(s, s.x, s.y - 18, t, N(s, "bounce"), new Set());
+    if (t) { const mz = turretMuzzle(s, 0, t); teslaBall(s, mz.x, mz.y, t, N(s, "bounce"), new Set()); }   // 1.58.16: dalla sfera
     busy(s, -1);
   }
 }
@@ -2548,7 +2579,8 @@ function vortexFire(s) {
   const cnt = has(s, "twin") ? 2 : 1;
   for (let k = 0; k < cnt; k++) {
     const t = list[k % list.length];
-    vortex(s, pos, Math.atan2(t.y - pos.y, t.x - pos.x) + (cnt === 2 && list.length < 2 ? (k ? 0.3 : -0.3) : 0), t);
+    const mz = turretMuzzle(s, 0, t);                  // 1.58.16: dal centro dell’anello
+    vortex(s, mz, Math.atan2(t.y - mz.y, t.x - mz.x) + (cnt === 2 && list.length < 2 ? (k ? 0.3 : -0.3) : 0), t);
   }
   return true;
 }
@@ -3143,6 +3175,7 @@ function giftReelEnd() {
   if (r) giftNote = { t: 3.5, gain: r.gain };
   state = "play";
 }
+let casingAt = -1, casingN = 0;                  // 1.58.16: bossoli del guardiano (solo disegno)
 function playerBullet(p, x, y, t, dmg, ang, o) {
   o = o || {};
   const manual = shotManual && !o.frag && !o.fan;   // pacco regalo: solo i proiettili diretti sparati tenendo premuto (guardiano e Clone), non ventaglio e frammenti
@@ -3167,6 +3200,14 @@ function playerBullet(p, x, y, t, dmg, ang, o) {
   const tt = tints.length > 1 ? tints[(p.st.tintN = (p.st.tintN || 0) + 1) % tints.length] : base, tint = TYPES[tt].color;
   const kind = base === "physical" ? "physical" : tt;
   const l = t ? (edist(t, x, y) || 1) : 1;
+  // 1.58.16, solo disegno: in HD-2D il guardiano espelle un bossolo ogni tanto (al massimo uno ogni 0,09 s), che rimbalza a terra (FX.casing)
+  if (FX.casing && p === player && !fan && !frag && !clone && Math.abs(clock - casingAt) > 0.09) {
+    casingAt = clock; casingN++; const k = casingN;
+    spawnEnt({ x: p.x + 3, y: y + 16, vx: 50 + (k % 5) * 14, vy: -150 - (k % 3) * 25, rot: 0, n: k, t: 0.9, dead: false,
+      update(dt) { this.t -= dt; if (this.t <= 0) { this.dead = true; return; } this.vy += 520 * dt; this.x += this.vx * dt; this.y += this.vy * dt; this.rot += this.vx * dt * 0.25;
+        if (this.y > GROUND_Y - 1) { this.y = GROUND_Y - 1; this.vy *= -0.35; this.vx *= 0.55; } },
+      draw() { FX.casing(this); } });
+  }
   spawnEnt({ x, y, vx: t ? (t.x - x) / l : Math.cos(ang), vy: t ? (t.y - y) / l : Math.sin(ang),
     t: t || null, life: fan || frag ? 0.7 : 6, hit: new Set(o.skip || []), reb: false, out: false, dead: false,
     update(dt) {
@@ -3191,6 +3232,7 @@ function playerBullet(p, x, y, t, dmg, ang, o) {
         const dmg1 = dmg;                          // Moduli 6, 13, 18 (bonus sul nemico colpito) e critico (1); senza equipaggiamento dmg non cambia
         { const gm = p.gm || 1, gh = gearHit(e), cr = GEAR.crit && Math.random() < GEAR.crit; if (gh || cr) dmg = dmg1 * (gm + gh) / gm * (cr ? 1.5 : 1); }
         this.hit.add(e); guardHit(e, dmg, false); knock(e, kb);
+        if (FX.guardSpark && !fan && !frag) spawnEnt({ x: this.x, y: this.y, vx: this.vx, vy: this.vy, c: tint, kind, t: 0.2, dead: false, update(dt) { this.t -= dt; if (this.t <= 0) this.dead = true; }, draw() { FX.guardSpark(this); } });   // 1.58.16, solo disegno (HD-2D)
         dmg = dmg1;
         if (maxHp && !e.dead) { maxHp = false; guardHit(e, Math.min(GEAR.maxHp * e.maxHp, 2 * dmg), true); }
         if (fire && !e.invis) damage(e, dmg * 0.2, "fire", true, "player");     // extra fuori dalla conversione, mai sugli invisibili [deciso, 26/11/2026]
@@ -4345,7 +4387,7 @@ resize();
    SALVATAGGIO: esporta e importa progressi e impostazioni
    File (JSON leggibile) oppure codice di testo "FD1:…" da copiare e incollare.
    ===================================================================== */
-const APP_VERSION = "1.58.15";
+const APP_VERSION = "1.58.16";
 const SAVE_GAME = "fortress-defense", SAVE_VERSION = 13, CODE_PREFIX = "FD1:";   // "fortress-defense" e "FD1:": nomi del primo nome del gioco, restano per i salvataggi già fatti (1.13.1)
 // versioni: 2: Sigilli, premi, nodi dell’albero, torrette equipaggiate · 3: equipaggiamento · 4: Sigilli maggiori · 5: blocchi (gear.lock, lk)
 // · 6: clearedEpic (livelli di Epica completati; dalle versioni precedenti si ricava dalle chiavi “e<N>” dei premi)

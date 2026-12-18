@@ -3,6 +3,24 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.58.16 — Gruppo D di effetti: torrette e guardiano; i colpi partono dalla bocca
+
+- Gruppo D dell’elenco deciso da Marco (DESIGN.md § 6, “Nuovi effetti a gruppi”), approvato con l’anteprima dopo un ritocco.
+- Solo disegno (HD-2D, `app/draw-hd2d.js`): botola negli slot vuoti, torretta che esce dal suolo, anello del level up, teste che mirano al bersaglio
+  (`turretAimDraw`, testa ridisegnata a pixel per ogni angolo con `headSprite`), snodo a semisfera per Railgun, Sky Guard e Teslacoil (ritocco di Marco), rinculo,
+  lampo alla bocca di Railgun e Sky Guard, Hive che si apre in tre sezioni, polvere del guardiano, bossoli (`FX.casing`) e scintille d’impatto (`FX.guardSpark`).
+  Le luci seguono la testa girata (`LXF` in `light`).
+- Logica (`app/index.html`): i colpi partono dalla bocca delle torrette (Marco), tabella `MOUNT` e `turretMuzzle` usate in tutte le funzioni di tiro
+  (Laser, Aeroblast, Beam, Firewheel, Hive, Railgun, Teslacoil, Vortex Gun, Sky Guard); bossoli e scintille creati solo se esiste l’effetto (HD-2D).
+  Prova: la prima versione si chiamava `muzzle` come la bocca del guardiano, dichiarata dopo, che la sostituiva (i colpi partivano da un punto sbagliato);
+  trovato dal test nuovo e rinominato. Misura in DESIGN.md (livello 10 35% → 28%, 30 35% → 37%, 50 3% → 2%, 60 partite: rumore).
+- Punto aperto (Marco): la distorsione delle esplosioni sul telefono non gli piace, da rivedere a parte.
+- Versione 1.58.16 (terzo numero: passo dello stesso blocco di lavoro).
+- Test: `npm test` tutti verdi. `tests/v158.js`: bocca del Railgun dritta e girata, in HD-2D mira, botola chiusa e aperta, level up, polvere, bossoli e scintille;
+  in classica nessuna entità nuova.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (tessere nuove `fx:casing`, `fx:guardSpark`).
+- Checklist: aggiornata (versione 145): voce del gruppo D nel gruppo “Fuoco in shader (1.57)”.
+
 ## 1.58.15 — Gruppo C di effetti: cupola e partita
 
 - Gruppo C dell’elenco deciso da Marco (DESIGN.md § 6, “Nuovi effetti a gruppi”), approvato con l’anteprima.
