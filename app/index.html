@@ -1579,7 +1579,7 @@ const typeIgnSrc = (e, src) => TURRETS[src] || src === "ranger" || src === "burn
 const finalOf = (who) => FINAL_M[who] || 1;
 function damage(e, base, type, quiet, src, ignore) {
   if (FINAL_M[src]) base *= FINAL_M[src];
-  if (e.immT > 0) return;                          // speciale energy: immune ai danni, anche da stato (1.18.0)
+  if (e.immT > 0) { if (!quiet) immuneFx(e); return; }   // speciale energy: immune ai danni, anche da stato (1.18.0); 1.58.10: increspatura sullo scudo (solo disegno)
   if (e.def.absorb && Math.random() < e.def.absorb) { if (!quiet) absorbFx(e); return; }   // disco volante: assorbe il colpo (1.19.0)
   let mult = e.def.selfRes != null && type === e.def.type ? 1 - e.def.selfRes : (e.res || RESIST[e.def.type])[type];   // nemici della Protezione planetaria: resistenza propria al loro tipo; Cristallo maggiore: profilo attivo
   if (e.adAcc) e.adAcc[type] = (e.adAcc[type] || 0) + base;           // Adattamento: danni contati prima delle resistenze
@@ -1605,9 +1605,17 @@ function damage(e, base, type, quiet, src, ignore) {
 }
 
 // effetti alla morte di un nemico (tutte le morti passano da damage)
+function immuneFx(e) {                           // 1.58.10 (solo disegno): in HD-2D un colpo annullato increspa lo scudo nel punto verso il basso (al massimo uno ogni 0,12 s)
+  if (!FX.immuneRipple || (e.immFxT || 0) > clock) return; e.immFxT = clock + 0.12;
+  const an = Math.PI * (0.25 + 0.5 * Math.random()), r = e.def.r * 1.45;
+  spawnEnt({ x: e.x + Math.cos(an) * r, y: e.y + Math.sin(an) * r, t: 0.3, dead: false, update(dt) { this.t -= dt; if (this.t <= 0) this.dead = true; }, draw() { FX.immuneRipple(this); } });
+}
 function absorbFx(e) {                          // lampo di assorbimento in un punto del disco (al massimo uno ogni 0,15 s)
   if ((e.absT || 0) > clock) return; e.absT = clock + 0.15;
-  ring(e.x + rnd(-0.7, 0.7) * e.def.box[0], e.y + rnd(-0.3, 0.3) * e.def.box[1], 16, "#fffbea", 0.3); sfx("gigante.assorbe");
+  const x = e.x + rnd(-0.7, 0.7) * e.def.box[0], y = e.y + rnd(-0.3, 0.3) * e.def.box[1];
+  ring(x, y, 16, "#fffbea", 0.3); sfx("gigante.assorbe");
+  // 1.58.10 (solo disegno): in HD-2D lo spazio viene risucchiato nel punto, con scintille che ci cadono dentro (FX.absorbPull)
+  if (FX.absorbPull) spawnEnt({ x, y, t: 0.3, seed: Math.random() * 6.28, dead: false, update(dt) { this.t -= dt; if (this.t <= 0) this.dead = true; }, draw() { FX.absorbPull(this); } });
 }
 function onDeath(e) {
   if (e.def.special === "husk") shells.push({ x: e.x, y: e.y, r: e.def.r + 3, t: SPECIAL.husk, max: SPECIAL.husk });   // speciale physical: guscio invincibile
@@ -3867,6 +3875,7 @@ function domeHit(e) {
   if (Math.random() < TREE_VAL.ignore * treeLv("barrier:ignore")) { ring(e.x, Math.min(e.y, GROUND_Y), 18, "#c9a2ff", 0.3); return; }   // colpo ignorato (albero)
   if (AB.reflectT > 0) damage(e, dmg * AB.reflectK, "force", false, "dome");    // Barriera riflettente
   if (domeImmT > 0) { ring(e.x, Math.min(e.y, GROUND_Y), 20, "#e8eefc", 0.35); return; }   // Modulo 14: immunità sotto il 20%
+  if (FX.shock) shockFx(e.x, Math.min(e.y, GROUND_Y), e.boss ? 34 : 22, e.boss ? 0.9 : 0.55);   // 1.58.10 (solo disegno): urto dove il nemico colpisce la cupola
   domeHp -= dmg; domeFlash = 0.25; domeSince = 0; sfx("cupola", e.boss ? 3 : e.def.special === "kami" ? 2 : 1); vibe("barrier");
   if (GEAR.lowImm && !lowImmUsed && domeHp > 0 && domeHp < 0.2 * domeMax) { lowImmUsed = true; domeImmT = GEAR.lowImm; ring(DOME.cx, DOME.cy, DOME.ry, "#e8eefc", 0.8); }
   ring(e.x, Math.min(e.y, GROUND_Y), 22, "#7fe8ff", 0.3);
@@ -4290,7 +4299,7 @@ resize();
    SALVATAGGIO: esporta e importa progressi e impostazioni
    File (JSON leggibile) oppure codice di testo "FD1:…" da copiare e incollare.
    ===================================================================== */
-const APP_VERSION = "1.58.9";
+const APP_VERSION = "1.58.10";
 const SAVE_GAME = "fortress-defense", SAVE_VERSION = 13, CODE_PREFIX = "FD1:";   // "fortress-defense" e "FD1:": nomi del primo nome del gioco, restano per i salvataggi già fatti (1.13.1)
 // versioni: 2: Sigilli, premi, nodi dell’albero, torrette equipaggiate · 3: equipaggiamento · 4: Sigilli maggiori · 5: blocchi (gear.lock, lk)
 // · 6: clearedEpic (livelli di Epica completati; dalle versioni precedenti si ricava dalle chiavi “e<N>” dei premi)

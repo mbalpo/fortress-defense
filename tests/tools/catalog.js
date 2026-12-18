@@ -391,6 +391,8 @@ function tiles(M) {
     aeroBomb: ["FX.aeroBomb({ x: 0, y: 2 });", [-10, -10, 20, 20], 4],
     aeroShard: ["FX.aeroShard({ x: 0, y: 0 }); FX.aeroShard({ x: 0, y: 7, a: 0, life: 1, force: true });", [-10, -10, 20, 24], 4],
     shock: ["FX.ring({ t: 0.35 - (T % 0.7) }, 0, 0, 30, TYPES.physical.color, 0.35); const o = { x: 0, y: 0, r: 30, k: 1, t: 0.35 - (T % 0.7) }; if (o.t > 0) FX.shock(o);", [-36, -36, 72, 72], 2],
+    immuneRipple: ["const o = { x: 0, y: 0, t: 0.3 - (T % 0.6) }; if (o.t > 0) FX.immuneRipple(o);", [-24, -24, 48, 48], 2.5],
+    absorbPull: ["FX.ring({ t: 0.3 - (T % 0.6) }, 0, 0, 16, \"#fffbea\", 0.3); const o = { x: 0, y: 0, seed: 0.5, t: 0.3 - (T % 0.6) }; if (o.t > 0) FX.absorbPull(o);", [-30, -24, 60, 48], 2.5],
     forcePush: ["const o = { x: 0, y: 4, r: 12, t: 0.25 - (T % 0.5) }; if (o.t > 0) FX.forcePush(o);", [-16, -16, 32, 28], 3],
     salvoShock: ["const o = { x: -12, y: 0, dir: 1, t: 0.3 - (T % 0.6) }; if (o.t > 0) FX.salvoShock(o);", [-20, -16, 44, 32], 3],
     aeroMine: ["FX.aeroMine({ x: 0, y: 0, age: T });", [-10, -10, 20, 20], 4],

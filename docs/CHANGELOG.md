@@ -3,6 +3,19 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.58.10 — Terzo blocco di effetti: boss giganti, nemici maggiori, barriera, torrette e guardiano
+
+- Effetti scelti da Marco dall’elenco di Claude, ognuno con l’anteprima. DESIGN.md § 6, “Terzo blocco di effetti (1.58.10)”.
+- `app/index.html` (solo disegno): `absorbFx` con `FX.absorbPull`, `immuneFx` (colpi annullati dall’immunità) con `FX.immuneRipple`, `shockFx` in `domeHit`.
+  `app/draw-hd2d.js`: `giantBehind` (fiamme del meteorite in shader sul contorno `hdRockR`), bordo arroventato in `hdGiant`, `prismRay`, `absorbPull` e `immuneRipple` nuovi,
+  `deflectOrb`, `regenCables`, `domeGas`, `domeAura`, `teslaBall`, `aeroMine`, `hiveSparks`, frenesia in `guardianShape`.
+  Prove: coda del meteorite a file (tolta), fiamme su un cerchio poi sul contorno, bordo arroventato prima di 6 px poi di 20; risucchio del disco prima largo e torto, poi locale.
+- Versione 1.58.10 (terzo numero: passo dello stesso blocco). Nessuna regola cambia.
+- Test: `npm test` tutti verdi; `tests/v158.js` controlla meteorite, Prisma (una sola onda), disco (risucchio piccolo senza torsione), immunità (danno sempre annullato),
+  lente, cavi, gas, bordo, urto sulla cupola, fulmine globulare, mina (solo armandosi), Droni statici e frenesia.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (tessere nuove `fx:absorbPull` e `fx:immuneRipple`).
+- Checklist: aggiornata (versione 139): voci del blocco 1.58.10 nel gruppo “Fuoco in shader (1.57)”.
+
 ## 1.58.9 — Secondo blocco di effetti: Barriera Repulsiva, nemici in fiamme, esplosioni, calore sui raggi, effetti minori
 
 - Effetti scelti da Marco dall’elenco di Claude, ognuno con l’anteprima. DESIGN.md § 6, “Secondo blocco di effetti (1.58.9)”.

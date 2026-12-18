@@ -416,6 +416,17 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
     col Raggio amplificato; il Campo laser tiene il suo. Al massimo 8 raggi col calore per fotogramma, i più forti.
   - **Effetti minori**: lente sul colpo caricato del guardiano; lo sfondo nella bolla del ranger Gamma si ingrandisce e ondeggia; l’aria crepita attorno alla Sfera statica
     e alle sfere del Thunderbolt; miccia dell’Aeroblast e sfere della Firewheel come fiammelle in shader (ruota centrale invariata).
+- **Terzo blocco di effetti (1.58.10)** **[deciso]** (Marco, 18/12/2026: dall’elenco di Claude “Meteorite in fiamme”, “Raggio del Prisma”, “Disco che assorbe”,
+  poi “Nemici maggiori”, “Barriera”, “Torrette e guardiano”; ogni effetto approvato con l’anteprima). Solo disegno, in HD-2D; distorsioni e fiamme in shader
+  solo con WebGL; grafica classica invariata. Scelte di Claude salvo dove indicato:
+  - **Meteorite in fiamme** (boss physical): corona di fiamme in shader in due file sul bordo alto, che segue il contorno vero della roccia (Marco), più alta al centro;
+    bordo arroventato (Marco): fascia di 20 px dal giallo al rosso cupo lungo il contorno alto (anche senza WebGL); calore sopra il meteorite. Provata e tolta una coda a file.
+  - **Raggio del Prisma** (gigante e maggiore, anche da invisibile): calore lungo il fascio e un’onda d’urto dove tocca, una per raggio (più piccola per il maggiore).
+  - **Disco che assorbe**: risucchio solo locale nel punto, senza torsione (Marco: la forma della navicella non cambia), con scintille elettriche a spirale.
+  - **Nemici maggiori**: lente sulla sfera del Riflesso; increspatura sullo scudo dell’immunità a ogni colpo annullato (al massimo una ogni 0,12 s); calore lungo i cavi dell’Artiglio.
+  - **Barriera**: l’aria gelata della Congelante trema lungo l’arco; le scintille delle abilità attive increspano il bordo; piccola onda d’urto dove un nemico colpisce
+    la cupola (più forte per i boss; non se il colpo è annullato).
+  - **Torrette e guardiano**: crepitio attorno al fulmine globulare del Teslacoil e ai Droni statici; increspatura quando una mina si arma; in frenesia l’aria tremola attorno al guardiano.
   - **A pixel del gioco**: lo spostamento si calcola al centro di ogni pixel del gioco e si arrotonda a pixel interi, così la deformazione va a scalini.
   - **L’HUD non si deforma**: in alto fino a 56–76 px, in basso da 572–584 px (etichette delle torrette, Cupola).
   **Ripiego**: in classica, senza WebGL o col contesto perso, le fiamme a pixel della 1.54.0 (scia), della 1.47.0 (fiammata) e di prima (Area infuocata); il catalogo grafico, fatto in Node

@@ -83,6 +83,33 @@ const vortexAt = (X, o) => X.spawnEnt(Object.assign({ spin: 0, dead: false, upda
   console.log("classica con WebGL: nessuna composizione, buco nero senza errori", X.BLOOM, g.errors.length, ok(X.BLOOM === null && !g.errors.length));
 }
 // 1.58.8: blocco di effetti (solo disegno, HD-2D con WebGL): Doppia scarica più forte, Campo attrattivo (stretta), Collasso crescente,
+// 1.58.10: boss giganti (meteorite: fiamme sul contorno della roccia, calore; raggio del Prisma: calore e una sola onda; disco: risucchio locale piccolo),
+// nemici maggiori (lente del Riflesso, increspatura dell’immunità, calore dei cavi), barriera (gas, bordo delle abilità, urto sulla cupola),
+// torrette e guardiano (fulmine globulare, mina che si arma, frenesia, Droni statici)
+{
+  const g = makeGame({ patch: (h) => GLI(P(hook(h), ["cv, tpFx, spawn,", "cv, tpFx, absorbFx, damage, domeHit, AB: () => AB, player: () => player, spawn, FIRE: () => FIRE,"])), settings: { graphics: "hd2d", bloom: false } }), X = g.win.__x, B = X.BLOOM, F = X.FIRE();
+  g.key("Enter"); g.frame();
+  const Wp = spyOn(B, "warp"), Sg = spyOn(B, "seg"), Fa = []; { const add = F.add; F.add = function (...a) { Fa.push(a); return add.apply(this, a); }; }
+  const one = (draw) => { const o = { dead: false, update() {}, draw }; X.spawnEnt(o); Wp.length = 0; Sg.length = 0; Fa.length = 0; g.frame(); o.dead = true; return { w: Wp.filter((a) => a[0] === 100 && a[1] === 200), sg: Sg.slice(), s: Sg.length, f: Fa.slice() }; };
+  const foe = (x, y) => { X.spawn({ enemy: "brute", x }); const e = X.enemies()[X.enemies().length - 1]; e.y = y; e.hp = e.maxHp = 1e9; e.speed = 0; e.curSpeed = 0; return e; };
+  const m = foe(180, 470); m.def = Object.assign({}, m.def, { giant: true, look: "bigrock", r: 180 }); Fa.length = 0; Sg.length = 0; g.frame();
+  const mf = Fa.filter((a) => Math.hypot(a[0] - m.x, a[1] - m.y) < 200), onRim = mf.length >= 25 && mf.every((a) => { const q = Math.hypot(a[0] - m.x, a[1] - m.y) / 180; return q > 0.75 && q < 1.08; }), met = onRim && Sg.filter((a) => a[0] === m.x).length === 1; m.hp = 0; g.frame();
+  const ray = { x: 177, t: 0.75, y0: 150, y1: 310, boss: null }, atR = () => X.ents().filter((o) => o.x === 177 && o.y === 310 && o.k != null).length;
+  const r1 = one(function () { X.FX.prismRay(ray); }), sh1 = atR(); one(function () { X.FX.prismRay(ray); }); const sh2 = atR();
+  const d = foe(181, 260); d.def = Object.assign({}, d.def, { box: [150, 55] }); const n0 = X.ents().length; X.absorbFx(d); const ab = X.ents().slice(n0).find((o) => o.seed != null);
+  Wp.length = 0; g.frame(); const aw = Wp.filter((a) => ab && Math.abs(a[0] - ab.x) < 1 && Math.abs(a[1] - ab.y) < 1), local = aw.length > 0 && aw.every((a) => a[2] <= 11 && a[4] === 0);
+  const im = foe(80, 250); im.immT = 5; const n1 = X.ents().length; X.damage(im, 5, "physical", false, "laser"); X.damage(im, 5, "physical", false, "laser"); const rip = X.ents().slice(n1).filter((o) => Math.hypot(o.x - im.x, o.y - im.y) < 40 && o.t != null).length, hp = im.hp === 1e9;
+  const lens = one(function () { X.FX.deflectOrb({ x: 100, y: 200, color: "#ffffff" }); }).w.length, cab = one(function () { d.rgTg = [im]; X.FX.regenCables(d); }).sg.filter((a) => a[0] === d.x && a[2] === im.x).length;
+  const A = X.AB(); A.gasT = 5; A.gasH = 40; A.burnT = 5; A.burnDps = 0; Wp.length = 0; Sg.length = 0; g.frame(); const gas = Sg.length >= 6, aura = Wp.length >= 6; A.gasT = 0; A.burnT = 0;
+  const n2 = X.ents().length; im.x = 133; im.y = 470; im.dmg = 0.001; X.domeHit(im); const hit = X.ents().slice(n2).filter((o) => o.x === 133 && o.k != null).length;
+  const tb = one(function () { X.FX.teslaBall({ x: 100, y: 200, age: 1 }); }).w.length, mn = one(function () { X.FX.aeroMine({ x: 100, y: 200, age: 0.1 }); }).w.length, mn2 = one(function () { X.FX.aeroMine({ x: 100, y: 200, age: 2 }); }).w.length;
+  const hs = one(function () { X.FX.hiveSparks({ x: 100, y: 200, lvl: 2 }); }).w.length;
+  const p = X.player(); Sg.length = 0; g.frame(); const fz0 = Sg.length; p.st.frenzyT = 5; Sg.length = 0; g.frame(); const fz = Sg.length - fz0; p.st.frenzyT = 0;
+  for (const e of X.enemies()) e.hp = 0;
+  const ok10 = met && r1.sg.filter((a) => a[0] === 177).length === 1 && sh1 === 1 && sh2 === 1 && local && rip === 1 && hp && lens === 1 && cab === 1 && gas && aura && hit === 1 && tb === 1 && mn === 1 && mn2 === 0 && hs === 1 && fz === 1 && !g.errors.length;
+  console.log("effetti 1.58.10: meteorite", mf.length, onRim, "· prisma", r1.sg.filter((a) => a[0] === 177).length, sh1, sh2, "· disco locale", local, "· immunità", rip, hp, "· lente", lens, "cavi", cab, "· gas", gas, "bordo", aura, "cupola", hit,
+    "· teslacoil", tb, "mina", mn, mn2, "droni", hs, "frenesia", fz, "· errori", g.errors.length, ok(ok10));
+}
 // 1.58.9: Barriera Repulsiva (onda che spinge lo spazio: 7 punti sul fronte, solo quelli dentro lo schermo), nemici in fiamme (una lingua per sorgente, anche sui giganti; niente fiamme nei pixel del teletrasporto),
 // calore lungo i raggi di Laser e Beam (seg, mai sul Campo laser, che ha il suo), lenti della bolla Gamma e del colpo caricato, crepitio delle sfere elettriche
 {
