@@ -56,6 +56,10 @@ const vortexAt = (X, o) => X.spawnEnt(Object.assign({ spin: 0, dead: false, upda
     const iA = Wp.find((a) => a[0] === 100 && a[1] === 400), iB = Wp.find((a) => a[0] === 250 && a[1] === 200);
     console.log("varchi: ingresso risucchia", iA && iA[5] > 0, "· uscita espelle", iB && iB[5] < 0, "· girano al contrario", iA && iB && iA[4] * iB[4] < 0,
       ok(iA && iB && iA[5] > 0 && iB[5] < 0 && iA[4] * iB[4] < 0)); }
+  // 1.58.5: Campo laser, calore lungo il raggio solo col laser
+  { const Hz = spyOn(B, "haze"), mk = (lz) => { const o = { y: 450, t: 5, age: 1, lz, dead: false, update() {}, draw() { X.FX.disrField(this, 180, 560, 21); } }; X.spawnEnt(o); Hz.length = 0; g.frame(); o.dead = true; return Hz.filter((a) => a[0] === 450).length; };
+    const no = mk(null), si = mk({ segs: [{ x1: 14, y1: 450, x2: 346, y2: 450 }], w: 8 });
+    console.log("Campo laser: calore attorno al raggio", si, "· campo senza laser", no, ok(si === 1 && no === 0)); }
   X.spawnEnt({ x: 0, y: 330, t: 5, age: 0.1, dead: false, update() {}, draw() { X.FX.disrField(this, 180, 560, 21); } });
   Bd.length = 0; g.frame();
   console.log("campo ancora in formazione (droni in volo): nessuna fascia per lui", Bd.filter((a) => a[0] === 330).length, ok(!Bd.some((a) => a[0] === 330)));

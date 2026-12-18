@@ -3,6 +3,18 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.58.5 — Campo del Disruption Drone: droni che si aprono, calore del Campo laser
+
+- Richieste di Marco (DESIGN.md § 6, “Campo del Disruption Drone e Campo laser”): in HD-2D niente bordo tratteggiato e droni che si aprono in altezza
+  fino a coprire il campo (tutti i campi); nel Campo laser, con WebGL, l’aria tremola attorno al raggio, più forte vicino. Prove: calore solo attorno al
+  raggio, poi più alto, poi forte vicino al raggio con i droni aperti.
+- `app/bloom.js`: calore lungo una riga (`haze`, uniform `hz`); fasce e calore si fermano ai lati dello schermo. `app/index.html`: `bloomHaze`.
+  `app/draw-hd2d.js`: `disrField` senza bordo, droni aperti con la colonna, calore col laser. Scelte di Claude.
+- Versione 1.58.5 (terzo numero: passo dello stesso blocco). Nessuna regola cambia.
+- Test: `npm test` tutti verdi; `tests/v158.js` controlla anche il calore (solo col laser). Prova nel browser con WebGL vero.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (nel catalogo HD-2D il campo ha i droni aperti e niente bordo).
+- Checklist: aggiornata (versione 134): voci del campo con i droni aperti e del Campo laser nel gruppo “Fuoco in shader (1.57)”.
+
 ## 1.58.4 — Scarica distruttiva del Disruption Drone con la distorsione
 
 - Richiesta di Marco (DESIGN.md § 6, “Scarica distruttiva”): in HD-2D con WebGL lo spazio implode sul nemico e poi esplode in un’onda; l’anello resta.

@@ -4277,7 +4277,7 @@ resize();
    SALVATAGGIO: esporta e importa progressi e impostazioni
    File (JSON leggibile) oppure codice di testo "FD1:…" da copiare e incollare.
    ===================================================================== */
-const APP_VERSION = "1.58.4";
+const APP_VERSION = "1.58.5";
 const SAVE_GAME = "fortress-defense", SAVE_VERSION = 13, CODE_PREFIX = "FD1:";   // "fortress-defense" e "FD1:": nomi del primo nome del gioco, restano per i salvataggi già fatti (1.13.1)
 // versioni: 2: Sigilli, premi, nodi dell’albero, torrette equipaggiate · 3: equipaggiamento · 4: Sigilli maggiori · 5: blocchi (gear.lock, lk)
 // · 6: clearedEpic (livelli di Epica completati; dalle versioni precedenti si ricava dalle chiavi “e<N>” dei premi)
@@ -4420,6 +4420,10 @@ function bloomWarp(x, y, r, k, sw, pull) {
 // campo a fascia (1.58.0, Disruption Drone): y del centro, mezza altezza, forza 0–1
 function bloomBand(y, hh, k) {
   if (BLOOM && BLOOM.ok && state === "play") BLOOM.band(y, hh, k, clock);
+}
+// calore lungo una riga orizzontale (1.58.5, Campo laser): y, mezza altezza, forza 0–1
+function bloomHaze(y, hh, k) {
+  if (BLOOM && BLOOM.ok && state === "play") BLOOM.haze(y, hh, k, clock);
 }
 function bloomRender(drawMs) {
   let fx = 0, shown = false;

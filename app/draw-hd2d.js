@@ -1525,24 +1525,36 @@ Object.assign(FX, {
   laserSpin(o, rays) {                           // combo Laser del guardiano · laser rotante
     for (const r of rays) for (const g of o.segs(r)) hdBeam(g.x1, g.y1, g.x2, g.y2, TYPES.energy.color, r.w * 0.45, 1);
   },
-  disrField(o, x0, y0, hh) {                     // Disruption Drone · due droni volano ai lati e tra loro si forma il campo; HD-2D: fascia a righe che scorrono, bordi a pixel
+  // dalla 1.58.5 (Marco): niente bordo tratteggiato; arrivati ai lati i droni si aprono in altezza fino a coprire il campo, con un emettitore tra le due metà [Claude]
+  disrField(o, x0, y0, hh) {                     // Disruption Drone · due droni volano ai lati e tra loro si forma il campo; HD-2D: fascia a righe che scorrono
     const k = clamp(o.age / 0.4, 0, 1), a = clamp(o.t / 0.6, 0, 1), c = TYPES.force.color;
     if (k >= 1) {
       const f = clamp((o.age - 0.4) / 0.2, 0, 1) * a, off = Math.floor(o.age * 30) % 6;
       ctx.globalAlpha = 0.12 * f; ctx.fillStyle = c; ctx.fillRect(0, o.y - hh, W, hh * 2);
       ctx.globalAlpha = 0.22 * f;
       for (let yy = o.y - hh + off; yy < o.y + hh; yy += 6) ctx.fillRect(0, Math.round(yy / FXP) * FXP, W, FXP);   // righe che scorrono
-      const sh = Math.floor(o.age * 40) % 8;
-      for (const yy of [o.y - hh, o.y + hh]) for (let xx = -8 + sh; xx < W; xx += 8) { ctx.globalAlpha = f; ctx.fillStyle = (xx / 8 | 0) % 2 ? "#ffffff" : c; ctx.fillRect(Math.round(xx / FXP) * FXP, Math.round(yy / FXP) * FXP, FXP * 2, FXP); }
       ctx.globalAlpha = 1;
       for (let xx = 30; xx < W; xx += 75) light(xx, o.y, hh * 2.2, c, 0.35 * f);
       if (typeof bloomBand === "function") bloomBand(o.y, hh, f);   // 1.58.0 [Claude]: con la composizione WebGL l’immagine ondeggia dentro il campo
+      if (o.lz && typeof bloomHaze === "function") bloomHaze(o.y, hh, f);   // 1.58.5 [Claude]: Campo laser, l’aria tremola forte attorno al raggio e sfuma verso i lati del campo
     }
+    const op = k >= 1 ? Math.min(clamp((o.age - 0.4) / 0.2, 0, 1), clamp(o.t / 0.3, 0, 1)) : 0, ez = op * op * (3 - 2 * op);
+    const d = Math.round(ez * Math.max(0, hh - 3)), spr = gridSprite("disrDrone2:" + c, fineGrid(DISR_DRONE), turretPal(c));
     for (const tx of [14, W - 14]) {
-      const px = x0 + (tx - x0) * k, py = y0 + (o.y - y0) * k;
-      ctx.globalAlpha = k >= 1 ? a : 1;
-      blit(gridSprite("disrDrone2:" + c, fineGrid(DISR_DRONE), turretPal(c)), px, py, 7, 7, false, 1);
-      ctx.globalAlpha = 1; light(px, py, 16, c, 0.7 * (k >= 1 ? a : 1));
+      const px = Math.round(x0 + (tx - x0) * k), py = Math.round(y0 + (o.y - y0) * k), al = k >= 1 ? a : 1;
+      if (d > 0) {                               // emettitore tra le due metà: colonna a pixel che scorre, cuore bianco
+        const t0 = Math.floor(o.age * 24);
+        for (let yy = py - d + 1; yy < py + d; yy++) {
+          ctx.globalAlpha = al * (0.55 + 0.45 * hash2(yy, t0)); ctx.fillStyle = (yy + t0) % 3 ? c : "#e6d4ff"; ctx.fillRect(px - 2, yy, 4, 1);
+          ctx.globalAlpha = al; ctx.fillStyle = "#ffffff"; ctx.fillRect(px - 1, yy, 1, 1);
+        }
+      }
+      ctx.globalAlpha = al;
+      for (const [s, cy] of [[-1, py - d], [1, py + d]]) {   // metà di sopra e di sotto del rombo
+        ctx.save(); ctx.beginPath(); ctx.rect(px - 9, s < 0 ? cy - 9 : cy, 18, 9); ctx.clip();
+        blit(spr, px, cy, 7, 7, false, 1); ctx.restore();
+      }
+      ctx.globalAlpha = 1; light(px, py, 16 + d, c, 0.7 * al);
     }
   },
   disrBlast(o, y, hh) {                          // Disruption Drone · Esplosione finale: lampo su tutto il campo; HD-2D: lampo, schegge a pixel e luce

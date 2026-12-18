@@ -371,6 +371,13 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
 - **Scarica distruttiva (1.58.4)** **[deciso]** (Marco, 18/12/2026: “passa anche la scarica distruttiva del Disruption Drone”). In HD-2D con WebGL,
   a ogni scarica (anche la seconda di Doppia scarica) lo spazio implode sul nemico per 0,1 s (gira e si stringe) e poi esplode in un’onda che si allarga
   fino a circa tre volte e si spegne (0,4 s in tutto) **[Claude]**. L’anello viola di prima resta in tutte e due le grafiche; senza WebGL solo l’anello.
+- **Campo del Disruption Drone e Campo laser (1.58.5)** **[deciso]** (Marco, 18/12/2026: “passa anche il Campo laser”, poi “togliere il bordo tratteggiato”,
+  “i droni potrebbero aprirsi in altezza fino a coprire l’area del campo”, calore “più forte vicino al raggio”; l’apertura vale per tutti i campi: “è quello
+  che volevo”). In HD-2D: **niente bordo tratteggiato**; arrivati ai lati i **droni si aprono in altezza** (0,2 s): la punta di sopra sale e quella di sotto
+  scende fino ai margini del campo, in mezzo una colonna a pixel viola con il cuore bianco che scorre; a fine durata si richiudono **[Claude]**
+  (anche senza WebGL; anche con Campo più alto). **Campo laser** con WebGL: l’aria tremola attorno al raggio, irregolare, fino a 2 pixel sulla linea e
+  niente verso i margini **[Claude]**. Ondeggiamento del campo e calore si fermano a 22–30 px dai lati dello schermo, così le colonne dei droni restano dritte.
+  Grafica classica invariata.
   - **A pixel del gioco**: lo spostamento si calcola al centro di ogni pixel del gioco e si arrotonda a pixel interi, così la deformazione va a scalini.
   - **L’HUD non si deforma**: in alto fino a 56–76 px, in basso da 572–584 px (etichette delle torrette, Cupola).
   **Ripiego**: in classica, senza WebGL o col contesto perso, le fiamme a pixel della 1.54.0 (scia), della 1.47.0 (fiammata) e di prima (Area infuocata); il catalogo grafico, fatto in Node
