@@ -3,6 +3,16 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.58.2 — Varchi del wormhole: risucchio ed espulsione
+
+- Richiesta di Marco (DESIGN.md § 6, “Distorsione dello spazio”): in HD-2D con WebGL l’ingresso del wormhole risucchia lo spazio e l’uscita lo espelle.
+- `app/bloom.js`: la distorsione ha anche il risucchio (`pull`: positivo stringe verso il centro, negativo gonfia; prima fisso a 0,3, invariato per il buco nero).
+  `app/index.html`: `bloomWarp` lo passa. `app/draw-hd2d.js`: `portals` chiede una distorsione per varco, che pulsa piano. Scelte di Claude.
+- Versione 1.58.2 (terzo numero: passo dello stesso blocco). Nessuna regola cambia.
+- Test: `npm test` tutti verdi; `tests/v158.js` controlla anche i varchi. Prova nel browser con WebGL vero, a confronto senza.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (in Node non c’è WebGL: varchi come prima).
+- Checklist: aggiornata (versione 131): voce dei varchi del wormhole nel gruppo “Fuoco in shader (1.57)”.
+
 ## 1.58.1 — Esplosione finale del Disruption Drone con la distorsione
 
 - Richiesta di Marco (DESIGN.md § 6, “Distorsione dello spazio”): in HD-2D con WebGL l’esplosione finale scuote lo spazio nella fascia e la deformazione

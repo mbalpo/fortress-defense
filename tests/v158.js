@@ -50,6 +50,12 @@ const vortexAt = (X, o) => X.spawnEnt(Object.assign({ spin: 0, dead: false, upda
   const bl = (t) => { const o = { t, dead: false, update() {}, draw() { X.FX.disrBlast(this, 400, 21); } }; X.spawnEnt(o); Bd.length = 0; g.frame(); o.dead = true; return Bd.find((a) => a[0] === 400); };
   const b0 = bl(0.35), b1 = bl(0.1);
   console.log("esplosione finale: fascia forte all’inizio", b0 && +b0[2].toFixed(2), "· poi più larga e più debole", b1 && b1[1] > b0[1] && b1[2] < b0[2], ok(b0 && b0[2] > 1.2 && b0[1] === 21 && b1 && b1[1] > 21 && b1[2] < b0[2]));
+  // 1.58.2: varchi del wormhole, l’ingresso risucchia (pull positivo), l’uscita espelle (negativo) e gira al contrario
+  { const A = { x: 100, y: 400 }, Bq = { x: 250, y: 200 }, o = { t: 3, dead: false, update() {}, draw() { X.FX.portals(this, A, 22, Bq); } }; X.spawnEnt(o);
+    Wp.length = 0; g.frame(); o.dead = true;
+    const iA = Wp.find((a) => a[0] === 100 && a[1] === 400), iB = Wp.find((a) => a[0] === 250 && a[1] === 200);
+    console.log("varchi: ingresso risucchia", iA && iA[5] > 0, "· uscita espelle", iB && iB[5] < 0, "· girano al contrario", iA && iB && iA[4] * iB[4] < 0,
+      ok(iA && iB && iA[5] > 0 && iB[5] < 0 && iA[4] * iB[4] < 0)); }
   X.spawnEnt({ x: 0, y: 330, t: 5, age: 0.1, dead: false, update() {}, draw() { X.FX.disrField(this, 180, 560, 21); } });
   Bd.length = 0; g.frame();
   console.log("campo ancora in formazione (droni in volo): nessuna fascia per lui", Bd.filter((a) => a[0] === 330).length, ok(!Bd.some((a) => a[0] === 330)));

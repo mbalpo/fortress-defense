@@ -1745,6 +1745,9 @@ Object.assign(FX, {
         ctx.fillRect(Math.round((p.x + Math.cos(t) * r * 1.08) / FXP) * FXP, Math.round((p.y + Math.sin(t) * ry * 1.15 - 2) / FXP) * FXP, FXP, FXP);
       }
       ctx.globalAlpha = 1; light(p.x, p.y, r * 2.2, c, 0.6 * a);
+      // 1.58.1 [Claude]: con WebGL l’ingresso risucchia lo spazio (gira e si stringe verso il centro), l’uscita lo espelle (si gonfia e gira al contrario);
+      // pulsa piano, come un respiro
+      if (typeof bloomWarp === "function") { const pu = 0.85 + 0.15 * Math.sin(clock * 5); bloomWarp(p.x, p.y, r * 1.5, 0.6 * a * pu, 0.7 * dir, dir > 0 ? 0.45 : -0.35); }
     }
   },
   guardBullet(o, charged, clone, fan, frag, tint, kind) {   // guardiano · tracciante corto (il colpo caricato è una sfera di plasma con la scia, chargedShot; tint = colore del tipo con le combo fuoco/force)

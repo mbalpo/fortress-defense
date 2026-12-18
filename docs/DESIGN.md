@@ -360,6 +360,8 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
     fino a quasi il doppio dell’altezza del campo spegnendosi (0,35 s); lampo, schegge e luce restano del Canvas **[Claude]**.
   - **Buchi neri statici** (fine percorso con Colpi singolari, combo Drone collassante e Colpi singolari dell’Aeroblast): stesso disegno, quindi stessa
     distorsione, senza scia (Marco: “va bene così”).
+  - **Varchi del wormhole** (1.58.2, Marco 17/12/2026: “effetto di risucchio - espulsione”): l’ingresso azzurro risucchia (lo spazio gira e si stringe verso
+    il centro), l’uscita rosa espelle (si gonfia e gira al contrario); pulsano piano; il disegno dei varchi resta **[Claude]**.
   - **A pixel del gioco**: lo spostamento si calcola al centro di ogni pixel del gioco e si arrotonda a pixel interi, così la deformazione va a scalini.
   - **L’HUD non si deforma**: in alto fino a 56–76 px, in basso da 572–584 px (etichette delle torrette, Cupola).
   **Ripiego**: in classica, senza WebGL o col contesto perso, le fiamme a pixel della 1.54.0 (scia), della 1.47.0 (fiammata) e di prima (Area infuocata); il catalogo grafico, fatto in Node

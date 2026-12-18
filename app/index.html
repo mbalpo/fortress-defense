@@ -4265,7 +4265,7 @@ resize();
    SALVATAGGIO: esporta e importa progressi e impostazioni
    File (JSON leggibile) oppure codice di testo "FD1:…" da copiare e incollare.
    ===================================================================== */
-const APP_VERSION = "1.58.1";
+const APP_VERSION = "1.58.2";
 const SAVE_GAME = "fortress-defense", SAVE_VERSION = 13, CODE_PREFIX = "FD1:";   // "fortress-defense" e "FD1:": nomi del primo nome del gioco, restano per i salvataggi già fatti (1.13.1)
 // versioni: 2: Sigilli, premi, nodi dell’albero, torrette equipaggiate · 3: equipaggiamento · 4: Sigilli maggiori · 5: blocchi (gear.lock, lk)
 // · 6: clearedEpic (livelli di Epica completati; dalle versioni precedenti si ricava dalle chiavi “e<N>” dei premi)
@@ -4402,8 +4402,8 @@ function bloomCapture() {
 }
 // distorsione dello spazio (1.58.0, DESIGN.md § 6): chi disegna (buco nero della Gravity Gun) la chiede qui; solo nell’ondata
 // (l’HUD resta fermo: ci pensa lo shader). Accende la composizione anche col bloom spento
-function bloomWarp(x, y, r, k, sw) {
-  if (BLOOM && BLOOM.ok && state === "play") BLOOM.warp(x, y, r, k, sw);
+function bloomWarp(x, y, r, k, sw, pull) {
+  if (BLOOM && BLOOM.ok && state === "play") BLOOM.warp(x, y, r, k, sw, pull);
 }
 // campo a fascia (1.58.0, Disruption Drone): y del centro, mezza altezza, forza 0–1
 function bloomBand(y, hh, k) {
