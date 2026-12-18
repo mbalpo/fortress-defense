@@ -403,6 +403,19 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
   - **Fulmini** (tutti quelli disegnati come fulmine): l’aria trema lungo il ramo e l’impatto dà un colpo che spinge via lo spazio.
   - **Firewheel** (Marco): una sfera di fuoco in più sul bordo dell’area per ogni pila di Fiamme più ampie (3, 4, 5, 6); ruota e mini-droni invariati.
   - Le deformazioni sono al massimo 12 per fotogramma: nelle ondate affollate le ultime si saltano (da provare gli fps sul telefono).
+- **Secondo blocco di effetti (1.58.9)** **[deciso]** (Marco, 18/12/2026: scelti dall’elenco di Claude “Barriera Repulsiva”, “Nemici in fiamme”, “Esplosioni rimaste”,
+  “Calore sui raggi”, “Effetti minori”; ogni effetto approvato con l’anteprima). Solo disegno, in HD-2D; distorsioni e fiamme in shader solo con WebGL; grafica classica invariata.
+  Scelte di Claude salvo dove indicato:
+  - **Barriera Repulsiva**: il fronte dell’onda spinge via lo spazio lungo la cupola mentre si allarga.
+  - **Nemici in fiamme**: finché un nemico brucia (qualunque fonte), lingue di fuoco salgono dalla metà alta del corpo: 2 sui piccoli, 3 sui grandi, in proporzione
+    al raggio con la base dentro il corpo (Marco: che non escano dai nemici piccoli); sui giganti 5 (Marco: “anche sui giganti”, **[da provare]** in partita).
+    Si spengono negli ultimi 0,4 s. Senza WebGL fiamme a pixel.
+  - **Esplosioni rimaste**: onda d’urto anche su Combustione della Sky Guard, Railgun esplosiva, fulmini globulari, Base esplosiva, Buco nero ramificato, Raggi esplosivi,
+    kamikaze dell’Hive, colpi esplosivi del guardiano e nemici kamikaze sulla cupola (la più forte).
+  - **Calore sui raggi**: l’aria tremola di traverso lungo i raggi di Laser (principale, mini-raggi, spazzata, laser rotante) e Beam (anche Droni a raggio), più forte
+    col Raggio amplificato; il Campo laser tiene il suo. Al massimo 8 raggi col calore per fotogramma, i più forti.
+  - **Effetti minori**: lente sul colpo caricato del guardiano; lo sfondo nella bolla del ranger Gamma si ingrandisce e ondeggia; l’aria crepita attorno alla Sfera statica
+    e alle sfere del Thunderbolt; miccia dell’Aeroblast e sfere della Firewheel come fiammelle in shader (ruota centrale invariata).
   - **A pixel del gioco**: lo spostamento si calcola al centro di ogni pixel del gioco e si arrotonda a pixel interi, così la deformazione va a scalini.
   - **L’HUD non si deforma**: in alto fino a 56–76 px, in basso da 572–584 px (etichette delle torrette, Cupola).
   **Ripiego**: in classica, senza WebGL o col contesto perso, le fiamme a pixel della 1.54.0 (scia), della 1.47.0 (fiammata) e di prima (Area infuocata); il catalogo grafico, fatto in Node

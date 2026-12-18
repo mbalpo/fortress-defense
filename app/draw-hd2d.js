@@ -768,6 +768,9 @@ function pxBar(x, y, w, h, k, col, notch) {
   if (notch) { ctx.fillStyle = "rgba(10,7,22,0.5)"; for (let i = 1; i < 10; i++) ctx.fillRect(x + Math.round(w * i / 10), y, 1, h); }
 }
 // HD-2D: fascio di luce, alone largo additivo, nucleo bianco, scintille a pixel lungo il raggio, luce all’impatto
+function beamHeat(g, w, k) {                    // calore lungo un raggio (1.58.9): mezza larghezza ≈ due volte il raggio, almeno 6 px
+  if (typeof bloomSeg === "function") bloomSeg(g.x1, g.y1, g.x2, g.y2, Math.max(6, w * 2), k);
+}
 function hdBeam(x1, y1, x2, y2, color, w, a) {
   ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round"; ctx.strokeStyle = color;
   for (const [lw, al] of [[w * 5, 0.07], [w * 2.6, 0.16], [w * 1.3, 0.5]]) { ctx.globalAlpha = al * a; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
@@ -1182,9 +1185,24 @@ orbitRing = function orbitRing(x, y, rx, ry, c, t) {   // HD-2D: anello a pixel,
 };
 enemyBody = function enemyBody(e, c, look) {
   if (e.tpHide > 0) return;                      // 1.58.3: in viaggio come pixel (FX.teleport)
-  if (e.def.giant) { hdGiant(e, c, look); return; }
+  if (e.def.giant) { hdGiant(e, c, look); if (e.burnT > 0 && !tpGrab) foeFlames(e); return; }
   if (FOE_LAYERS[look] || CAMP_ROCKS.includes(look)) hdFoe(e, c, look); else baseEnemyBody(e, c, look);   // dalla 1.48.0 anche i nemici della campagna sono a strati
+  if (e.burnT > 0 && !tpGrab) foeFlames(e);
 };
+// nemici in fiamme (1.58.9) [Claude]: finché brucia, lingue di fuoco salgono dal corpo (in shader con WebGL, a pixel senza); tutto in proporzione al raggio,
+// con la base dentro il corpo, così sui nemici piccoli restano piccole; sui giganti (Marco: “anche sui giganti”) cinque lingue sparse sulla metà alta;
+// si spengono negli ultimi 0,4 s della bruciatura
+let tpGrab = false;                              // vero mentre FX.teleport legge i pixel del nemico: lì niente fiamme
+function foeFlames(e) {
+  const r = e.def.r, a = Math.min(1, e.burnT / 0.4), big = !!e.def.giant, n = big ? 5 : r >= 14 ? 3 : 2, F = fireGL(), t = typeof clock === "number" ? clock : 0;
+  for (let i = 0; i < n; i++) {
+    const u = n > 1 ? i / (n - 1) - 0.5 : 0, f = 0.75 + 0.25 * Math.sin(t * 13 + i * 2.1 + e.x);
+    const x = e.x + u * r * (big ? 1.1 : 0.6), y = e.y - r * (big ? 0.35 + 0.25 * Math.cos(u * Math.PI) : 0.45 + (Math.abs(u) < 0.1 ? 0.15 : 0));   // base dentro il corpo
+    if (F) F.add(x, y, big ? r * 0.12 : Math.max(2.5, r * 0.28), a * (big ? 3.4 : 1.6 + r * 0.05) * f, 0, -1);   // una lingua per sorgente, più corta sui piccoli
+    else pixelFlame(x, y, (r * (big ? 0.35 : 0.6) + 2 * Math.sin(t * 9 + i)) * a, Math.max(2, r * (big ? 0.1 : 0.22)), a, 11 + i);
+  }
+  ctx.globalAlpha = 1; light(e.x, e.y - r * 0.3, r * 2.2, "#ff8a3d", 0.6 * a);
+}
 // barra della vita a pixel con il contorno, il fondo scuro e la riga chiara in alto
 enemyBar = function enemyBar(e, look) {
   if (e.tpHide > 0) return;
@@ -1356,7 +1374,7 @@ function tpPixels(e, x0, y0, c, look) {
     const save = ctx.getImageData(bx, by, bw, bh);
     ctx.save(); ctx.globalAlpha = 1; ctx.clearRect(x0 - R, y0 - R, R * 2, R * 2);
     const ox = e.x, oy = e.y, hid = e.tpHide; e.x = x0; e.y = y0; e.tpHide = 0;
-    enemyBody(e, c, look);
+    tpGrab = true; try { enemyBody(e, c, look); } finally { tpGrab = false; }
     e.x = ox; e.y = oy; e.tpHide = hid; ctx.restore();
     img = ctx.getImageData(bx, by, bw, bh); ctx.putImageData(save, bx, by);
   } catch (err) { return null; }
@@ -1473,6 +1491,7 @@ Object.assign(FX, {
     }
     ctx.globalAlpha = 1; pixelOrb(x, y, 1, "#fff6b0", age);
     light(x, y, r * 1.6, c, 0.45 * k * fl);
+    if (typeof bloomWarp === "function") bloomWarp(x, y, r * 0.9, 0.3 * k * fl, 0.5 * Math.sin(age * 37) * Math.sin(age * 13), 0.08 * Math.sin(age * 29));   // 1.58.9 [Claude]: l’aria crepita
   },
   fireField(o) {                                 // Sky Guard · Area infuocata; HD-2D: brace a terra (ovale in prospettiva), lingue di fuoco a pixel, scintille, luce calda;
     // dalla 1.57.1 le fiamme in shader [Claude]: una sorgente di calore per ogni lingua del disegno a pixel (sul bordo dell’ovale
@@ -1562,14 +1581,15 @@ Object.assign(FX, {
     } else { ctx.fillStyle = "#fff3b0"; ctx.fillRect(Math.round((o.x - ca * (L + 3)) / FXP) * FXP, Math.round((o.y - sa * (L + 3)) / FXP) * FXP, FXP, FXP); }
     light(o.x - ca * (L + 2), o.y - sa * (L + 2), (mini ? 14 : 22) * f, "#ff9a4a", 0.9);
   },
+  // 1.58.9 [Claude]: con WebGL l’aria tremola di calore lungo i raggi di Laser e Beam (beamHeat); il Campo laser ha già il suo
   laserRays(rays) {                              // Laser · raggio principale e mini-raggi (con i rimbalzi sui bordi); HD-2D: fascio con alone e scintille
-    for (const r of rays) for (const g of r.segs) hdBeam(g.x1, g.y1, g.x2, g.y2, TYPES.energy.color, r.w * 0.45, 1);
+    for (const r of rays) for (const g of r.segs) { hdBeam(g.x1, g.y1, g.x2, g.y2, TYPES.energy.color, r.w * 0.45, 1); if (!r.field) beamHeat(g, r.w, 1); }
   },
   laserSweep(o, w) {                             // Laser · spazzata
-    for (const g of o.segs) hdBeam(g.x1, g.y1, g.x2, g.y2, "#7ff6ff", w * 0.4, 0.9);
+    for (const g of o.segs) { hdBeam(g.x1, g.y1, g.x2, g.y2, "#7ff6ff", w * 0.4, 0.9); beamHeat(g, w, 0.9); }
   },
   laserSpin(o, rays) {                           // combo Laser del guardiano · laser rotante
-    for (const r of rays) for (const g of o.segs(r)) hdBeam(g.x1, g.y1, g.x2, g.y2, TYPES.energy.color, r.w * 0.45, 1);
+    for (const r of rays) for (const g of o.segs(r)) { hdBeam(g.x1, g.y1, g.x2, g.y2, TYPES.energy.color, r.w * 0.45, 1); beamHeat(g, r.w, 0.8); }
   },
   // dalla 1.58.5 (Marco): niente bordo tratteggiato; arrivati ai lati i droni si aprono in altezza fino a coprire il campo, con un emettitore tra le due metà [Claude]
   disrField(o, x0, y0, hh) {                     // Disruption Drone · due droni volano ai lati e tra loro si forma il campo; HD-2D: fascia a righe che scorrono
@@ -1636,7 +1656,10 @@ Object.assign(FX, {
   aeroBomb(o) {                                  // Aeroblast · bomba; HD-2D: sprite a pixel con la miccia che sfavilla
     blit(procSprite("aeroBomb2", 14, 14, (i, j) => { const dx = (i - 6.5) / 2, dy = (j - 6.5) / 2; if (Math.hypot(dx, dy) > 3.3) return null; if (dy > 0.6 && dy < 1.4) return "#3a4a78";   // pixel da 1 (1.51.0)
       const l = -dx * 0.5 - dy * 0.6; return l > 1.2 ? METAL.e : l > 0 ? METAL.d : l > -1.4 ? METAL.c : METAL.b; }), o.x, o.y, 7.5, 7.5, false, 1);
-    pxDot(o.x, o.y - 8, Math.floor(clock * 20) % 2 ? "#ffd166" : "#ffffff", 1); ctx.globalAlpha = 1; light(o.x, o.y - 8, 12, "#ffb347", 0.8);
+    const F = fireGL();                          // 1.58.9 [Claude]: la miccia sfavilla in shader (una lingua piccola), a pixel senza WebGL
+    if (F) F.add(o.x, o.y - 8, 2, 2.4 + 0.6 * Math.sin(clock * 37 + o.x), 0, -1);
+    else pxDot(o.x, o.y - 8, Math.floor(clock * 20) % 2 ? "#ffd166" : "#ffffff", 1);
+    ctx.globalAlpha = 1; light(o.x, o.y - 8, 12, "#ffb347", 0.8);
   },
   aeroShard(o) {                                 // Aeroblast · scheggia della salva; HD-2D: triangolino a pixel
     if (o.force) {                               // 1.58.7: schegge dei droni del Disruption Drone (Marco: “dei proiettili… una versione più piccola di quello di aeroblast”)
@@ -1663,9 +1686,11 @@ Object.assign(FX, {
   },
   fieldOrb(o) {                                  // Thunderbolt · sfera del campo elettrico; HD-2D: sfera a pixel che crepita
     pixelOrb(o.x, o.y, 3, TYPES.electric.color, clock + o.x * 0.1); light(o.x, o.y, 22, TYPES.electric.color, 0.7);
+    if (typeof bloomWarp === "function") { const t = clock + o.x; bloomWarp(o.x, o.y, 12, 0.4, 0.6 * Math.sin(t * 41) * Math.sin(t * 11), 0.1 * Math.sin(t * 23)); }   // 1.58.9 [Claude]: l’aria crepita
   },
   beamLinks(o, pos) {                            // Beam · raggio continuo e ramificazioni; HD-2D: fascio con alone e scintille
-    for (const [a, b] of o.links) hdBeam(a.x, a.y, b.x, b.y, TYPES.energy.color, 2.2, 1);
+    const am = o.amp && o.amp.length ? Math.max(...o.amp) : 1;   // 1.58.9: il calore cresce col Raggio amplificato
+    for (const [a, b] of o.links) { hdBeam(a.x, a.y, b.x, b.y, TYPES.energy.color, 2.2, 1); beamHeat({ x1: a.x, y1: a.y, x2: b.x, y2: b.y }, 5, Math.min(1.4, 0.7 + 0.25 * (am - 1))); }
   },
   fireTrail(pts, trailT) {                       // Firewheel Drone · scia di fuoco (anche delle combo Droni incendiari e Fulmini di fuoco); HD-2D:
     // dalla 1.57.0 in shader [Claude]: una sorgente di calore ogni 2 px di strada, raggio e calore dall’età della scia (q), fiamme verso l’alto;
@@ -1707,7 +1732,9 @@ Object.assign(FX, {
         if (q < 0.45) { pxDot(px - Math.cos(an), py - Math.sin(an), col, 0.85 - q); pxDot(px + Math.cos(an), py + Math.sin(an), "#ff8a3d", 0.7 - q); }
       }
       const hx = Math.round(x + Math.cos(a0) * R), hy = Math.round(y + Math.sin(a0) * R);   // sfera: 3×3 col centro bianco
-      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) pxDot(hx + i, hy + j, i || j ? (Math.abs(i) + Math.abs(j) > 1 ? "#ffb347" : "#fff0b0") : "#ffffff", 1);
+      const F = fireGL();                        // 1.58.9 [Claude]: con WebGL la sfera è una fiammella in shader che guizza all’indietro, lungo la coda
+      if (F) F.add(hx, hy, opt.mini ? 2.5 : 3, 2.6 + 0.5 * Math.sin(clock * 17 + k * 2), Math.sin(a0), -Math.cos(a0));
+      else for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) pxDot(hx + i, hy + j, i || j ? (Math.abs(i) + Math.abs(j) > 1 ? "#ffb347" : "#fff0b0") : "#ffffff", 1);
       light(hx, hy, 14, "#ff8a3d", 0.6);
     }
     for (let i = 0; i < 8; i++) {                // lingue di fuoco che escono dal cerchione e tremano
@@ -1829,6 +1856,7 @@ Object.assign(FX, {
     const cols = ["#7ff6ff", "#ff9be6", "#ffe14d"];
     for (let i = 0; i < 3; i++) pxEllipse(o.x, y, r, r, cols[i], 0.8 * k, o.age + i * 2.1, o.age + i * 2.1 + 2.1);
     pxDot(o.x - r * 0.4, y - r * 0.45, "#ffffff", 0.9 * k); ctx.globalAlpha = 1;
+    if (typeof bloomWarp === "function") bloomWarp(o.x, y, r * 1.1, 0.7 * k, 0.25 * Math.sin(o.age * 2.3 + o.seed), 0.5);   // 1.58.9 [Claude]: lo sfondo visto dentro la bolla si ingrandisce e ondeggia
   },
   hiveDrone(o) {                                 // Hive · drone esagonale (arancione quando è kamikaze); HD-2D: sprite che cresce col livello, ali che sbattono
     const c = o.kami > 0 ? "#ff7a3d" : TYPES.force.color, P = ramp(c), n = 3 + o.lvl;
@@ -1844,6 +1872,7 @@ Object.assign(FX, {
   hiveBeam(o, e) {                               // combo Droni a raggio · raggio nel colore del livello del drone; HD-2D: fascio con alone
     const c = ["#b07cff", "#d9a4ff", "#ff9be6"][o.lvl - 1], k = clamp(o.ray.t / 0.3, 0, 1);
     hdBeam(o.x, o.y, e.x, e.y, c, 1.4 + o.lvl * 0.5, k); light(e.x, e.y, 14 + o.lvl * 3, c, 0.6 * k);
+    beamHeat({ x1: o.x, y1: o.y, x2: e.x, y2: e.y }, 4 + o.lvl, 0.6 * k * Math.min(2, o.amp || 1));
   },
   hiveSparks(o) {                                // combo Droni statici · scintille elettriche; HD-2D: pixel gialli che saltano attorno al drone
     const t = clock, r = 8 + o.lvl;
@@ -1925,6 +1954,7 @@ Object.assign(FX, {
       }
       ctx.globalAlpha = a; pixelOrb(o.x, o.y, 5, "#ffd84a", t); ctx.globalAlpha = 1;
       light(o.x, o.y, 34 * (1 + 0.1 * Math.sin(t * 28)), "#fff3a0", 0.9 * a);
+      if (typeof bloomWarp === "function") bloomWarp(o.x, o.y, 11, 0.55 * a, 0.4 * Math.sin(t * 31), 0.45);   // 1.58.9 [Claude]: con WebGL la sfera di plasma fa da lente
       return;
     }
     const a = (clone ? 0.6 : 1) * k, c = tint || TYPES.physical.color;
@@ -1942,6 +1972,13 @@ Object.assign(FX, {
     for (let i = 0; i < 3; i++) pxEllipse(DOME.cx, DOME.cy, DOME.rx + 6 + 60 * k - i * 4, DOME.ry + 6 + 60 * k - i * 4, i ? "#b07cff" : "#e6d4ff", a * (1 - i * 0.3), a0, a0 + Math.PI / 2);
     ctx.globalAlpha = 1;
     for (let i = 0; i < 4; i++) { const t = a0 + (i + 0.5) * Math.PI / 8; light(DOME.cx + Math.cos(t) * (DOME.rx + 60 * k), DOME.cy + Math.sin(t) * (DOME.ry + 60 * k), 30, "#b07cff", 0.5 * a); }
+
+    if (typeof bloomWarp === "function") {        // 1.58.9 [Claude]: con WebGL il fronte dell’onda spinge via lo spazio lungo la cupola mentre si allarga
+      for (let i = 0; i < 7; i++) {
+        const t = a0 + (i + 0.5) * Math.PI / 14, x = DOME.cx + Math.cos(t) * (DOME.rx + 6 + 60 * k), y = DOME.cy + Math.sin(t) * (DOME.ry + 6 + 60 * k);
+        if (x > -10 && x < W + 10) bloomWarp(x, y, 30, a, 0, -0.8);
+      }
+    }
   },
   domeGas(h, t) {                                // barriera · Congelante: fascia di gas alta h sopra il bordo; HD-2D: velo a retino e fiocchi a pixel
     const a = clamp(t, 0, 1);

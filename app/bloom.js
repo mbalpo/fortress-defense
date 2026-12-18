@@ -37,9 +37,11 @@ window.FORTRESS_BLOOM_CREATE = function (source, overlay) {
   // e si ingrandisce un poco verso il centro, come vista attraverso il campo
   // calore (1.58.5, Campo laser; hz: y, mezza altezza, forza, tempo): lungo una riga orizzontale l’immagine tremola, irregolare, come sopra una cosa rovente: fino a 2 pixel sulla riga, sfuma fino a niente a mezza altezza
   // fasce e calore si fermano ai lati (22–30 px dal bordo), dove stanno i droni del campo (1.58.5)
-  const NW = 12, NB = 4;
+  // calore lungo un segmento (1.58.9, raggi di Laser e Beam; sg: x1, y1, x2, y2; sq: mezza larghezza, forza, tempo): come il calore della riga, ma in
+  // qualunque direzione: l’immagine tremola di traverso al raggio, forte sul raggio e niente a mezza larghezza
+  const NW = 12, NB = 4, NS = 8;
   const FS_OUT = "precision highp float; varying vec2 uv; uniform sampler2D t; uniform sampler2D b; uniform float s; uniform vec2 L;" +
-    " uniform vec4 w[" + NW + "]; uniform vec2 ws[" + NW + "]; uniform vec4 bd[" + NB + "]; uniform vec4 hz[" + NB + "]; uniform vec4 gp[" + NB + "];" +
+    " uniform vec4 w[" + NW + "]; uniform vec2 ws[" + NW + "]; uniform vec4 bd[" + NB + "]; uniform vec4 hz[" + NB + "]; uniform vec4 gp[" + NB + "]; uniform vec4 sg[" + NS + "]; uniform vec4 sq[" + NS + "];" +
     " void main() { vec2 p0 = vec2(uv.x, 1.0 - uv.y) * L, c0 = floor(p0) + 0.5, p = c0; float e = 0.0;" +
     "   for (int i = 0; i < " + NW + "; i++) { vec4 c = w[i]; if (c.w <= 0.0) continue; vec2 d = p - c.xy; float f = c.w * exp(-2.0 * dot(d, d) / (c.z * c.z));" +
     "     float an = ws[i].x * f, cs = cos(an), sn = sin(an); p = c.xy + vec2(cs * d.x - sn * d.y, sn * d.x + cs * d.y) * (1.0 + ws[i].y * f); e += f; }" +
@@ -51,6 +53,10 @@ window.FORTRESS_BLOOM_CREATE = function (source, overlay) {
     // stretta (1.58.8, Campo attrattivo): l’immagine si comprime verso la riga centrale e onde corrono dai margini al centro
     "   for (int i = 0; i < " + NB + "; i++) { vec4 c = gp[i]; if (c.z <= 0.0) continue; float dy = c0.y - c.x, ad = abs(dy), f = c.z * (1.0 - smoothstep(c.y - 5.0, c.y - 1.5, ad)) * ex;" +
     "     p.y += dy * 0.4 * f + sign(dy) * f * 2.2 * sin(ad * 0.45 + c.w * 9.0); e += 0.5 * f; }" +
+    "   for (int i = 0; i < " + NS + "; i++) { vec4 a = sg[i], q = sq[i]; if (q.y <= 0.0) continue; vec2 ab = a.zw - a.xy; float L2 = max(dot(ab, ab), 1.0), ln = sqrt(L2);" +
+    "     float u = clamp(dot(c0 - a.xy, ab) / L2, 0.0, 1.0), d = length(c0 - a.xy - ab * u); if (d >= q.x) continue; float f = q.y * pow(1.0 - d / q.x, 1.5), sl = u * ln;" +
+    "     vec2 nn = vec2(-ab.y, ab.x) / ln; p += nn * f * 1.7 * (0.8 * sin(sl * 0.53 - q.z * 23.0) * sin(sl * 0.11 + q.z * 5.0) + 0.7 * sin(sl * 0.19 + q.z * 11.0) * sin(sl * 0.041 - q.z * 3.0));" +
+    "     p += ab / ln * f * 0.8 * sin(d * 1.3 + sl * 0.05 + q.z * 17.0); e += 0.2 * f; }" +
     "   float m = smoothstep(56.0, 76.0, c0.y) * (1.0 - smoothstep(572.0, 584.0, c0.y)); e *= m;" +
     "   vec2 sh = floor((p - c0) * m + 0.5), ch = floor((p - c0) * 0.1 * min(e, 1.0) + 0.5);" +
     "   vec2 P = p0 + sh, q = vec2(P.x / L.x, 1.0 - P.y / L.y), o = vec2(ch.x / L.x, -ch.y / L.y);" +
@@ -67,7 +73,7 @@ window.FORTRESS_BLOOM_CREATE = function (source, overlay) {
     gl.attachShader(p, shader(gl.VERTEX_SHADER, VS)); gl.attachShader(p, shader(gl.FRAGMENT_SHADER, fs));
     gl.bindAttribLocation(p, 0, "p"); gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) || "program");
-    const u = {}; for (const n of ["t", "b", "th", "kn", "d", "s", "L", "w[0]", "ws[0]", "bd[0]", "hz[0]", "gp[0]"]) u[n] = gl.getUniformLocation(p, n);
+    const u = {}; for (const n of ["t", "b", "th", "kn", "d", "s", "L", "w[0]", "ws[0]", "bd[0]", "hz[0]", "gp[0]", "sg[0]", "sq[0]"]) u[n] = gl.getUniformLocation(p, n);
     return { p, u };
   }
   function texture(w, h) {
@@ -94,7 +100,7 @@ window.FORTRESS_BLOOM_CREATE = function (source, overlay) {
   } catch (e) { return null; }
 
   let lost = false, grabbed = false;
-  const WARP = [], wbuf = new Float32Array(NW * 4), wsb = new Float32Array(NW * 2), BAND = [], bbuf = new Float32Array(NB * 4), HAZE = [], hbuf = new Float32Array(NB * 4), GRIP = [], gbuf = new Float32Array(NB * 4);
+  const WARP = [], wbuf = new Float32Array(NW * 4), wsb = new Float32Array(NW * 2), BAND = [], bbuf = new Float32Array(NB * 4), HAZE = [], hbuf = new Float32Array(NB * 4), GRIP = [], gbuf = new Float32Array(NB * 4), SEG = [], sgb = new Float32Array(NS * 4), sqb = new Float32Array(NS * 4);
   overlay.addEventListener("webglcontextlost", (e) => { e.preventDefault(); lost = true; });   // si spegne: resta il disegno 2D
   function pass(prog, from, to, setup) {
     gl.useProgram(prog.p);
@@ -121,11 +127,12 @@ window.FORTRESS_BLOOM_CREATE = function (source, overlay) {
     band(y, hh, k, t) { if (!lost && k > 0.01 && hh > 0 && BAND.length < NB) BAND.push([y, hh, k, t]); },
     haze(y, hh, k, t) { if (!lost && k > 0.01 && hh > 0 && HAZE.length < NB) HAZE.push([y, hh, k, t]); },
     grip(y, hh, k, t) { if (!lost && k > 0.01 && hh > 0 && GRIP.length < NB) GRIP.push([y, hh, k, t]); },
-    warps() { return WARP.length + BAND.length + HAZE.length + GRIP.length; },
+    seg(x1, y1, x2, y2, hh, k, t) { if (!lost && k > 0.01 && hh > 0) SEG.push([x1, y1, x2, y2, hh, k, t]); },
+    warps() { return WARP.length + BAND.length + HAZE.length + GRIP.length + SEG.length; },
     // bloom (soglia, due sfocature orizzontale e verticale, due giri) e composizione con l’immagine intera del Canvas (mondo e HUD) e le distorsioni,
     // a piena risoluzione nel canvas visibile; nessuna attesa della GPU. bloom = false: solo le distorsioni (bloom spento nelle opzioni)
     render(bloom = true) {
-      if (lost || (bloom && !grabbed) || (!bloom && !WARP.length && !BAND.length && !HAZE.length && !GRIP.length)) { grabbed = false; WARP.length = 0; BAND.length = 0; HAZE.length = 0; GRIP.length = 0; return false; }
+      if (lost || (bloom && !grabbed) || (!bloom && !WARP.length && !BAND.length && !HAZE.length && !GRIP.length && !SEG.length)) { grabbed = false; WARP.length = 0; BAND.length = 0; HAZE.length = 0; GRIP.length = 0; SEG.length = 0; return false; }
       grabbed = false;
       if (overlay.width !== source.width || overlay.height !== source.height) { overlay.width = source.width; overlay.height = source.height; }
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
@@ -142,15 +149,18 @@ window.FORTRESS_BLOOM_CREATE = function (source, overlay) {
       for (let i = 0; i < Math.min(NW, WARP.length); i++) { wbuf.set(WARP[i].slice(0, 4), i * 4); wsb[i * 2] = WARP[i][4]; wsb[i * 2 + 1] = WARP[i][5]; }
       WARP.length = 0; bbuf.fill(0); BAND.forEach((b, i) => bbuf.set(b, i * 4)); BAND.length = 0;
       hbuf.fill(0); HAZE.forEach((b, i) => hbuf.set(b, i * 4)); HAZE.length = 0; gbuf.fill(0); GRIP.forEach((b, i) => gbuf.set(b, i * 4)); GRIP.length = 0;
+      SEG.sort((a, b) => b[5] - a[5]); sgb.fill(0); sqb.fill(0);   // i più forti, al massimo NS
+      for (let i = 0; i < Math.min(NS, SEG.length); i++) { sgb.set(SEG[i].slice(0, 4), i * 4); sqb.set([SEG[i][4], SEG[i][5], SEG[i][6], 0], i * 4); }
+      SEG.length = 0;
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, scene);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);   // immagine intera, dopo l’HUD
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, A.tex);
       pass(P.out, scene, null, (u) => { gl.uniform1i(u.b, 1); gl.uniform1f(u.s, bloom ? STRENGTH : 0);
-        gl.uniform2f(u.L, 360, 640); gl.uniform4fv(u["w[0]"], wbuf); gl.uniform2fv(u["ws[0]"], wsb); gl.uniform4fv(u["bd[0]"], bbuf); gl.uniform4fv(u["hz[0]"], hbuf); gl.uniform4fv(u["gp[0]"], gbuf); });
+        gl.uniform2f(u.L, 360, 640); gl.uniform4fv(u["w[0]"], wbuf); gl.uniform2fv(u["ws[0]"], wsb); gl.uniform4fv(u["bd[0]"], bbuf); gl.uniform4fv(u["hz[0]"], hbuf); gl.uniform4fv(u["gp[0]"], gbuf); gl.uniform4fv(u["sg[0]"], sgb); gl.uniform4fv(u["sq[0]"], sqb); });
       gl.activeTexture(gl.TEXTURE0);
       return true;
     },
-    drop() { grabbed = false; WARP.length = 0; BAND.length = 0; HAZE.length = 0; GRIP.length = 0; },
+    drop() { grabbed = false; WARP.length = 0; BAND.length = 0; HAZE.length = 0; GRIP.length = 0; SEG.length = 0; },
   };
 };
 

@@ -3,6 +3,18 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.58.9 — Secondo blocco di effetti: Barriera Repulsiva, nemici in fiamme, esplosioni, calore sui raggi, effetti minori
+
+- Effetti scelti da Marco dall’elenco di Claude, ognuno con l’anteprima. DESIGN.md § 6, “Secondo blocco di effetti (1.58.9)”.
+- `app/bloom.js`: calore lungo un segmento qualsiasi (`seg`, uniform `sg`/`sq`, al massimo 8). `app/index.html`: `bloomSeg`; `shockFx` su tutte le esplosioni
+  rimaste; `field` sul raggio del Campo laser (solo disegno). `app/draw-hd2d.js`: `domeWave`, `foeFlames` (anche sui giganti; non nei pixel del teletrasporto),
+  `beamHeat` per `laserRays`/`laserSweep`/`laserSpin`/`beamLinks`/`hiveBeam`, lenti in `guardBullet` (caricato) e `bubble`, crepitio in `teslaOrb`/`fieldOrb`,
+  fiammelle in shader in `aeroBomb` e `wheelDrone`. Prove: fiamme dei nemici prima larghe e dentro il corpo, poi in proporzione al raggio (Marco).
+- Versione 1.58.9 (terzo numero: passo dello stesso blocco). Nessuna regola cambia.
+- Test: `npm test` tutti verdi; `tests/v158.js` controlla barriera, fiamme (piccoli, grandi, spente), calore dei raggi (non sul Campo laser), lenti e sfere.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (nessuna tessera nuova).
+- Checklist: aggiornata (versione 138): voci del blocco 1.58.9 nel gruppo “Fuoco in shader (1.57)”.
+
 ## 1.58.8 — Blocco di effetti: Doppia scarica, Campo attrattivo, Hive, Collasso crescente, esplosioni, Railgun, fulmini, Firewheel
 
 - Primo blocco chiuso tutto insieme (Marco: anteprime una per una, poi una versione, un giro di test e un commit). DESIGN.md § 6, “Blocco di effetti (1.58.8)”.

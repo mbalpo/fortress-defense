@@ -83,6 +83,27 @@ const vortexAt = (X, o) => X.spawnEnt(Object.assign({ spin: 0, dead: false, upda
   console.log("classica con WebGL: nessuna composizione, buco nero senza errori", X.BLOOM, g.errors.length, ok(X.BLOOM === null && !g.errors.length));
 }
 // 1.58.8: blocco di effetti (solo disegno, HD-2D con WebGL): Doppia scarica più forte, Campo attrattivo (stretta), Collasso crescente,
+// 1.58.9: Barriera Repulsiva (onda che spinge lo spazio: 7 punti sul fronte, solo quelli dentro lo schermo), nemici in fiamme (una lingua per sorgente, anche sui giganti; niente fiamme nei pixel del teletrasporto),
+// calore lungo i raggi di Laser e Beam (seg, mai sul Campo laser, che ha il suo), lenti della bolla Gamma e del colpo caricato, crepitio delle sfere elettriche
+{
+  const g = makeGame({ patch: (h) => GLI(P(hook(h), ["cv, tpFx, spawn,", "cv, tpFx, discharge, shockFx, spawn, FIRE: () => FIRE,"])), settings: { graphics: "hd2d", bloom: false } }), X = g.win.__x, B = X.BLOOM, F = X.FIRE();
+  g.key("Enter"); g.frame();
+  const Wp = spyOn(B, "warp"), Sg = spyOn(B, "seg"), Fa = []; { const add = F.add; F.add = function (...a) { Fa.push(a); return add.apply(this, a); }; }
+  const one = (draw) => { const o = { dead: false, update() {}, draw }; X.spawnEnt(o); Wp.length = 0; Sg.length = 0; Fa.length = 0; g.frame(); o.dead = true; return { w: Wp.length, s: Sg.length, f: Fa.slice() }; };
+  const dome = one(function () { X.FX.domeWave({ t: 0.4, side: 1 }); }).w;
+  X.spawn({ enemy: "wisp", x: 120 }); X.spawn({ enemy: "brute", x: 240 }); const [s1, b1] = X.enemies().slice(-2);
+  for (const e of [s1, b1]) { e.y = 300; e.hp = e.maxHp = 1e9; e.speed = 0; e.curSpeed = 0; e.burnT = 30; e.burnDps = 0; }
+  Fa.length = 0; g.frame(); const near = (e) => Fa.filter((a) => Math.abs(a[0] - e.x) < e.def.r && a[1] < e.y && a[1] > e.y - e.def.r), fs = near(s1), fb = near(b1);
+  const smallIn = fs.length === 2 && fs.every((a) => a[2] < fb[0][2]), bigIn = fb.length === 3;
+  for (const e of [s1, b1]) e.burnT = 0; Fa.length = 0; g.frame(); const off = near(s1).length + near(b1).length;
+  const lz = one(function () { X.FX.laserRays([{ segs: [{ x1: 120, y1: 470, x2: 200, y2: 200 }], w: 8 }]); }).s, fld = one(function () { X.FX.laserRays([{ segs: [{ x1: 14, y1: 450, x2: 346, y2: 450 }], w: 8, field: true }]); }).s;
+  const bm = one(function () { X.FX.beamLinks({ links: [[{ x: 60, y: 300 }, { x: 330, y: 300 }]] }); }).s;
+  const bub = one(function () { X.FX.bubble({ x: 100, y: 200, age: 1, seed: 0 }); }).w, ch = one(function () { X.FX.guardBullet({ x: 100, y: 200, vx: 0, vy: -1 }, true); }).w;
+  const orb = one(function () { X.FX.teslaOrb({ x: 100, y: 200, r: 30, t: 2, age: 1 }); }).w + one(function () { X.FX.fieldOrb({ x: 100, y: 200 }); }).w;
+  const ok9 = dome >= 3 && smallIn && bigIn && off === 0 && lz === 1 && fld === 0 && bm === 1 && bub === 1 && ch === 1 && orb === 2 && !g.errors.length;
+  console.log("effetti 1.58.9: barriera", dome, "· fiamme cristallo", fs.length, "asteroide", fb.length, "spente", off, "· calore laser", lz, "campo", fld, "beam", bm,
+    "· bolla", bub, "colpo caricato", ch, "sfere", orb, "· errori", g.errors.length, ok(ok9));
+}
 // Colpi di forza, onde d’urto delle esplosioni, fulmini, Railgun, calore dell’area in fiamme
 {
   const g = makeGame({ patch: (h) => GLI(P(hook(h), ["cv, tpFx, spawn,", "cv, tpFx, discharge, shockFx, pushFx, bolt, zigzag, spawn,"])), settings: { graphics: "hd2d", bloom: false } }), X = g.win.__x, B = X.BLOOM;

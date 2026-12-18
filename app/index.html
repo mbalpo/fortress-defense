@@ -1779,7 +1779,7 @@ function skyBurn(s, e, t, dps) {
 function skyCombust(s, x, y) {                 // Combustione: chi muore bruciato dalla Sky Guard esplode
   const rad = 40;
   for (const e of living()) if (edist(e, x, y) <= rad + e.def.r) damage(e, skyStats(s).dmg * 0.6, "fire", false, "sky");
-  ring(x, y, rad, "#ffb347", 0.4); sfx("esplosione.piccola");
+  ring(x, y, rad, "#ffb347", 0.4); sfx("esplosione.piccola"); shockFx(x, y, rad, 0.8);
 }
 
 // ---------- 2. LASER (energy) ----------
@@ -1864,7 +1864,7 @@ function disrFire(s) {
       }
       if (kB) this.amp = Math.min(ampMax, 1 + 0.7 * (this.age - 0.4));   // +70% al secondo, come il Beam
       if (kL) {                                             // laser orizzontale tra i due droni: danno continuo come la spazzata
-        this.lz = { segs: [{ x1: 14, y1: this.y, x2: W - 14, y2: this.y }], w: lw };
+        this.lz = { segs: [{ x1: 14, y1: this.y, x2: W - 14, y2: this.y }], w: lw, field: true };   // field: ha già il suo calore (solo disegno)
         for (const e of living()) if (Math.abs(e.y - this.y) <= e.def.r + lw / 2) {
           laserHit(kL, e, ldps * dt, ldb, false, ign);
           if (has(kL, "sweep2") && !e.dead) { slow(e, 1.5 * ldb); reveal(e); }   // Spazzata rallentante: il rallentamento dura 1,5 s anche fuori dal campo
@@ -2162,7 +2162,7 @@ function beamFire(s) {
         this.boomT = 0.5;
         for (const p of prim) if (p) {
           for (const e of living()) if (edist(e, p.x, p.y) <= 40 + e.def.r) damage(e, dps * 0.5, "energy", false, "beam");
-          ring(p.x, p.y, 40, TYPES.energy.color, 0.3); sfx("esplosione.piccola");
+          ring(p.x, p.y, 40, TYPES.energy.color, 0.3); sfx("esplosione.piccola"); shockFx(p.x, p.y, 40, 0.7);
         }
       }
     },
@@ -2356,7 +2356,7 @@ function hiveDrone(s, x, y, lvl, gen) {
     },
     boom() {                                              // Droni kamikaze: esplosione ad area al doppio del danno di un colpo
       for (const e of living()) if (edist(e, this.x, this.y) <= 40 + e.def.r) damage(e, dmg * 2, "force", false, "hive");
-      ring(this.x, this.y, 40, TYPES.force.color, 0.35); sfx("esplosione.grande", 2); this.die();   // peso 2 = kamikaze (campione proprio, 1.31.1)
+      ring(this.x, this.y, 40, TYPES.force.color, 0.35); sfx("esplosione.grande", 2); shockFx(this.x, this.y, 40, 1); this.die();   // peso 2 = kamikaze (campione proprio, 1.31.1)
     },
     update(dt) {
       if (this.ray && (this.ray.t -= dt) <= 0) this.ray = null;
@@ -2445,7 +2445,7 @@ function railShot(s, x, y, a, st) {
 function railBoom(s, x, y, avail, dmg0) {
   const rad = 30 * (has(s, "boomR") ? 1 + 0.1 * avail : 1), d = dmg0 * 0.5 * (has(s, "boomD") ? 1 + 0.15 * avail : 1);
   for (const e of living()) if (edist(e, x, y) <= rad + e.def.r) damage(e, d, "physical", false, "rail");
-  ring(x, y, rad, TYPES.physical.color, 0.3); sfx("esplosione.piccola");
+  ring(x, y, rad, TYPES.physical.color, 0.3); sfx("esplosione.piccola"); shockFx(x, y, rad, 0.8);
 }
 
 // ---------- 10. TESLACOIL (electric) ----------
@@ -2494,7 +2494,7 @@ function teslaBoom(s, x, y, bounces, hitSet) {
     hitSet.add(e); first.push(e); damage(e, dmg, "electric", false, "tesla");
     if (has(s, "stun") && Math.random() < 0.3) para(e, 1);          // Esplosioni paralizzanti: come la paralisi del Thunderbolt
   }
-  ring(x, y, rad, TYPES.electric.color, 0.3); sfx("esplosione.piccola");
+  ring(x, y, rad, TYPES.electric.color, 0.3); sfx("esplosione.piccola"); shockFx(x, y, rad, 0.7);
   if (has(s, "chain")) {
     const near = living().filter((e) => !hitSet.has(e) && canSee(e) && edist(e, x, y) <= 100).sort((a, b) => dist(a.x, a.y, x, y) - dist(b.x, b.y, x, y)).slice(0, 5);
     for (const e of near) { hitSet.add(e); damage(e, dmg * 0.4, "electric", false, "tesla"); bolt(zigzag(x, y, e.x, e.y, 4), TYPES.electric.color, 0.15, 1.5); }
@@ -2571,7 +2571,7 @@ function vortex(s, pos, a, tg) {
         this.done.add(t);
         if (has(kB, "forkX")) { const bd = 24 * dmgM(kB) * (has(kB, "pace") ? 1.4 : 1) * 0.5;
           for (const e of living()) if (edist(e, t.x, t.y) <= 40 + e.def.r) damage(e, bd, "energy", false, "beam");
-          ring(t.x, t.y, 40, TYPES.energy.color, 0.3); sfx("esplosione.piccola"); }
+          ring(t.x, t.y, 40, TYPES.energy.color, 0.3); sfx("esplosione.piccola"); shockFx(t.x, t.y, 40, 0.7); }
       }
       this.tg = null;
       if (this.more <= 0) return;
@@ -2614,7 +2614,7 @@ const kTag = (o, tag) => { if (o) o.kc = tag; return o; };
 function kBoom(r, x, y) {
   const rad = 30 * (has(r, "boomR") ? 1.1 : 1), d = railDmg(r) * (has(r, "boom3") ? 0.8 : has(r, "boomD") ? 0.65 : 0.5);
   for (const e of living()) if (edist(e, x, y) <= rad + e.def.r) damage(e, d, "physical", false, "rail");
-  ring(x, y, rad, TYPES.physical.color, 0.3); sfx("esplosione.piccola");
+  ring(x, y, rad, TYPES.physical.color, 0.3); sfx("esplosione.piccola"); shockFx(x, y, rad, 0.8);
 }
 // fulmine ramificato attirato da un bersaglio (Raggio fulminante, Colpi fulminanti): parte dalla sfera del Thunderbolt più vicina, anche obliquo;
 // è una ramificazione (50%, 75% e indebolimento con Ramificazioni debilitanti, paralisi con Paralisi totale); colpisce 2 volte con Ramificazione II
@@ -3171,7 +3171,7 @@ function playerBullet(p, x, y, t, dmg, ang, o) {
         if (prob && Math.random() < prob) {
           const xt = RG.conv && RG.conv.k > 0.5 ? RG.conv.type : "physical";   // tipo con la quota maggiore del colpo; a 50/50 vince physical [deciso, 26/11/2026]
           for (const f of living()) if (f !== e && edist(f, e.x, e.y) <= rad + f.def.r) damage(f, dmg * 0.7 * (1 + GEAR.explo), xt, false, "player");   // Modulo 19
-          ring(e.x, e.y, rad, TYPES[xt].color, 0.3); sfx("esplosione.piccola");
+          ring(e.x, e.y, rad, TYPES[xt].color, 0.3); sfx("esplosione.piccola"); shockFx(e.x, e.y, rad, 0.8);
         }
         if (pierce > 0) { pierce--; this.t = null; }
         else if (bounces > 0) {
@@ -3766,7 +3766,7 @@ function spawn(q) {
 function kamikaze(e) {
   const k = 1 + SPECIAL.kamiK * clamp(e.hp / e.maxHp, 0, 1), d0 = e.dmg;
   e.dmg = d0 * k; domeHit(e); e.dmg = d0;
-  e.dead = true; e.rewarded = true; ring(e.x, Math.min(e.y, GROUND_Y), 46, TYPES.fire.color, 0.5); sfx("esplosione.grande", 2);   // peso 2 = kamikaze (1.31.1)
+  e.dead = true; e.rewarded = true; ring(e.x, Math.min(e.y, GROUND_Y), 46, TYPES.fire.color, 0.5); sfx("esplosione.grande", 2); shockFx(e.x, Math.min(e.y, GROUND_Y), 46, 1.2);   // peso 2 = kamikaze (1.31.1)
 }
 const bottomOf = (e) => e.y + (e.def.box ? e.def.box[1] : e.def.r);   // bordo inferiore (boss giganti: della sagoma)
 function touchesDome(e) {
@@ -4290,7 +4290,7 @@ resize();
    SALVATAGGIO: esporta e importa progressi e impostazioni
    File (JSON leggibile) oppure codice di testo "FD1:…" da copiare e incollare.
    ===================================================================== */
-const APP_VERSION = "1.58.8";
+const APP_VERSION = "1.58.9";
 const SAVE_GAME = "fortress-defense", SAVE_VERSION = 13, CODE_PREFIX = "FD1:";   // "fortress-defense" e "FD1:": nomi del primo nome del gioco, restano per i salvataggi già fatti (1.13.1)
 // versioni: 2: Sigilli, premi, nodi dell’albero, torrette equipaggiate · 3: equipaggiamento · 4: Sigilli maggiori · 5: blocchi (gear.lock, lk)
 // · 6: clearedEpic (livelli di Epica completati; dalle versioni precedenti si ricava dalle chiavi “e<N>” dei premi)
@@ -4431,6 +4431,9 @@ function bloomWarp(x, y, r, k, sw, pull) {
   if (BLOOM && BLOOM.ok && state === "play") BLOOM.warp(x, y, r, k, sw, pull);
 }
 // campo a fascia (1.58.0, Disruption Drone): y del centro, mezza altezza, forza 0–1
+function bloomSeg(x1, y1, x2, y2, hh, k) {   // 1.58.9: calore lungo i raggi (Laser, Beam)
+  if (BLOOM && BLOOM.ok && state === "play" && BLOOM.seg) BLOOM.seg(x1, y1, x2, y2, hh, k, clock);
+}
 function bloomGrip(y, hh, k) {   // 1.58.8: Campo attrattivo, lo spazio si stringe verso la riga centrale del campo
   if (BLOOM && BLOOM.ok && state === "play" && BLOOM.grip) BLOOM.grip(y, hh, k, clock);
 }
