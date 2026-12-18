@@ -2290,7 +2290,11 @@ function hiveShotFx(d, e, lvl, k, n) {
   const x0 = d.x, y0 = d.y, off = n > 1 ? (k - (n - 1) / 2) * 0.5 : 0;
   spawnEnt({ t: 0, dead: false, lvl, x: x0, y: y0, px: x0, py: y0,
     update(dt) {
-      this.t += dt; if (this.t >= 0.14) { this.dead = true; return; }
+      this.t += dt; if (this.t >= 0.14) {
+        this.dead = true;   // 1.58.12, solo disegno: in HD-2D una piccola scintilla dove arriva il colpo (FX.hiveHit)
+        if (FX.hiveHit) spawnEnt({ x: this.x, y: this.y, lvl, a: Math.atan2(this.y - y0, this.x - x0), t: 0.2, dead: false, update(dt) { this.t -= dt; if (this.t <= 0) this.dead = true; }, draw() { FX.hiveHit(this); } });
+        return;
+      }
       const q = this.t / 0.14, tx = e.x, ty = e.y, a = Math.atan2(ty - y0, tx - x0) + off * (1 - q), L = dist(tx, ty, x0, y0);
       this.px = this.x; this.py = this.y;
       this.x = x0 + Math.cos(a) * L * q; this.y = y0 + Math.sin(a) * L * q;
@@ -4321,7 +4325,7 @@ resize();
    SALVATAGGIO: esporta e importa progressi e impostazioni
    File (JSON leggibile) oppure codice di testo "FD1:…" da copiare e incollare.
    ===================================================================== */
-const APP_VERSION = "1.58.11";
+const APP_VERSION = "1.58.12";
 const SAVE_GAME = "fortress-defense", SAVE_VERSION = 13, CODE_PREFIX = "FD1:";   // "fortress-defense" e "FD1:": nomi del primo nome del gioco, restano per i salvataggi già fatti (1.13.1)
 // versioni: 2: Sigilli, premi, nodi dell’albero, torrette equipaggiate · 3: equipaggiamento · 4: Sigilli maggiori · 5: blocchi (gear.lock, lk)
 // · 6: clearedEpic (livelli di Epica completati; dalle versioni precedenti si ricava dalle chiavi “e<N>” dei premi)

@@ -1283,6 +1283,22 @@ function kamiTrail(o, n) {
     light(o.x - dx / d * n * 2, o.y - dy / d * n * 2, 14 + n * 2, "#ff7a3d", 0.6);
   }
 }
+// aura dei ranger (1.58.12) [Claude], solo disegno: attorno alla sfera (conversione) tre scintille del tipo girano su un’orbita inclinata con la scia,
+// davanti e dietro la sfera; sul cubo (supporto) la lettera pulsa, e il cubo dondola (in FX.ranger)
+function rangerAura(r, x, y, c, orb) {
+  const t = typeof clock === "number" ? clock : 0, P = ramp(c), ph = (r.x * 0.37) % 6.283;
+  if (orb) {
+    for (let k = 0; k < 3; k++) for (let j = 0; j < 7; j++) {
+      const a = t * 2.6 + ph + k * 2.094 - j * 0.1, sx = x + Math.cos(a) * 14, sy = y + Math.sin(a) * 5 - 1;
+      if (Math.sin(a) < 0 && Math.abs(Math.cos(a)) < 0.5) continue;   // proprio dietro la sfera: nascosta
+      if (j === 0) { pxDot(sx - 1, sy - 1, "#ffffff", 1, 2); ctx.globalAlpha = 1; light(sx, sy, 6, c, 0.6); }
+      else pxDot(sx, sy, j < 3 ? P[5] : P[4], 1 - j / 7);
+    }
+  } else {
+    ctx.globalAlpha = 1; light(x, y, 14, c, 0.25 + 0.2 * Math.sin((t + ph) * 3.9));   // la lettera pulsa (il quadrato che si allargava è stato tolto, Marco)
+  }
+  ctx.globalAlpha = 1;
+}
 // nemici in fiamme (1.58.9) [Claude]: finché brucia, lingue di fuoco salgono dal corpo (in shader con WebGL, a pixel senza); tutto in proporzione al raggio,
 // con la base dentro il corpo, così sui nemici piccoli restano piccole; sui giganti (Marco: “anche sui giganti”) cinque lingue sparse sulla metà alta;
 // si spengono negli ultimi 0,4 s della bruciatura
@@ -1725,6 +1741,25 @@ Object.assign(FX, {
     const sp = fineSprite("hiveShot:" + o.lvl, G, { k: c, w: "#ffffff" });   // pixel da 1 (1.51.0)
     blit(sp, o.x, o.y, sp.width / 2, sp.height / 2, false, 1);
     light(o.x, o.y, 8 + o.lvl * 4, c, 0.8);
+    // 1.58.12 [Claude]: scia a cometa (ultime posizioni del disegno, o.fxTr) e lampo sul drone alla partenza
+    const T = o.fxTr || (o.fxTr = []); T.unshift({ x: o.x, y: o.y }); if (T.length > 5) T.pop();
+    for (let i = 1; i < T.length; i++) { const f = i / T.length; pxLine(T[i - 1].x, T[i - 1].y, T[i].x, T[i].y, i === 1 ? "#ffffff" : c, 0.8 * (1 - f)); }
+    if (o.t < 0.05) { const k = 1 - o.t / 0.05, x0 = T[T.length - 1].x, y0 = T[T.length - 1].y;
+      for (let d = 1; d <= 2 + o.lvl; d++) for (const [ux, uy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) pxDot(x0 + ux * d, y0 + uy * d, d < 2 ? "#ffffff" : c, k);
+      ctx.globalAlpha = 1; light(x0, y0, 10 + o.lvl * 3, c, 0.7 * k); }
+    ctx.globalAlpha = 1;
+  },
+  // Hive · scintilla dove arriva il colpo (1.58.12) [Claude]: quattro-otto scintille a pixel che rimbalzano indietro, un anellino e la luce del livello
+  hiveHit(o) {
+    const c = ["#b07cff", "#d9a4ff", "#ff9be6"][o.lvl - 1], q = 1 - o.t / 0.2, n = 2 + o.lvl * 2;
+    for (let k = 0; k < n; k++) {
+      const an = o.a + Math.PI + (k / (n - 1) - 0.5) * 2.4, d = 2 + q * (6 + o.lvl * 3);
+      pxDot(o.x + Math.cos(an) * d, o.y + Math.sin(an) * d, k % 2 ? "#ffffff" : c, 1 - q * 0.7, 2);
+      pxDot(o.x + Math.cos(an) * (d - 3), o.y + Math.sin(an) * (d - 3), c, (1 - q) * 0.8);
+    }
+    if (q < 0.3) { const k = 1 - q / 0.3; for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) pxDot(o.x + u * 2, o.y + v * 2, "#ffffff", k * (u && v ? 0.5 : 1), 2); }   // lampo
+    const R = 3 + q * (5 + o.lvl * 2); for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; pxDot(o.x + Math.cos(a) * R, o.y + Math.sin(a) * R, i % 2 ? "#ffffff" : c, (1 - q) * 0.9); }
+    ctx.globalAlpha = 1; light(o.x, o.y, 8 + o.lvl * 4, c, 0.8 * (1 - q));
   },
   zone(o, color) {                               // area che dura; HD-2D: velo a retino e bordo a pixel che gira
     const a = Math.min(1, o.t / 0.5);
@@ -1965,7 +2000,23 @@ Object.assign(FX, {
     }
     ctx.globalAlpha = 1;
   },
-  healGlow(e) { light(e.x, e.y, e.def.r * 2, e.healC, 0.7 * clamp(e.healT, 0, 1)); ctx.globalAlpha = 1; },   // bagliore della rigenerazione
+  // bagliore della rigenerazione (Artiglio maggiore); 1.58.12 [Claude]: un anello a pixel che si stringe sul corpo (l’energia che entra) e croci “+”
+  // del colore del tipo che salgono e svaniscono, sei per ogni rigenerazione
+  healGlow(e) {
+    const k = clamp(e.healT, 0, 1), q = 1 - k, r = e.def.r, P = ramp(e.healC);
+    light(e.x, e.y, r * 2, e.healC, 0.7 * k);
+    if (q < 0.45) {
+      const R = r * (1.7 - q / 0.45 * 0.7), n = Math.max(16, Math.round(R * 0.8));
+      for (let i = 0; i < n; i++) { const a = i / n * 6.283; pxDot(e.x + Math.cos(a) * R, e.y + Math.sin(a) * R, i % 3 ? P[5] : "#ffffff", 1 - q / 0.45 * 0.4, 2); }
+    }
+    for (let j = 0; j < 6; j++) {
+      const t0 = j * 0.08, u = (q - t0) / 0.6; if (u < 0 || u > 1) continue;
+      const x = Math.round(e.x + (hash2(j, 17) - 0.5) * r * 1.6), y = Math.round(e.y + (hash2(j + 7, 17) - 0.3) * r - u * (r * 0.8 + 14)), al = u < 0.2 ? u / 0.2 : 1 - (u - 0.2) / 0.8;
+      for (let d = -2; d <= 2; d++) { pxDot(x + d * 2, y, Math.abs(d) < 2 ? "#ffffff" : P[5], al, 2); if (d) pxDot(x, y + d * 2, Math.abs(d) < 2 ? "#ffffff" : P[5], al, 2); }
+      ctx.globalAlpha = 1; light(x, y, 10, e.healC, 0.5 * al);
+    }
+    ctx.globalAlpha = 1;
+  },
   deflectOrb(o) {                                // Riflesso maggiore (1.23.0); HD-2D: sfera a pixel con luce
     for (const [dx, dy] of [[0, 0], [FXP, 0], [0, FXP], [FXP, FXP], [-FXP, 0], [0, -FXP]]) pxDot(o.x + dx, o.y + dy, dx || dy ? o.color : "#ffffff", 1);
     ctx.globalAlpha = 1; light(o.x, o.y, 16, o.color, 0.7);
@@ -1985,7 +2036,15 @@ Object.assign(FX, {
     for (const sg of [-1, 1]) {                    // bracci e eliche
       const ax = x + sg * r * 0.95, ay = y - r * 0.95, w = r * 0.62 * (Math.abs(Math.sin(age * 38 + sg)) * 0.85 + 0.15);
       pxLine(x + sg * 7, y - 9, ax, ay, "#8a94ad", 1);
-      pxLine(ax - w, ay, ax + w, ay, "#cfe0ff", 0.6); pxDot(ax, ay, "#e8eefc", 1);
+      // 1.58.12 [Claude]: disco sfocato dell’elica (ellisse a retino), due pale che girano in scorcio e, sotto, l’aria spinta in basso a sbuffi
+      const RW = Math.round(r * 0.62);
+      for (let u = -RW; u <= RW; u++) for (const v of [-1, 0, 1]) if ((u + v + Math.floor(age * 30)) % 2 === 0 && u * u / (RW * RW) + v * v / 2.2 <= 1) pxDot(ax + u, ay + v, Math.abs(u) >= RW - 1 ? "#ffffff" : "#cfe0ff", Math.abs(u) >= RW - 1 ? 0.6 : 0.3);
+      for (const ph of [0, Math.PI]) { const c2 = Math.cos(age * 38 * sg + ph + sg); pxLine(ax, ay, ax + c2 * RW, ay + Math.sin(age * 38 * sg + ph) * 1.2, "#ffffff", 1); }
+      pxDot(ax, ay, "#ffffff", 1);
+      if (g.phase !== "out") for (let k = 0; k < 4; k++) {
+        const f = (age * 2.2 + k / 4 + (sg > 0 ? 0.13 : 0)) % 1, px = ax + (hash2(k, sg + 3) - 0.5) * RW * 1.4 * (1 + f * 0.6), py = ay + 3 + f * 16;
+        pxDot(px, py, "#cfdaf5", 0.6 * (1 - f));
+      }
     }
     if (g.t !== undefined && g.phase !== "out") {   // anello del timer a pixel: si svuota, verde → giallo → rosso
       const k = clamp(g.t / GIFT.time, 0, 1), c = k > 0.5 ? "#3fe0a0" : k > 0.25 ? "#ffd166" : "#ff5a5a", N = 40, a = k < 0.25 ? 0.6 + 0.4 * Math.sin(age * 14) : 1;
@@ -2010,6 +2069,24 @@ Object.assign(FX, {
     });
     ctx.globalAlpha = a; blit(sp, h.x, h.y, m + 1, m + 1, false, 1);
     for (const sg of [-1, 1]) for (const k of [0, 1]) pxLine(h.x + sg * h.r * (0.5 + k * 0.25), h.y - h.r * 0.4, h.x + sg * h.r * (0.8 + k * 0.3), h.y - h.r * 0.85, "#9aa3b8", a);
+    // 1.58.12 [Claude]: finché dura, un riflesso metallico passa sul guscio ogni 1,4 s (è invincibile); negli ultimi 0,6 s si sbriciola: frammenti che cadono e polvere
+    const age = h.max - h.t, sw = (age % 1.4) / 0.5;
+    if (sw < 1 && a >= 1) for (let j = -m; j < m; j++) {
+      const i = Math.round((sw * 2.6 - 1.3) * m - j * 0.6);
+      for (let k = 0; k < 3; k++) { const u = (i + k + 0.5) / m * 1.15, v = (j + 0.5) / m * 1.15; if (inPoly(sh, u, -v)) pxDot(h.x + i + k, h.y + j, "#ffffff", k === 1 ? 0.75 : 0.35); }
+    }
+    if (a < 1) {
+      const q = 1 - a, P = ["#c9d2e6", "#8d96ad", "#5d6478"];
+      for (let k = 0; k < 16; k++) {
+        const hx = hash2(k, h.r | 0), hy = hash2(k + 40, h.r | 0), sz = 1 + Math.floor(hash2(k + 80, 3) * 3);
+        const x = Math.round(h.x + (hx - 0.5) * h.r * 1.6 + (hx - 0.5) * 14 * q), y = Math.round(h.y + (hy - 0.5) * h.r * 1.2 + 34 * q * q);
+        for (let v = 0; v < sz; v++) for (let u = 0; u < sz; u++) pxDot(x + u, y + v, P[(k + v) % 3], 1 - q * 0.8);
+      }
+      for (let k = 0; k < 10; k++) {               // polvere che sale e si allarga
+        const an = hash2(k + 9, 7) * 6.283, d = h.r * (0.5 + q * 0.9);
+        pxDot(h.x + Math.cos(an) * d, h.y + Math.sin(an) * d * 0.5 - q * 8, "#7a8196", (1 - q) * 0.5);
+      }
+    }
     ctx.globalAlpha = 1;
   },
   ranger(r) {                                    // ranger: sfera metallica (conversione) o cubo metallico con la lettera greca (supporto); HD-2D: a pixel, con luce del tipo
@@ -2024,7 +2101,11 @@ Object.assign(FX, {
         return l > 0.55 ? mix(c, "#ffffff", 0.55) : l > 0.25 ? mix(c, "#ffffff", 0.25) : l > -0.1 ? c : l > -0.45 ? mix(c, "#141030", 0.35) : mix(c, "#141030", 0.6);
       });
       blit(sp, x, y, 8, 8, false, 1);
+      rangerAura(r, x, y, c, true);
     } else {
+      // 1.58.12 (Marco: “un effetto di dondolio”): il cubo dondola piano attorno al suo centro (±8°), come appeso; ognuno col suo ritmo
+      const sw = Math.sin((typeof clock === "number" ? clock : 0) * 2.1 + (r.x * 0.37) % 6.283) * 0.14;
+      ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.rotate(sw); ctx.translate(-Math.round(x), -Math.round(y));
       const bx = Math.round(x), by = Math.round(y), n = 8, [ct, cf, cs] = RANGER_CUBE[r.d.letter] || RANGER_CUBE.α;   // cubo: faccia davanti 16 × 16 pixel da 1, sopra e lato nel colore del ranger (1.19.1)
       ctx.fillStyle = OUTLINE; ctx.fillRect(bx - n - 1, by - n - 3, 2 * n + 4, 2 * n + 4);
       ctx.fillStyle = cf; ctx.fillRect(bx - n, by - n, 2 * n, 2 * n);
@@ -2035,6 +2116,8 @@ Object.assign(FX, {
       ctx.fillStyle = cs; ctx.fillRect(bx + n, by - n - 1, 2, 2 * n + 1);                                        // fianco (2 colonne)
       light(x, y, 16, c, 0.35);
       glyph(r.d.letter, bx, by, 13, c);              // lettera al centro della faccia davanti
+      ctx.restore();
+      rangerAura(r, x, y, c, false);
     }
   },
   bubble(o) {                                    // ranger Gamma · bolla di sapone; HD-2D: cerchio a pixel iridescente, riflesso e luce energy

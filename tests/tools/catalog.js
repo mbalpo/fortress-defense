@@ -391,6 +391,7 @@ function tiles(M) {
     aeroBomb: ["FX.aeroBomb({ x: 0, y: 2 });", [-10, -10, 20, 20], 4],
     aeroShard: ["FX.aeroShard({ x: 0, y: 0 }); FX.aeroShard({ x: 0, y: 7, a: 0, life: 1, force: true });", [-10, -10, 20, 24], 4],
     shock: ["FX.ring({ t: 0.35 - (T % 0.7) }, 0, 0, 30, TYPES.physical.color, 0.35); const o = { x: 0, y: 0, r: 30, k: 1, t: 0.35 - (T % 0.7) }; if (o.t > 0) FX.shock(o);", [-36, -36, 72, 72], 2],
+    hiveHit: ["[1, 2, 3].forEach((lvl, i) => { const o = { x: -20 + i * 20, y: 0, lvl, a: -1.57, t: 0.2 - (T % 0.5) }; if (o.t > 0) FX.hiveHit(o); });", [-34, -18, 68, 32], 3],
     bossBoom: ["const e = { def: ENEMY_DEFS.brute, x: 0, y: 0, hp: 0, maxHp: 1, flash: 0, shape: DRAW.ICON_SHAPE, rot: 0, boss: true }, o = { e, x: 0, y: 0, r: 22, c: TYPES[e.def.type].color, pre: 0.35, T: 0.85, seed: 7, t: 0.85 - (T % 1.4) }; if (o.t > 0) FX.bossBoom(o);", [-70, -70, 140, 140], 1.2],
     splitBurst: ["const o = { x: 0, y: 0, r: 40, giant: false, c: TYPES.physical.color, seed: 7, t: 0.7 - (T % 1.2) }; if (o.t > 0) FX.splitBurst(o);", [-60, -50, 120, 100], 1.5],
     immuneRipple: ["const o = { x: 0, y: 0, t: 0.3 - (T % 0.6) }; if (o.t > 0) FX.immuneRipple(o);", [-24, -24, 48, 48], 2.5],

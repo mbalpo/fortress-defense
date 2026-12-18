@@ -448,6 +448,18 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
     quel rilascio, metà da un’ala e metà dall’altra, e scivolano al loro posto in 0,45 s. Provato e tolto un portellone sullo scafo (non combaciava con la nave).
   - **Droni kamikaze dell’Hive**: mentre si lanciano, lingua di fuoco in shader all’indietro e scia di 0,4 s dal bianco-giallo all’arancio, rosso e fumo, con braci.
   **Ripiego**: senza WebGL niente fiamme in shader (restano crepe, schegge, scia e braci); in classica nessun effetto nuovo, salvo la posizione dei pezzi del meteorite (regola).
+- **Quinto blocco di effetti (1.58.12)** **[deciso]** (Marco, 18/12/2026: “procedi con l’elenco dei punti che avevamo deciso” → “Effetti rimasti”: gusci,
+  bagliore della rigenerazione, colpi dell’Hive, eliche dei pacchi regalo, aura dei ranger). Ogni effetto approvato con l’anteprima. Solo disegno, in HD-2D;
+  scelte di Claude salvo dove indicato:
+  - **Gusci** (speciale physical): un riflesso metallico passa sul carapace ogni 1,4 s; nell’ultimo 0,6 s, mentre svanisce, 16 frammenti grigi cadono e sale un po’ di polvere.
+  - **Bagliore della rigenerazione**: un anello di pixel si stringe sul nemico (da 1,7 a 1 raggio) e sei crocette “+” salgono sfalsate, ognuna con la sua luce.
+  - **Colpi dell’Hive**: scia a cometa sulle ultime posizioni, lampo a croce sul drone alla partenza e, dove arriva il colpo, scintilla di 0,2 s (lampo bianco,
+    da 4 a 8 scintille che rimbalzano indietro, anellino che si allarga), più grande col livello del drone.
+  - **Eliche dei pacchi regalo**: disco sfocato a retino col bordo chiaro, due pale che girano in scorcio, sbuffi d’aria che scendono (non quando il pacco se ne va).
+  - **Ranger**: attorno alla sfera (conversione) tre scintille con la scia su un’orbita inclinata, nascoste solo quando passano dietro la sfera; il cubo (supporto)
+    **dondola** piano attorno al suo centro, circa ±8° (Marco: “al posto del quadrato … un effetto di dondolio”; provato e tolto un quadrato di luce che si allargava
+    dal cubo), e la lettera pulsa. Ogni ranger col suo ritmo.
+  **Ripiego**: in classica nessun effetto nuovo.
 
 - **Popup opzioni** **[deciso]** (Marco, 17/12/2026): nella schermata principale, accorpare tutte le opzioni di attivazione/disattivazione in una schermata che si apre a popup in sovraimpressione, con switch a lato del nome dell’opzione (o barra, nel caso del volume)
   Costruito nella 1.47.0 (`optionsScreen` in draw.js): pulsante “Opzioni” al posto della riga “Classica ⇄ · volume · Campioni” in fondo al menu (anche tasto O).

@@ -130,6 +130,33 @@ const blk11 = (gfx) => {
   console.log("effetti 1.58.11 HD-2D: crepa", h.burst, "onda", h.shock, "· metà", h.halves, "scivolano", h.slide, "· distorsione", h.warp, "· quarti", h.quarters, "· fiamme intero/pezzo", h.fire,
     "· maggiore", h.minor, "· morte del boss", h.boom, "onda", h.bshock, "· alati", h.wings, "· scia", h.trail, h.trailOff, "· classica", c.burst, c.boom, c.trail, "· errori", h.err + c.err, ok(okH && okC && !h.err && !c.err));
 }
+// 1.58.12: quinto blocco (solo disegno): scintilla dove arriva il colpo dell’Hive e scia del colpo, gusci (riflesso, poi frammenti), rigenerazione
+// (anello e crocette), eliche dei pacchi, aura dei ranger (scintille attorno alla sfera; il cubo di supporto dondola [Marco]); in classica niente di nuovo
+const blk12 = (gfx) => {
+  const g = makeGame({ patch: (h) => GLI(P(hook(h), ["cv, tpFx, spawn,", "cv, tpFx, hiveShotFx, spawn,"], ["ctx.rotate(sw);", "ctx.rotate(sw); (window.__sw = window.__sw || []).push(sw);"])), settings: { graphics: gfx, bloom: false } }), X = g.win.__x;
+  g.key("Enter"); g.frame();
+  const R = {};
+  // colpo dell’Hive: alla fine del volo (0,14 s) in HD-2D nasce la scintilla, che dura 0,2 s; la scia del colpo tiene al massimo 5 posizioni
+  const d = { x: 180, y: 520 }, e = { x: 180, y: 300 }, old = new Set(X.ents()); X.hiveShotFx(d, e, 2, 0, 1);
+  const shot = X.ents().find((o) => !old.has(o)); for (let i = 0; i < 4; i++) g.frame(); R.tr = shot.fxTr ? shot.fxTr.length : 0;
+  let hit = null; for (let i = 0; i < 12 && !hit; i++) { g.frame(); hit = X.ents().find((o) => !old.has(o) && o !== shot && o.a != null); }
+  R.hit = !!hit && hit.lvl === 2 && Math.abs(hit.a + Math.PI / 2) < 0.01 && Math.abs(hit.y - 300) < 30; R.hitEnd = false;
+  if (hit) { for (let i = 0; i < 20; i++) g.frame(); R.hitEnd = !X.ents().includes(hit); }
+  // disegni nuovi: gusci (intero e mentre svanisce), rigenerazione, pacco con le eliche, ranger sfera e cubo
+  const draw = (o) => X.spawnEnt(Object.assign({ dead: false, update() {} }, o));
+  draw({ draw() { X.FX.husk({ x: 120, y: 300, r: 20, t: 3, max: 4 }); X.FX.husk({ x: 240, y: 300, r: 20, t: 0.3, max: 4 }); } });
+  const f = X.enemies()[0] || (X.spawn({ enemy: "brute", x: 180 }), X.enemies()[0]); f.healT = 0.5; f.healC = "#3fe0a0"; f.hp = f.maxHp = 1e9;
+  draw({ draw() { X.FX.gift({ x: 180, y: 200, kind: "frags", t: 6, phase: "hold", age: 1 }); } });
+  draw({ draw() { X.FX.ranger({ x: 100, y: 560, bob: 0, type: "energy", d: { role: "conv" } }); X.FX.ranger({ x: 260, y: 560, bob: 0, type: "fire", d: { role: "sup", letter: "α" } }); } });
+  g.win.__sw = []; for (let i = 0; i < 30; i++) g.frame();
+  const sw = g.win.__sw; R.sw = sw.length ? Math.max(...sw) - Math.min(...sw) : 0; R.swMax = sw.length ? Math.max(...sw.map(Math.abs)) : 0;
+  R.err = g.errors.length; return R;
+};
+{
+  const h = blk12("hd2d"), c = blk12("classic");
+  console.log("effetti 1.58.12 HD-2D: scia del colpo", h.tr, "· scintilla all’arrivo", h.hit, "finisce", h.hitEnd, "· dondolio del cubo", +h.sw.toFixed(3), "max", +h.swMax.toFixed(3),
+    "· classica: scintilla", c.hit, "dondolio", c.sw, "· errori", h.err + c.err, ok(h.tr >= 2 && h.tr <= 5 && h.hit && h.hitEnd && h.sw > 0.02 && h.swMax <= 0.14 && !c.hit && c.sw === 0 && !h.err && !c.err));
+}
 // 1.58.8: blocco di effetti (solo disegno, HD-2D con WebGL): Doppia scarica più forte, Campo attrattivo (stretta), Collasso crescente,
 // 1.58.10: boss giganti (meteorite: fiamme sul contorno della roccia, calore; raggio del Prisma: calore e una sola onda; disco: risucchio locale piccolo),
 // nemici maggiori (lente del Riflesso, increspatura dell’immunità, calore dei cavi), barriera (gas, bordo delle abilità, urto sulla cupola),

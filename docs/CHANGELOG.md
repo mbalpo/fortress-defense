@@ -3,6 +3,20 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.58.12 — Quinto blocco di effetti: gusci, rigenerazione, colpi dell’Hive, eliche dei pacchi, aura dei ranger
+
+- Gli “Effetti rimasti” dell’elenco (Marco), ognuno con l’anteprima. DESIGN.md § 6, “Quinto blocco di effetti (1.58.12)”.
+- `app/index.html` (solo disegno): alla fine del volo il colpo dell’Hive fa nascere la scintilla `FX.hiveHit` (solo se esiste, cioè in HD-2D).
+  `app/draw-hd2d.js`: `husk` (riflesso, frammenti e polvere), `healGlow` (anello e crocette), `hiveShot` (scia `fxTr` e lampo di partenza), `hiveHit` nuovo,
+  eliche in `gift`, `rangerAura` nuova e dondolio del cubo in `ranger`.
+  Prove: scintilla dell’arrivo prima troppo piccola; eliche prima troppo tenui; scintille della sfera prima piccole e nascoste per mezzo giro;
+  sul cubo prima un quadrato di luce che si allargava (tolto da Marco, al suo posto il dondolio).
+- Versione 1.58.12 (terzo numero: passo dello stesso blocco). Nessuna regola cambia.
+- Test: `npm test` tutti verdi; `tests/v158.js` controlla la scia del colpo, la scintilla all’arrivo (livello, direzione, durata), il dondolio del cubo (entro ±0,14 rad),
+  i disegni nuovi senza errori e la classica senza effetti nuovi.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (tessera nuova `fx:hiveHit`).
+- Checklist: aggiornata (versione 141): voci del blocco 1.58.12 nel gruppo “Fuoco in shader (1.57)”.
+
 ## 1.58.11 — Quarto blocco di effetti: scissione del meteorite, morte dei boss, alati della Nave madre, scia dei kamikaze
 
 - Effetti scelti da Marco dall’elenco di Claude, ognuno con l’anteprima. DESIGN.md § 6, “Quarto blocco di effetti (1.58.11)”.
