@@ -3,6 +3,22 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.58.11 — Quarto blocco di effetti: scissione del meteorite, morte dei boss, alati della Nave madre, scia dei kamikaze
+
+- Effetti scelti da Marco dall’elenco di Claude, ognuno con l’anteprima. DESIGN.md § 6, “Quarto blocco di effetti (1.58.11)”.
+- `app/index.html`: `splitRock` (crepa e schegge con `FX.splitBurst`; pezzi con `slide` e, sul meteorite, `cuts`); **regola** (Marco): pezzi del meteorite sfalsati
+  in altezza di 0,3 raggi e quarti più distanti (0,85 raggi); `bossBoom` alla morte di ogni boss (onda d’urto con `later`); alati della Nave madre con `slide`
+  dal punto sotto l’ala (solo disegno). `app/draw-hd2d.js`: `enemyBody` con la scivolata (`slide`, durata `d`), `cutRock`/`cutInfo` (metà e quarti ritagliati,
+  fiamme filtrate con `hdCut`), `FX.splitBurst` e `FX.bossBoom` nuovi, `kamiTrail` nel `hiveDrone`.
+  Prove: scissione prima con lo spazio che si apre lungo la crepa e un’onda d’urto (tolti), schegge prima piccole e chiare (coperte dalla roccia), poi cloni al posto delle metà;
+  alati prima da un portellone sullo scafo (tolto: non combaciava con la nave); scia dei kamikaze prima sottile e a righe.
+- Corretto: gli scoppi sul corpo della morte dei boss e il portellone lasciavano buchi (pixel degli effetti da 1 px a passi di 2).
+- Versione 1.58.11 (terzo numero: passo dello stesso blocco).
+- Test: `npm test` tutti verdi; `tests/v158.js` controlla crepa senza onda né distorsione, metà e quarti (tagli, altezze, distanze, scivolata), fiamme solo sul pezzo,
+  Asteroide maggiore invariato, morte del boss con l’onda, alati da sotto le ali, scia dei kamikaze, e la classica senza effetti nuovi.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (tessere nuove `fx:splitBurst` e `fx:bossBoom`).
+- Checklist: aggiornata (versione 140): voci del blocco 1.58.11 nel gruppo “Fuoco in shader (1.57)”.
+
 ## 1.58.10 — Terzo blocco di effetti: boss giganti, nemici maggiori, barriera, torrette e guardiano
 
 - Effetti scelti da Marco dall’elenco di Claude, ognuno con l’anteprima. DESIGN.md § 6, “Terzo blocco di effetti (1.58.10)”.

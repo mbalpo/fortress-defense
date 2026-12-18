@@ -1635,6 +1635,14 @@ function ring(x, y, r1, color, life) {
 function shockFx(x, y, r, k) {
   if (FX.shock) spawnEnt({ x, y, r, k, t: 0.35, dead: false, update(dt) { this.t -= dt; if (this.t <= 0) this.dead = true; }, draw() { FX.shock(this); } });
 }
+// morte di boss e mini-boss (1.58.11, solo disegno): in HD-2D il corpo si crepa di luce per un attimo, poi scoppia (FX.bossBoom) con un’onda d’urto
+function bossBoom(e) {
+  if (!FX.bossBoom) return;
+  const big = e.final || e.def.giant, pre = big ? 0.5 : 0.35, T = pre + (big ? 0.7 : 0.5), r = e.def.box ? Math.sqrt(e.def.box[0] * e.def.box[1]) : e.def.r;
+  spawnEnt({ e, x: e.x, y: Math.min(e.y, GROUND_Y), r, c: TYPES[e.adT || e.def.type].color, pre, T, t: T, seed: Math.floor(Math.random() * 1000), dead: false,
+    update(dt) { this.t -= dt; if (this.t <= 0) this.dead = true; }, draw() { FX.bossBoom(this); } });
+  later(pre, () => shockFx(e.x, Math.min(e.y, GROUND_Y), r * 1.2, big ? 1.3 : 1));
+}
 function zigzag(x1, y1, x2, y2, amp) {
   const d = Math.hypot(x2 - x1, y2 - y1), n = Math.max(2, Math.round(d / 18)), pts = [{ x: x1, y: y1 }];
   for (let i = 1; i < n; i++) pts.push({ x: x1 + (x2 - x1) * i / n + rnd(-amp, amp), y: y1 + (y2 - y1) * i / n + rnd(-amp, amp) });
@@ -3606,9 +3614,13 @@ function giantTick(e, dt) {
     BOSS_L.wingsAt.forEach((k, i) => {
       if (e.rel[i] || b < H * (1 - k)) return;
       e.rel[i] = true; sfx("gigante.alati");
-      for (let j = 0, n = BOSS_L.wings(L); j < n; j++) {
+      // 1.58.11, solo disegno (Marco: “anima soltanto l’uscita degli alati da sotto le ali”): ogni alato parte dal punto sotto l’ala dove era
+      // agganciato (giantBehind: il caccia che sparisce a questo rilascio) e scivola al suo posto in 0,45 s; metà da un’ala, metà dall’altra
+      const n = BOSS_L.wings(L), kk = 2 - i, [hw, hh] = e.def.box;
+      for (let j = 0; j < n; j++) {
         spawn({ enemy: "force_w", w: N_WAVES, x: clamp(e.x + (j - (n - 1) / 2) * 34, 14, W - 14) });
         const w = enemies[enemies.length - 1]; w.y = clamp(e.y + rnd(-0.4, 0.4) * e.def.box[1], 10, H);
+        const sg = j < n / 2 ? -1 : 1; w.slide = { at: clock, d: 0.45, dx: e.x + sg * hw * (1.3 + kk * 0.32) - w.x, dy: e.y + hh * 0.3 - w.y };
       }
     });
   } else if (e.def.look === "bigprism") {
@@ -3664,12 +3676,21 @@ function prismRay(e, x) {
 function splitRock(e) {
   e.dead = true; e.rewarded = true;
   const grp = e.grp || { left: 1 }, mini = !e.def.giant; grp.left++;   // il pezzo diviso esce, ne entrano due
+  // 1.58.11 (Marco: pezzi “non allineati alla stessa altezza”, quarti “meno accalcati”): sul meteorite un pezzo sale e l’altro scende di 0,3 raggi
+  // del pezzo diviso, a caso quale; alla seconda scissione i pezzi si allontanano di 0,85 raggi invece di 0,5. L’Asteroide maggiore resta com’era
+  const up = Math.random() < 0.5 ? 1 : -1, spread = mini || !(e.cuts || []).length ? 0.5 : 0.85;
   for (const sg of [-1, 1]) {
     const d = Object.assign({}, e.def, { r: e.def.r * (mini ? MAJ.splitR : 0.5), split: e.def.split - 1 });
-    enemies.push(Object.assign({}, e, { def: d, grp, dead: false, rewarded: false, x: clamp(e.x + sg * e.def.r / 2, d.r * 0.6, W - d.r * 0.6), hp: e.hp / 2, maxHp: e.maxHp / 2,
+    enemies.push(Object.assign({}, e, { def: d, grp, dead: false, rewarded: false, x: clamp(e.x + sg * e.def.r * spread, d.r * 0.6, W - d.r * 0.6), y: e.y + (mini ? 0 : sg * up * e.def.r * 0.3), hp: e.hp / 2, maxHp: e.maxHp / 2,
       dmg: e.dmg * (mini ? MAJ.splitDmg : 1), shape: Array.from({ length: 9 }, () => 0.74 + Math.random() * 0.34) }));
+    // 1.58.11, solo disegno (HD-2D): il pezzo scivola dal centro al suo posto; sul meteorite ricorda i tagli e si disegna come metà, poi quarto
+    const pc = enemies[enemies.length - 1]; pc.slide = { at: clock, dx: e.x - pc.x, dy: e.y - pc.y }; pc.cutBox = null;
+    if (!mini) pc.cuts = (e.cuts || []).concat([{ ax: (e.cuts || []).length % 2 ? "y" : "x", keep: sg }]);
   }
   ring(e.x, e.y, e.def.r * 0.8, TYPES[e.def.type].color, 0.5); sfx(mini ? "maggiore.scissione" : "gigante.scissione");
+  // 1.58.11 (solo disegno): in HD-2D crepa di luce e schegge di roccia; i due pezzi scivolano al loro posto in 0,3 s (slide, solo nel disegno)
+  if (FX.splitBurst) spawnEnt({ x: e.x, y: e.y, r: e.def.r, giant: !mini, c: TYPES[e.def.type].color, t: 0.7, seed: Math.random() * 100, dead: false,
+    update(dt) { this.t -= dt; if (this.t <= 0) this.dead = true; }, draw() { FX.splitBurst(this); } });
 }
 /* ---------- abilità dei mini-boss maggiori (1.23.0) ---------- */
 // Cristallo maggiore: prende il profilo del tipo da cui ha subito più danni nel tratto appena finito (parità o nessun danno: invariato)
@@ -3942,7 +3963,8 @@ function update(dt) {
   if (alerts.length) { alerts[0].t -= dt; if (alerts[0].t <= 0) alerts.shift(); }
   let bossNow = 0;                                 // campagna: mini-boss sconfitti in questo passo, carte subito (1.41.0, come nella Protezione planetaria)
   for (const e of enemies) if (e.dead && e.boss && !e.rewarded) {
-    e.rewarded = true; if (e.grp && --e.grp.left > 0) continue;   // Scissione: tutto alla morte dell’ultimo pezzo (1.23.0)
+    e.rewarded = true; bossBoom(e);
+    if (e.grp && --e.grp.left > 0) continue;   // Scissione: tutto alla morte dell’ultimo pezzo (1.23.0)
     vibe(e.final ? "boss" : "mini");
     if (!e.final) { if (pw) { pw.mb++; pw.choices.unshift("boss"); } else bossNow++; } ring(e.x, e.y, e.final ? 110 : 70, "#ffd166", 0.6);
     if (GEAR.heal && healLeft > 0 && domeHp > 0) { healLeft--; domeHp = Math.min(domeMax, domeHp + domeMax * GEAR.heal); }   // Modulo 16 (al massimo 4 volte)
@@ -4299,7 +4321,7 @@ resize();
    SALVATAGGIO: esporta e importa progressi e impostazioni
    File (JSON leggibile) oppure codice di testo "FD1:…" da copiare e incollare.
    ===================================================================== */
-const APP_VERSION = "1.58.10";
+const APP_VERSION = "1.58.11";
 const SAVE_GAME = "fortress-defense", SAVE_VERSION = 13, CODE_PREFIX = "FD1:";   // "fortress-defense" e "FD1:": nomi del primo nome del gioco, restano per i salvataggi già fatti (1.13.1)
 // versioni: 2: Sigilli, premi, nodi dell’albero, torrette equipaggiate · 3: equipaggiamento · 4: Sigilli maggiori · 5: blocchi (gear.lock, lk)
 // · 6: clearedEpic (livelli di Epica completati; dalle versioni precedenti si ricava dalle chiavi “e<N>” dei premi)

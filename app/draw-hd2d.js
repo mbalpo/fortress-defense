@@ -1185,14 +1185,16 @@ giantBehind = function giantBehind(e, c, look) {   // HD-2D: scia del meteorite 
     for (let k = 0; k < 21; k++) {               // più alte al centro e piegate verso l’esterno sui lati; l’aria sopra il meteorite tremola di calore
       const an = Math.PI + 0.15 + k / 20 * (Math.PI - 0.3), s = Math.abs(Math.sin(an)), f = 0.8 + 0.25 * Math.sin(clock * 11 + k * 1.9);
       const q = r * hdRockR(an) * 1.01;            // sul contorno vero della roccia (Marco: le fiamme devono seguirlo)
+      if (hdCut && !hdCut(e.x + Math.cos(an) * q * 0.97, e.y + Math.sin(an) * q * 0.97)) continue;   // pezzo della scissione: solo il suo tratto di bordo
       F.add(e.x + Math.cos(an) * q, e.y + Math.sin(an) * q, r * (0.07 + 0.04 * s), (2.6 + 1.3 * s) * f * a, Math.cos(an) * 0.35, -1);
     }
     for (let k = 0; k < 9; k++) {
       const an = Math.PI * 1.5 + (k / 8 - 0.5) * 1.6, g = 0.75 + 0.3 * Math.sin(clock * 7 + k * 2.3);
       const q = r * hdRockR(an) * 1.03;
+      if (hdCut && !hdCut(e.x + Math.cos(an) * q * 0.95, e.y + Math.sin(an) * q * 0.95)) continue;
       F.add(e.x + Math.cos(an) * q, e.y + Math.sin(an) * q, r * 0.09, 3.6 * g * a, Math.cos(an) * 0.25, -1);
     }
-    if (typeof bloomSeg === "function") bloomSeg(e.x, e.y - r * 0.9, e.x, e.y - r * 3.4, r * 0.75, 0.9 * a);
+    if (typeof bloomSeg === "function" && !hdCut) bloomSeg(e.x, e.y - r * 0.9, e.x, e.y - r * 3.4, r * 0.75, 0.9 * a);   // sui pezzi niente calore (sarebbe fuori posto)
     ctx.globalAlpha = a; light(e.x, e.y - r, r * 1.5, "#ff8a3d", 0.7); return;
   }
   for (let k = 0; k < 11; k++) {
@@ -1208,10 +1210,79 @@ orbitRing = function orbitRing(x, y, rx, ry, c, t) {   // HD-2D: anello a pixel,
 };
 enemyBody = function enemyBody(e, c, look) {
   if (e.tpHide > 0) return;                      // 1.58.3: in viaggio come pixel (FX.teleport)
+  if (e.slide && typeof clock === "number" && clock - e.slide.at < (e.slide.d || 0.3)) {   // 1.58.11: pezzo della scissione o alato che scivola al suo posto (solo disegno, 0,3 s o d)
+    const k = 1 - (clock - e.slide.at) / (e.slide.d || 0.3), x0 = e.x, y0 = e.y; e.x += e.slide.dx * k * k; e.y += (e.slide.dy || 0) * k * k;
+    try { enemyBody0(e, c, look); } finally { e.x = x0; e.y = y0; } return;
+  }
+  enemyBody0(e, c, look);
+};
+function enemyBody0(e, c, look) {
+  if (e.def.giant && e.cuts && look === "bigrock") { cutRock(e, c, look); return; }   // 1.58.11: pezzo della scissione = metà (quarto…) del meteorite
   if (e.def.giant) { hdGiant(e, c, look); if (e.burnT > 0 && !tpGrab) foeFlames(e); return; }
   if (FOE_LAYERS[look] || CAMP_ROCKS.includes(look)) hdFoe(e, c, look); else baseEnemyBody(e, c, look);   // dalla 1.48.0 anche i nemici della campagna sono a strati
   if (e.burnT > 0 && !tpGrab) foeFlames(e);
-};
+}
+// pezzi del meteorite (1.58.11, Marco: “le spaccature ne riproducano le due metà, e così via”): solo disegno, in HD-2D. Ogni pezzo ricorda i tagli
+// (cuts: asse e lato tenuto; prima verticale, poi orizzontale, a turno) e si disegna come il meteorite intero, ingrandito e spostato, ritagliato lungo
+// tagli frastagliati; le fiamme in shader restano solo dentro il pezzo. In scala: il pezzo occupa circa 2,3 volte il suo raggio
+let hdCut = null;                                  // mentre si disegna un pezzo: (x, y) → vero se il punto è dal lato tenuto di tutti i tagli
+const cutJag = (w, k) => 0.05 * Math.sin(w * 9 + k * 2.3) + 0.025 * Math.sin(w * 23 + k);
+function cutInfo(e) {
+  if (e.cutBox) return e.cutBox;
+  let ax = [-1, 1], ay = [-1, 1]; const L = [];
+  e.cuts.forEach((q, k) => { const iv = q.ax === "x" ? ax : ay, m = (iv[0] + iv[1]) / 2; L.push({ ax: q.ax, m, keep: q.keep, k }); if (q.keep < 0) iv[1] = m; else iv[0] = m; });
+  const keep = (u, v) => L.every((q) => q.ax === "x" ? (u - q.m - cutJag(v, q.k)) * q.keep >= 0 : (v - q.m - cutJag(u, q.k)) * q.keep >= 0);
+  let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
+  for (let j = 0; j <= 40; j++) for (let i = 0; i <= 40; i++) {
+    const u = i / 20 - 1, v = j / 20 - 1;
+    if (u * u + v * v <= hdRockR(Math.atan2(v, u)) ** 2 && keep(u, v)) { x0 = Math.min(x0, u); x1 = Math.max(x1, u); y0 = Math.min(y0, v); y1 = Math.max(y1, v); }
+  }
+  return (e.cutBox = { L, keep, cu: (x0 + x1) / 2, cv: (y0 + y1) / 2, hs: Math.max(x1 - x0, y1 - y0) / 2 });
+}
+function cutRock(e, c, look) {
+  const I = cutInfo(e), Rv = e.def.r * 1.15 / I.hs, cx = e.x - I.cu * Rv, cy = e.y - I.cv * Rv;
+  ctx.save(); ctx.beginPath();                    // ritaglio: un poligono frastagliato per ogni taglio (le clip si intersecano)
+  for (const q of I.L) {
+    ctx.beginPath(); const pts = [];
+    for (let w = -1.3; w <= 1.31; w += 0.05) { const b = q.m + cutJag(w, q.k); pts.push(q.ax === "x" ? [b, w] : [w, b]); }
+    const far = 3 * q.keep; pts.push(q.ax === "x" ? [far, 1.3] : [1.3, far], q.ax === "x" ? [far, -1.3] : [-1.3, far]);
+    pts.forEach(([u, v], i) => { const X = cx + u * Rv, Y = cy + v * Rv; if (i) ctx.lineTo(X, Y); else ctx.moveTo(X, Y); });
+    ctx.closePath(); ctx.clip();
+  }
+  const x0 = e.x, y0 = e.y, d0 = e.def; e.x = cx; e.y = cy; e.def = Object.assign({}, d0, { r: Rv }); hdCut = (x, y) => I.keep((x - cx) / Rv, (y - cy) / Rv);
+  try { hdGiant(e, c, look); } finally { e.x = x0; e.y = y0; e.def = d0; hdCut = null; ctx.restore(); }
+  for (const q of I.L) for (let w = -1; w <= 1; w += 0.04) {   // faccia della spaccatura: roccia viva più scura, con braci, lungo ogni taglio
+    const b = q.m + cutJag(w, q.k), u = q.ax === "x" ? b : w, v = q.ax === "x" ? w : b;
+    if (u * u + v * v > hdRockR(Math.atan2(v, u)) ** 2 * 0.97 || !I.keep(u + (q.ax === "x" ? q.keep * 0.02 : 0), v + (q.ax === "y" ? q.keep * 0.02 : 0))) continue;
+    const X = cx + u * Rv + (q.ax === "x" ? q.keep * 1.5 : 0), Y = cy + v * Rv + (q.ax === "y" ? q.keep * 1.5 : 0);
+    pxDot(X, Y, hash2(Math.round(w * 50), q.k) < 0.25 ? "#ff8a3d" : "#4a5068", 1); pxDot(X + (q.ax === "x" ? q.keep : 0), Y + (q.ax === "y" ? q.keep : 0), "#6b7390", 1);
+  }
+  ctx.globalAlpha = 1;
+  if (e.burnT > 0 && !tpGrab) foeFlames(e);
+}
+// Hive · scia dei Droni kamikaze (1.58.11) [Claude]: mentre il drone si lancia, dietro di lui una lingua di fuoco (in shader, con WebGL)
+// e una scia di braci che diventano fumo. Solo disegno: le ultime posizioni stanno in o.fxTr (campo del disegno, la logica non lo legge)
+function kamiTrail(o, n) {
+  const T = o.fxTr || (o.fxTr = []), L = T[0];
+  if (!L || Math.hypot(o.x - L.x, o.y - L.y) >= 2) T.unshift({ x: o.x, y: o.y, at: clock });
+  while (T.length > 30 || (T.length && clock - T[T.length - 1].at > 0.4)) T.pop();
+  for (let i = 1; i < T.length; i++) {               // dal drone indietro: bianco-giallo, arancio, rosso, poi fumo; più stretta in fondo
+    const p = T[i], q = T[i - 1], f = (clock - p.at) / 0.4, w = Math.max(1, Math.round((1 - f * 0.7) * n * 0.9));
+    const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d;
+    const col = f < 0.2 ? "#fff1b0" : f < 0.45 ? "#ffb347" : f < 0.7 ? "#ff6a2b" : "#6a5468";
+    for (let m = 0; m < d; m++) for (let k = -w; k <= w; k++) {   // riempita anche tra un campione e l’altro (un pixel alla volta)
+      if (Math.abs(k) > w * 0.5 && hash2(i * 7 + m, k + 20 + Math.floor(p.at * 50)) < 0.5) continue;   // bordo sfrangiato
+      pxDot(p.x + dx / d * m + nx * k, p.y + dy / d * m + ny * k, Math.abs(k) < w * 0.35 && f < 0.45 ? "#ffffff" : col, (1 - f) * (f < 0.7 ? 1 : 0.6));
+    }
+    if (hash2(i, Math.floor(p.at * 50)) < 0.25) pxDot(p.x + nx * (w + 2) * (hash2(i + 3, 5) - 0.5) * 2, p.y + ny * (w + 2) * (hash2(i + 5, 3) - 0.5) * 2 + f * 6, "#ffd166", 1 - f);   // braci
+  }
+  ctx.globalAlpha = 1;
+  if (T.length > 2) {
+    const dx = o.x - T[2].x, dy = o.y - T[2].y, d = Math.hypot(dx, dy) || 1, F = fireGL();
+    if (F) F.add(o.x - dx / d * n * 1.5, o.y - dy / d * n * 1.5, Math.max(3, n), 3.2, -dx / d, -dy / d);   // senza WebGL bastano le braci
+    light(o.x - dx / d * n * 2, o.y - dy / d * n * 2, 14 + n * 2, "#ff7a3d", 0.6);
+  }
+}
 // nemici in fiamme (1.58.9) [Claude]: finché brucia, lingue di fuoco salgono dal corpo (in shader con WebGL, a pixel senza); tutto in proporzione al raggio,
 // con la base dentro il corpo, così sui nemici piccoli restano piccole; sui giganti (Marco: “anche sui giganti”) cinque lingue sparse sulla metà alta;
 // si spengono negli ultimi 0,4 s della bruciatura
@@ -1440,6 +1511,74 @@ Object.assign(FX, {
     if (typeof bloomWarp !== "function") return;
     const q = 1 - o.t / 0.35, e = q * (2 - q);
     bloomWarp(o.x, o.y, o.r * (0.6 + 1.1 * e), 0.9 * o.k * (1 - q), 0, -0.75);
+  },
+  // morte di boss e mini-boss (1.58.11) [Claude]: per un attimo il corpo resta, trema e si crepa di raggi di luce con piccoli scoppi; poi lo scoppio
+  // finale: lampo, palla di fuoco a pixel che si allarga e si spegne, schegge del colore del tipo che volano via e, con WebGL, lingue di fuoco
+  // in shader verso fuori (l’onda d’urto parte dalla logica, con later). o.pre = durata della prima parte, o.T = durata totale
+  bossBoom(o) {
+    const e = o.e, age = o.T - o.t, c = o.c, P = ramp(c), bx = e.def.box ? e.def.box[0] : o.r, by = e.def.box ? e.def.box[1] : o.r;
+    const r = Math.sqrt(bx * by);                   // sui giganti piatti (box: disco, nave) crepe e scoppio seguono la forma, non il raggio
+    if (age < o.pre) {                              // 1: il corpo si crepa
+      const q = age / o.pre, sh = Math.round((1 + q * 3) * (hash2(Math.floor(age * 30), 7) - 0.5) * 2);
+      const x0 = e.x; e.x = o.x + sh; e.flash = 0;
+      try { enemyBody(e, TYPES[e.adT || e.def.type].color, e.def.look || "rock"); } finally { e.x = x0; }
+      for (let k = 0; k < 7; k++) {                 // crepe di luce dal centro, sempre più lunghe
+        const an = hash2(k, o.seed) * 6.283, L = 0.9 * bx * by / Math.hypot(by * Math.cos(an), bx * Math.sin(an)) * Math.min(1, q * 1.4 + hash2(k + 9, o.seed) * 0.2);
+        for (let d = 0; d < L; d += 2) {
+          const w = Math.sin(d * 0.3 + k) * 2, px = o.x + sh + Math.cos(an) * d - Math.sin(an) * w, py = o.y + Math.sin(an) * d + Math.cos(an) * w;
+          pxDot(px - Math.sin(an) * 2, py + Math.cos(an) * 2, "#ff9a3d", 0.9); pxDot(px + Math.sin(an) * 2, py - Math.cos(an) * 2, "#ff9a3d", 0.9);
+          pxDot(px, py, d < L * 0.7 ? "#ffffff" : "#ffe08a", 1);
+        }
+        ctx.globalAlpha = 1; light(o.x + sh + Math.cos(an) * L, o.y + Math.sin(an) * L, 8 + r * 0.15, "#ffb347", 0.6);
+      }
+      for (let k = 0; k < 4; k++) {                 // piccoli scoppi sul corpo, uno dopo l’altro
+        const t0 = k / 5, u = (q - t0) * 4; if (u < 0 || u > 1) continue;
+        const px = o.x + (hash2(k + 21, o.seed) - 0.5) * bx * 1.2, py = o.y + (hash2(k + 33, o.seed) - 0.5) * by * 1.2, R = Math.max(3, (4 + r * 0.25) * Math.sin(u * Math.PI));
+        for (let v = -R; v <= R; v += 2) for (let h = -R; h <= R; h += 2) if (h * h + v * v <= R * R) pxDot(px + h, py + v, h * h + v * v < R * R * 0.3 ? "#ffffff" : "#ffd27a", 1 - u * 0.5, 2);
+        ctx.globalAlpha = 1; light(px, py, R * 3, "#ffd27a", 0.7 * (1 - u));
+      }
+      ctx.globalAlpha = 1; light(o.x, o.y, r * 1.4, c, 0.25 + 0.5 * q);
+      return;
+    }
+    const q = (age - o.pre) / (o.T - o.pre), R = r * (0.6 + 1.1 * q * (2 - q));   // 2: lo scoppio
+    for (let v = -R; v <= R; v += 3) for (let h = -R; h <= R; h += 3) {
+      const d2 = (h * h + v * v) / (R * R); if (d2 > 1) continue;
+      const n = hash2(Math.round(h / 3) + 50, Math.round(v / 3) + 50 + o.seed);
+      if (n < q * 1.1 + d2 * 0.4) continue;         // la palla si sfilaccia dal bordo e si spegne
+      pxDot(o.x + h, o.y + v, d2 < 0.25 * (1 - q) ? "#ffffff" : d2 < 0.55 ? "#ffd27a" : n > 0.8 ? c : "#ff8a3d", 1 - q * 0.6, 3);
+    }
+    for (let k = 0; k < 28; k++) {                  // schegge
+      const an = hash2(k + 70, o.seed) * 6.283, sp = (0.6 + hash2(k + 90, o.seed)) * (r + 60), d = r * 0.3 + sp * q * (1.6 - q * 0.6), n = 2 + Math.floor(hash2(k + 110, o.seed) * (r > 60 ? 5 : 3));
+      const x = Math.round(o.x + Math.cos(an) * d), y = Math.round(o.y + Math.sin(an) * d + 40 * q * q);
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) pxDot(x + i, y + j, j === 0 ? P[4] : P[2], 1 - q);
+    }
+    const F = fireGL();
+    if (F && q < 0.6) for (let k = 0; k < (r > 60 ? 10 : 6); k++) { const an = k / (r > 60 ? 10 : 6) * 6.283 + o.seed; F.add(o.x + Math.cos(an) * R * 0.7, o.y + Math.sin(an) * R * 0.7, Math.max(3, r * 0.12), 3 * (1 - q / 0.6), Math.cos(an), Math.sin(an)); }
+    ctx.globalAlpha = 1; light(o.x, o.y, R * 1.3, "#ffd27a", 0.6 * (1 - q) * (1 - q));
+  },
+  // Meteorite e Asteroide maggiore · scissione (1.58.11) [Claude]: crepa verticale di luce che si assottiglia e svanisce, 22 schegge di roccia (blocchi
+  // di 2–5 px, 6–13 sul meteorite, scuri col bordo acceso, braci sul meteorite) che volano ai lati e ricadono. Niente distorsioni dello spazio (Marco: una roccia che si spacca è un’altra cosa)
+  splitBurst(o) {
+    const q = 1 - o.t / 0.7, r = o.r;
+    const hw = Math.max(1, Math.round((1 - q) * r * 0.06));       // crepa: bianca al centro, del tipo ai lati, sempre più sottile
+    for (let y = -r * 0.9; y <= r * 0.9; y += 2) {
+      const jx = Math.round(Math.sin(y * 0.21 + o.seed) * r * 0.04);
+      for (let i = -hw; i <= hw; i++) pxDot(o.x + jx + i, o.y + y, Math.abs(i) < hw * 0.5 ? "#ffffff" : o.c, (1 - q) * (1 - Math.abs(y) / r));
+    }
+    ctx.globalAlpha = 1; light(o.x, o.y, r * 0.9, o.c, 0.8 * (1 - q));   // luce prima delle schegge, così non le sbiadisce
+    const P = ramp("#5c6378");
+    for (let k = 0; k < 22; k++) {
+      const sd = k % 2 ? 1 : -1, h1 = hash2(k, o.seed | 0), h2 = hash2(k + 31, o.seed | 0), h3 = hash2(k + 57, o.seed | 0);
+      // partono dalla metà alta della crepa, saltano verso l’alto e ricadono, così si vedono contro il cielo e non sulla roccia chiara
+      const d = (0.35 + 0.65 * h1) * (r * 0.6 + 70), x = Math.round(o.x + sd * (4 + d * q)), y = Math.round(o.y - r * (0.15 + 0.6 * h2) - (50 + 70 * h3) * q + 170 * q * q);
+      const n = (o.giant ? 6 : 2) + Math.floor(h3 * (o.giant ? 8 : 4)), a = q < 0.75 ? 1 : (1 - q) * 4;
+      for (let v = 0; v < n; v++) for (let u = 0; u < n; u++) {
+        if ((u === 0 || u === n - 1) && (v === 0 || v === n - 1) && n > 2) continue;   // spigoli smussati
+        const edge = v === 0 || u === (sd > 0 ? 0 : n - 1);       // bordo verso la crepa: acceso (brace sul meteorite)
+        pxDot(x + u, y + v, edge ? (o.giant ? "#ff8a3d" : P[1]) : v === n - 1 ? P[4] : P[3], a);
+      }
+    }
+    ctx.globalAlpha = 1;
   },
   // speciale energy · colpo annullato dall’immunità (1.58.10) [Claude]: con WebGL un’increspatura parte dal punto sull’esagono e si allarga
   immuneRipple(o) {
@@ -1913,6 +2052,7 @@ Object.assign(FX, {
       if (Math.abs(dx) <= 0.5 && Math.abs(dy) <= 0.5) return "#120c26";
       return dx + dy < -n * 0.4 ? P[5] : dx + dy < 0 ? P[4] : dx + dy < n * 0.5 ? P[3] : P[2];
     });
+    if (o.kami > 0) kamiTrail(o, n); else o.fxTr = null;
     if (Math.floor(clock * 20) % 2) { pxDot(o.x - n * FXP - FXP, o.y - FXP, "#e8e0ff", 0.8); pxDot(o.x + n * FXP + FXP, o.y - FXP, "#e8e0ff", 0.8); ctx.globalAlpha = 1; }
     blit(sp, o.x, o.y, 2 * n + 2, 2 * n + 2, false, 1);
     light(o.x, o.y, 12 + o.lvl * 3, c, 0.55);

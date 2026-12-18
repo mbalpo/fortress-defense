@@ -82,6 +82,54 @@ const vortexAt = (X, o) => X.spawnEnt(Object.assign({ spin: 0, dead: false, upda
   g.key("Enter"); g.frame(); vortexAt(X, { x: 180, y: 300 }); for (let i = 0; i < 10; i++) g.frame();
   console.log("classica con WebGL: nessuna composizione, buco nero senza errori", X.BLOOM, g.errors.length, ok(X.BLOOM === null && !g.errors.length));
 }
+// 1.58.11: scissione del meteorite (metà e quarti veri, pezzi sfalsati in altezza [Marco], crepa e schegge senza distorsioni), morte di boss e mini-boss
+// (crepe e scoppio, onda d’urto dopo la prima parte), alati della Nave madre che escono da sotto le ali, scia dei Droni kamikaze; in classica niente effetti nuovi
+const blk11 = (gfx) => {
+  const g = makeGame({ patch: (h) => GLI(P(hook(h), ["cv, tpFx, spawn,", "cv, tpFx, splitRock, spawn, FIRE: () => FIRE, clock: () => clock,"])), settings: { graphics: gfx, bloom: false } }), X = g.win.__x, B = X.BLOOM;
+  g.key("Enter"); g.frame();
+  const foe = (x, y, d) => { X.spawn({ enemy: "brute", x }); const e = X.enemies()[X.enemies().length - 1]; e.y = y; e.hp = e.maxHp = 1e9; e.speed = 0; e.curSpeed = 0; if (d) e.def = Object.assign({}, e.def, d); return e; };
+  const R = { err: 0 };
+  // meteorite: due metà (tagli verticali, una sale e una scende), poi quarti (tagli orizzontali, più distanti); niente onda d’urto
+  const m = foe(180, 300, { giant: true, look: "bigrock", r: 120, type: "physical", split: 2 });   // non boss: uccidere i pezzi non chiude il livello
+  const Wp = B ? spyOn(B, "warp") : [], n0 = X.ents().length; X.splitRock(m); const fx0 = X.ents().slice(n0);
+  const h = X.enemies().slice(-2); h.forEach((p) => { p.speed = 0; p.curSpeed = 0; });
+  R.burst = fx0.filter((o) => o.seed != null && o.giant).length; R.shock = fx0.filter((o) => o.k != null).length;
+  R.halves = h.length === 2 && h.every((p) => p.cuts && p.cuts.length === 1 && p.cuts[0].ax === "x") && h[0].cuts[0].keep === -1 && h[1].cuts[0].keep === 1 && Math.abs(Math.abs(h[0].y - h[1].y) - 72) < 0.01 && Math.abs(h[0].y + h[1].y - 600) < 0.01;
+  R.slide = h.every((p) => p.slide && Math.abs(p.x + p.slide.dx - 180) < 0.01 && Math.abs(p.y + p.slide.dy - 300) < 0.01);
+  for (let i = 0; i < 3; i++) g.frame(); Wp.length = 0; g.frame(); R.warp = Wp.filter((a) => Math.hypot(a[0] - 180, a[1] - 300) < 150).length;
+  X.splitRock(h[0]); const q = X.enemies().slice(-2);
+  R.quarters = q.every((p) => p.cuts.length === 2 && p.cuts[1].ax === "y") && Math.abs(Math.abs(q[0].x - q[1].x) - 2 * 0.85 * 60) < 0.01;
+  // il pezzo si disegna come una metà: le fiamme in shader solo sul suo tratto di bordo (meno del meteorite intero)
+  if (B) { const F = X.FIRE(), Fa = []; const add = F.add; F.add = function (...a) { Fa.push(a); return add.apply(this, a); }; for (let i = 0; i < 12; i++) g.frame();
+    const big = foe(180, 470, { giant: true, look: "bigrock", r: 120, type: "physical" }); Fa.length = 0; g.frame(); const whole = Fa.filter((a) => Math.hypot(a[0] - big.x, a[1] - big.y) < 140).length;
+    const pc = h[1]; Fa.length = 0; g.frame(); R.fire = [whole, Fa.filter((a) => Math.hypot(a[0] - pc.x, a[1] - pc.y) < 90).length]; big.hp = 0; }
+  // Asteroide maggiore: pezzi alla stessa altezza, senza tagli
+  const mj = foe(100, 250, { split: 1 }); X.splitRock(mj); const mp = X.enemies().slice(-2); R.minor = mp[0].y === mp[1].y && !mp[0].cuts && !mp[1].cuts;
+  for (const e of X.enemies()) e.hp = 0; for (let i = 0; i < 40; i++) g.frame();
+  // Nave madre: gli alati partono da sotto le ali (metà a sinistra, metà a destra) e scivolano al loro posto in 0,45 s
+  const c = foe(180, -400, { giant: true, look: "carrier", name: "Nave madre", box: [60, 135], r: 60, type: "force", gl: 1 }); c.rel = [true, true, true];   // non boss, come sopra
+  g.frame(); c.y = 200; c.rel = [false, true, true]; const k1 = X.enemies().length; g.frame(); const ws = X.enemies().slice(k1);
+  const sx = ws.map((w) => Math.round(w.x + w.slide.dx - c.x)), sy = ws.map((w) => Math.round(w.y + w.slide.dy));
+  R.wings = ws.length >= 6 && ws.every((w) => w.slide.d === 0.45) && sx.filter((v) => Math.abs(v + 60 * 1.94) <= 1.5).length === ws.length / 2 && sx.filter((v) => Math.abs(v - 60 * 1.94) <= 1.5).length === ws.length / 2
+    && sy.every((v) => v === sy[0] && Math.abs(v - (c.y + 40.5)) <= 2);   // sotto l’ala, dove era agganciato il caccia esterno (la nave intanto scende un poco)
+  for (const e of X.enemies()) e.hp = 0;
+  // drone kamikaze: scia (ultime posizioni nel disegno) e lingua di fuoco; senza lancio niente scia
+  const kd = X.spawnEnt({ x: 100, y: 500, lvl: 2, kami: 3, dead: false, update(dt) { this.y -= 150 * dt; }, draw() { X.FX.hiveDrone(this); } }); for (let i = 0; i < 8; i++) g.frame();
+  R.trail = kd.fxTr ? kd.fxTr.length : 0; kd.kami = 0; g.frame(); R.trailOff = kd.fxTr === null; kd.dead = true;
+  // morte di un boss: crepe e scoppio, onda d’urto dopo la prima parte. Pezzo di un gruppo (grp) e un nemico che resta in campo: niente carte
+  // né fine dell’ondata, così il gioco continua e l’onda d’urto arriva
+  foe(300, 100); const b = foe(180, 260, { r: 26 }); b.boss = true; b.grp = { left: 2 }; const old = new Set(X.ents()); b.dead = true; g.frame();   // insieme, non indice: le entità finite escono dalla lista
+  const fresh = () => X.ents().filter((o) => !old.has(o) && (old.add(o), true));
+  R.boom = fresh().filter((o) => o.pre != null).length; let shk = 0; for (let i = 0; i < 40; i++) { g.frame(); shk += fresh().filter((o) => o.k != null && o.x === 180).length; } R.bshock = shk;
+  R.err = g.errors.length; return R;
+};
+{
+  const h = blk11("hd2d"), c = blk11("classic");
+  const okH = h.burst === 1 && h.shock === 0 && h.halves && h.slide && h.warp === 0 && h.quarters && h.fire[0] >= 20 && h.fire[1] > 0 && h.fire[1] < h.fire[0] && h.minor && h.boom === 1 && h.bshock === 1 && h.wings && h.trail > 2 && h.trailOff;
+  const okC = c.burst === 0 && c.halves && c.minor && c.boom === 0 && c.bshock === 0 && c.wings && c.trail === 0;
+  console.log("effetti 1.58.11 HD-2D: crepa", h.burst, "onda", h.shock, "· metà", h.halves, "scivolano", h.slide, "· distorsione", h.warp, "· quarti", h.quarters, "· fiamme intero/pezzo", h.fire,
+    "· maggiore", h.minor, "· morte del boss", h.boom, "onda", h.bshock, "· alati", h.wings, "· scia", h.trail, h.trailOff, "· classica", c.burst, c.boom, c.trail, "· errori", h.err + c.err, ok(okH && okC && !h.err && !c.err));
+}
 // 1.58.8: blocco di effetti (solo disegno, HD-2D con WebGL): Doppia scarica più forte, Campo attrattivo (stretta), Collasso crescente,
 // 1.58.10: boss giganti (meteorite: fiamme sul contorno della roccia, calore; raggio del Prisma: calore e una sola onda; disco: risucchio locale piccolo),
 // nemici maggiori (lente del Riflesso, increspatura dell’immunità, calore dei cavi), barriera (gas, bordo delle abilità, urto sulla cupola),

@@ -431,6 +431,23 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
   - **L’HUD non si deforma**: in alto fino a 56–76 px, in basso da 572–584 px (etichette delle torrette, Cupola).
   **Ripiego**: in classica, senza WebGL o col contesto perso, le fiamme a pixel della 1.54.0 (scia), della 1.47.0 (fiammata) e di prima (Area infuocata); il catalogo grafico, fatto in Node
   senza WebGL, mostra il ripiego. Nessuna regola cambia. **[da provare]** sul telefono: fps con scie lunghe e due Alfa.
+- **Quarto blocco di effetti (1.58.11)** **[deciso]** (Marco, 18/12/2026: dall’elenco di Claude “Scissione del meteorite”, poi “Morte di boss e mini-boss”,
+  “Nave madre e alati”, “Scia dei kamikaze dell’Hive”; esclusa la morte dei nemici normali “per non andare incontro a riduzioni di prestazioni”). Ogni effetto
+  approvato con l’anteprima. In HD-2D; scelte di Claude salvo dove indicato:
+  - **Scissione del meteorite**: i pezzi sono le **metà vere** del meteorite, poi i **quarti** (Marco: “invece dei cloni … ne riproducessero le due metà, e così via”):
+    prima un taglio verticale, poi uno orizzontale, frastagliati, con la faccia della spaccatura in roccia viva più scura e qualche brace; le fiamme restano sul tratto di bordo del pezzo.
+    Il pezzo si disegna un po’ più grande del suo cerchio (2,3 raggi), così due metà ricompongono la roccia. I pezzi scivolano dal centro al loro posto in 0,3 s
+    (Marco: “Pezzi che si allontanano”); crepa verticale di luce e 22 schegge di roccia scura col bordo acceso che saltano in alto e ricadono (Marco: “più visibili”).
+    **Niente distorsioni** (Marco: “la spaccatura di una roccia è un’altra cosa”). Sull’Asteroide maggiore: crepa, schegge e scivolata, senza metà.
+  - **Posizione dei pezzi del meteorite** **[deciso]** (Marco: “non allineati alla stessa altezza”, quarti “meno accalcati”), **regola**: a ogni scissione un pezzo sale e
+    l’altro scende di 0,3 raggi del pezzo diviso (a caso quale); alla seconda scissione i pezzi si allontanano di 0,85 raggi invece di 0,5. Asteroide maggiore invariato.
+  - **Morte di boss e mini-boss** (anche ogni pezzo del meteorite): per 0,35 s (0,5 su boss finali e giganti) il corpo resta, trema e si crepa di sette raggi di luce con
+    piccoli scoppi; poi lampo, palla di fuoco a pixel che si sfilaccia, schegge del colore del tipo, lingue di fuoco in shader e onda d’urto. Sui giganti piatti
+    (disco, navi) crepe e scoppio seguono la forma. Anello dorato e vibrazione restano; ricompense e carte invariate.
+  - **Nave madre**: gli alati escono **da sotto le ali** (Marco: “anima soltanto l’uscita degli alati da sotto le ali”), dal punto del caccia agganciato che sparisce a
+    quel rilascio, metà da un’ala e metà dall’altra, e scivolano al loro posto in 0,45 s. Provato e tolto un portellone sullo scafo (non combaciava con la nave).
+  - **Droni kamikaze dell’Hive**: mentre si lanciano, lingua di fuoco in shader all’indietro e scia di 0,4 s dal bianco-giallo all’arancio, rosso e fumo, con braci.
+  **Ripiego**: senza WebGL niente fiamme in shader (restano crepe, schegge, scia e braci); in classica nessun effetto nuovo, salvo la posizione dei pezzi del meteorite (regola).
 
 - **Popup opzioni** **[deciso]** (Marco, 17/12/2026): nella schermata principale, accorpare tutte le opzioni di attivazione/disattivazione in una schermata che si apre a popup in sovraimpressione, con switch a lato del nome dell’opzione (o barra, nel caso del volume)
   Costruito nella 1.47.0 (`optionsScreen` in draw.js): pulsante “Opzioni” al posto della riga “Classica ⇄ · volume · Campioni” in fondo al menu (anche tasto O).
@@ -1738,7 +1755,7 @@ Il corto raggio si misura **dal ranger** (non dal centro in basso come per le to
   - **force**: nave madre rettangolare con ali squadrate, lunga il 75% dello schermo; quando la punta raggiunge il **75%, 55% e 35%** di altezza rilascia 6 nemici alati (soglie **[deciso]**, Marco; prima 75%, 50% e 25%, troppo vicino alla cupola). Le ali della nave compaiono solo quando arriva al 75%, quindi il primo rilascio avviene in cima **[deciso]** (Marco) (di più al crescere del livello force);
   - **electric**: disco volante gigante, probabilità di ignorare il danno (effetto grafico di assorbimento), crescente con il livello electric; tetto 50% **[Claude]**;
   - **energy**: prisma gigante (50% dello schermo in larghezza, centrato, 60% in altezza), raggio verticale a distanza (25% dello schermo), sotto la barra della vita come gli altri boss giganti, più frequente al crescere del livello energy; **non scende oltre il 25% dell’altezza** (il bordo inferiore resta sopra il 25%, misurato dal basso), così non copre cupola e torrette. **[deciso]**
-  - **physical**: meteorite gigante a tutta larghezza; a metà vita si divide in due meteore (circa metà schermo ciascuna) con la vita rimasta divisa tra loro; più scissioni al crescere del livello physical.
+  - **physical**: meteorite gigante a tutta larghezza; a metà vita si divide in due meteore (circa metà schermo ciascuna) con la vita rimasta divisa tra loro; più scissioni al crescere del livello physical. Dalla 1.58.11 **[deciso]** (Marco) i due pezzi non sono alla stessa altezza (uno sale e l’altro scende di 0,3 raggi del pezzo diviso) e dalla seconda scissione si allontanano di più (0,85 raggi invece di 0,5); in HD-2D sono le metà, poi i quarti, del meteorite (§ 6).
 - Aperti: punti vita (§ 5), velocità in px/s, formule per livello, tetti.
 - Nota **[Claude]** (schermo 360 × 640): la cima della cupola è a y 489 al centro; con le soglie nuove il rilascio più basso (35% dal basso, y 416) avviene circa 73 px sopra la cupola (prima, al 25%, circa 9 px).
 - **Bersaglio**: i boss giganti si possono colpire **appena si vedono** (una parte entrata nello schermo basta), non solo quando il centro è entrato come per i nemici di oggi. **[deciso]** (Marco)
