@@ -3,6 +3,16 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.58.4 — Scarica distruttiva del Disruption Drone con la distorsione
+
+- Richiesta di Marco (DESIGN.md § 6, “Scarica distruttiva”): in HD-2D con WebGL lo spazio implode sul nemico e poi esplode in un’onda; l’anello resta.
+- `app/index.html`: `discharge` aggiunge l’effetto (`FX.discharge`, solo disegno). `app/draw-hd2d.js`: `FX.discharge` chiede la distorsione
+  (risucchio, poi espulsione che si allarga). Scelte di Claude.
+- Versione 1.58.4 (terzo numero: passo dello stesso blocco). Nessuna regola cambia.
+- Test: `npm test` tutti verdi; `tests/v158.js` controlla anche la scarica (anello ed effetto, implosione, onda che si allarga). Prova nel browser con WebGL vero.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html; nel catalogo HD-2D la tessera `FX.discharge` (in Node senza WebGL si vede l’anello).
+- Checklist: aggiornata (versione 133): voce della scarica distruttiva nel gruppo “Fuoco in shader (1.57)”.
+
 ## 1.58.3 — Teletrasporto a pixel: disgregazione e ricomposizione
 
 - Richiesta di Marco (DESIGN.md § 6, “Teletrasporto a pixel”): in HD-2D il nemico teletrasportato si disgrega nei suoi pixel, che volano all’arrivo

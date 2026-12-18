@@ -1372,6 +1372,14 @@ function tpPixels(e, x0, y0, c, look) {
   return out;
 }
 Object.assign(FX, {
+  // Disruption Drone · Scarica distruttiva (1.58.4) [Claude]: con la composizione WebGL lo spazio implode sul nemico (0,1 s) e poi esplode
+  // in un’onda che si allarga e si spegne; senza WebGL resta solo l’anello
+  discharge(o) {
+    if (typeof bloomWarp !== "function") return;
+    const T = 0.4 - o.t, r = o.r + 10;
+    if (T < 0.1) bloomWarp(o.x, o.y, r * 1.6, 0.9 * (T / 0.1), 1.2, 0.6);
+    else { const q = (T - 0.1) / 0.3; bloomWarp(o.x, o.y, r * (1.2 + 2.2 * q), 0.9 * (1 - q), -0.6 * (1 - q), -0.7); }
+  },
   // Teletrasporto (Disruption Drone e combo, varchi del wormhole; 1.58.3) [Claude]: il nemico si disgrega a righe dall’alto, i pixel si sparpagliano
   // un poco, volano all’arrivo e lo ricompongono; il nemico vero si vede di nuovo quando l’ultimo pixel è arrivato (0,4 s)
   teleport(o) {

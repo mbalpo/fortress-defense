@@ -74,6 +74,16 @@ const vortexAt = (X, o) => X.spawnEnt(Object.assign({ spin: 0, dead: false, upda
   g.key("Enter"); g.frame(); vortexAt(X, { x: 180, y: 300 }); for (let i = 0; i < 10; i++) g.frame();
   console.log("classica con WebGL: nessuna composizione, buco nero senza errori", X.BLOOM, g.errors.length, ok(X.BLOOM === null && !g.errors.length));
 }
+// 1.58.4: scarica distruttiva, in HD-2D lo spazio implode (risucchio) e poi esplode (espulsione che si allarga); l’anello resta in tutte e due le grafiche
+{
+  const g = makeGame({ patch: (h) => GLI(P(hook(h), ["cv, tpFx, spawn,", "cv, tpFx, discharge, spawn,"])), settings: { graphics: "hd2d", bloom: false } }), X = g.win.__x, B = X.BLOOM;
+  g.key("Enter"); g.frame();
+  X.spawn({ enemy: "drone", x: 180 }); const e = X.enemies()[X.enemies().length - 1]; e.y = 300; e.hp = e.maxHp = 1e9; e.speed = 0;
+  const Wp = spyOn(B, "warp"), n0 = X.ents().length; X.discharge(e, 0); const fx = X.ents().length - n0;
+  const seen = []; for (let i = 0; i < 26; i++) { Wp.length = 0; g.frame(); const w = Wp.find((a) => Math.abs(a[0] - e.x) < 1 && Math.abs(a[1] - e.y) < 1); if (w) seen.push(w); }
+  const inN = seen.filter((a) => a[5] > 0).length, out = seen.filter((a) => a[5] < 0), grows = out.length > 2 && out[out.length - 1][2] > out[0][2];
+  console.log("scarica distruttiva: anello ed effetto", fx, "· implode", inN, "fotogrammi · poi esplode allargandosi", grows, "· errori", g.errors.length, ok(fx === 2 && inN >= 2 && grows && !g.errors.length));
+}
 // 1.58.3: teletrasporto a pixel (solo disegno): in HD-2D il nemico resta nascosto mentre i pixel volano e torna visibile dopo 0,4 s; in classica l’anello
 const tpTry = (gfx) => {
   const g = makeGame({ patch: hook, settings: { graphics: gfx } }), X = g.win.__x;

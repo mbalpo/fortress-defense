@@ -368,6 +368,9 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
   dalla partenza all’arrivo; 0,4 s in tutto **[Claude]**. Vale per Teletrasporto, Salto al bordo, combo che teletrasportano e varchi del wormhole.
   Solo disegno: il nemico è all’arrivo da subito e si colpisce come prima, ma per 0,4 s non si vedono il suo disegno né la barra della vita.
   Nella grafica classica resta l’anello di prima.
+- **Scarica distruttiva (1.58.4)** **[deciso]** (Marco, 18/12/2026: “passa anche la scarica distruttiva del Disruption Drone”). In HD-2D con WebGL,
+  a ogni scarica (anche la seconda di Doppia scarica) lo spazio implode sul nemico per 0,1 s (gira e si stringe) e poi esplode in un’onda che si allarga
+  fino a circa tre volte e si spegne (0,4 s in tutto) **[Claude]**. L’anello viola di prima resta in tutte e due le grafiche; senza WebGL solo l’anello.
   - **A pixel del gioco**: lo spostamento si calcola al centro di ogni pixel del gioco e si arrotonda a pixel interi, così la deformazione va a scalini.
   - **L’HUD non si deforma**: in alto fino a 56–76 px, in basso da 572–584 px (etichette delle torrette, Cupola).
   **Ripiego**: in classica, senza WebGL o col contesto perso, le fiamme a pixel della 1.54.0 (scia), della 1.47.0 (fiammata) e di prima (Area infuocata); il catalogo grafico, fatto in Node

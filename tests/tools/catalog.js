@@ -386,6 +386,7 @@ function tiles(M) {
     laserSpin: ["const o = { x: 0, y: 0, t: T % 3, segs(r) { const a = this.t * 4 * Math.PI / 3 + r.off, c = Math.cos(a) * 34, sn = Math.sin(a) * 34; return [{ x1: -c, y1: -sn, x2: c, y2: sn }]; } }; FX.laserSpin(o, [{ off: 0, w: 8 }, { off: Math.PI / 3, w: 4.8 }, { off: -Math.PI / 3, w: 4.8 }]);", [-40, -40, 80, 80], 2],
     disrField: ["const o = { y: 0, age: T % 3, t: 3 - (T % 3) }; FX.disrField(o, 180, 34, 16);", [0, -40, 360, 80], 1],
     disrBlast: ["const o = { t: 0.35 - (T % 0.8) }; if (o.t > 0) FX.disrBlast(o, 0, 16);", [0, -40, 360, 80], 1],
+    discharge: ["const o = { x: 0, y: 0, r: 16, t: 0.4 - (T % 0.8) }; if (o.t > 0) { FX.discharge(o); const r = { t: o.t - 0.1 }; if (r.t > 0) FX.ring(r, 0, 0, 26, TYPES.force.color, 0.3); }", [-36, -36, 72, 72], 2],
     teleport: ["const e = { def: ENEMY_DEFS.brute, x: 0, y: -30, hp: 1, maxHp: 1, flash: 0, shape: DRAW.ICON_SHAPE, rot: 0.4, boss: false }, o = { e, x0: 0, y0: 30, t: 0.4 - (T % 1.2) }; if (o.t > 0) FX.teleport(o); else { e.tpHide = 0; DRAW.drawEnemy(e); }", [-40, -60, 80, 120], 2],
     aeroBomb: ["FX.aeroBomb({ x: 0, y: 2 });", [-10, -10, 20, 20], 4],
     aeroShard: ["FX.aeroShard({ x: 0, y: 0 });", [-10, -10, 20, 20], 4],

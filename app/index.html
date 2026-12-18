@@ -1888,7 +1888,11 @@ function disrBlast(y, hh, d) {               // Esplosione finale: tutto il camp
   spawnEnt({ t: 0.35, dead: false, update(dt) { this.t -= dt; if (this.t <= 0) this.dead = true; },
     draw() { FX.disrBlast(this, y, hh); } });
 }
-function discharge(e, d) { damage(e, d, "force", false, "disr"); ring(e.x, e.y, e.def.r + 10, TYPES.force.color, 0.3); }
+function discharge(e, d) {
+  damage(e, d, "force", false, "disr"); ring(e.x, e.y, e.def.r + 10, TYPES.force.color, 0.3);
+  // 1.58.4 (solo disegno): in HD-2D con WebGL lo spazio implode sul nemico e poi esplode in un’onda (FX.discharge)
+  if (FX.discharge) spawnEnt({ x: e.x, y: e.y, r: e.def.r, t: 0.4, dead: false, update(dt) { this.t -= dt; if (this.t <= 0) this.dead = true; }, draw() { FX.discharge(this); } });
+}
 function destruction(s, e, dmg) {            // stack "distruzione": −10% danno inflitto, 5 s
   const max = has(s, "dst5") ? 5 : 3; reveal(e);   // la distruzione è uno stato del Disruption Drone
   e.destrT = 5 * statDur; e.destrN = Math.min(max, e.destrN + 1);
@@ -4273,7 +4277,7 @@ resize();
    SALVATAGGIO: esporta e importa progressi e impostazioni
    File (JSON leggibile) oppure codice di testo "FD1:…" da copiare e incollare.
    ===================================================================== */
-const APP_VERSION = "1.58.3";
+const APP_VERSION = "1.58.4";
 const SAVE_GAME = "fortress-defense", SAVE_VERSION = 13, CODE_PREFIX = "FD1:";   // "fortress-defense" e "FD1:": nomi del primo nome del gioco, restano per i salvataggi già fatti (1.13.1)
 // versioni: 2: Sigilli, premi, nodi dell’albero, torrette equipaggiate · 3: equipaggiamento · 4: Sigilli maggiori · 5: blocchi (gear.lock, lk)
 // · 6: clearedEpic (livelli di Epica completati; dalle versioni precedenti si ricava dalle chiavi “e<N>” dei premi)
