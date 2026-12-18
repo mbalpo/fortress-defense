@@ -1181,11 +1181,13 @@ orbitRing = function orbitRing(x, y, rx, ry, c, t) {   // HD-2D: anello a pixel,
   ctx.globalAlpha = 1; light(x, y, rx * 0.6, c, 0.25);
 };
 enemyBody = function enemyBody(e, c, look) {
+  if (e.tpHide > 0) return;                      // 1.58.3: in viaggio come pixel (FX.teleport)
   if (e.def.giant) { hdGiant(e, c, look); return; }
   if (FOE_LAYERS[look] || CAMP_ROCKS.includes(look)) hdFoe(e, c, look); else baseEnemyBody(e, c, look);   // dalla 1.48.0 anche i nemici della campagna sono a strati
 };
 // barra della vita a pixel con il contorno, il fondo scuro e la riga chiara in alto
 enemyBar = function enemyBar(e, look) {
+  if (e.tpHide > 0) return;
   const r = e.def.r, x = e.x, w = r * 2, by = e.y - r * (look === "shard" ? 1.05 : 1) - 8;
   const bx = Math.round(x - r), bw = Math.round(w), bY = Math.round(by), fw = Math.round(bw * clamp(e.hp / e.maxHp, 0, 1)), tc = TYPES[e.def.type].color;
   ctx.fillStyle = OUTLINE; ctx.fillRect(bx - 1, bY - 1, bw + 2, 6);   // pixel da 1 (1.52.0): alta 4 come prima, tre toni
@@ -1340,7 +1342,56 @@ function fireTrailPx(pts, trailT) {
   ctx.globalAlpha = 1;
 }
 const baseRangerFlame = FX.rangerFlame;
+// teletrasporto a pixel (1.58.3) [Claude]: i pixel veri del disegno del nemico, presi una volta disegnandolo in un riquadro pulito del Canvas
+// e rimettendo subito lo sfondo; un pixel del gioco per particella (al massimo ~700)
+function tpPixels(e, x0, y0, c, look) {
+  if (typeof ctx.getTransform !== "function" || typeof ctx.getImageData !== "function") return null;
+  const m = ctx.getTransform(), R = Math.ceil(e.def.r * 1.6) + 3;
+  if (!m || !m.a || m.b || m.c) return null;
+  const bx = Math.max(0, Math.floor(m.a * (x0 - R) + m.e)), by = Math.max(0, Math.floor(m.d * (y0 - R) + m.f));
+  const bw = Math.min(cv.width - bx, Math.ceil(m.a * R * 2)), bh = Math.min(cv.height - by, Math.ceil(m.d * R * 2));
+  if (bw <= 0 || bh <= 0) return null;
+  let img;
+  try {
+    const save = ctx.getImageData(bx, by, bw, bh);
+    ctx.save(); ctx.globalAlpha = 1; ctx.clearRect(x0 - R, y0 - R, R * 2, R * 2);
+    const ox = e.x, oy = e.y, hid = e.tpHide; e.x = x0; e.y = y0; e.tpHide = 0;
+    enemyBody(e, c, look);
+    e.x = ox; e.y = oy; e.tpHide = hid; ctx.restore();
+    img = ctx.getImageData(bx, by, bw, bh); ctx.putImageData(save, bx, by);
+  } catch (err) { return null; }
+  if (!img || !img.data) return null;
+  const out = [];
+  for (let gy = -R; gy < R; gy++) for (let gx = -R; gx < R; gx++) {
+    const px = Math.floor(m.a * (x0 + gx + 0.5) + m.e) - bx, py = Math.floor(m.d * (y0 + gy + 0.5) + m.f) - by;
+    if (px < 0 || py < 0 || px >= bw || py >= bh) continue;
+    const i = (py * bw + px) * 4; if (img.data[i + 3] < 120) continue;
+    out.push({ u: gx, v: gy, c: "rgb(" + img.data[i] + "," + img.data[i + 1] + "," + img.data[i + 2] + ")", h: hash2(gx + 50, gy + 50) });
+  }
+  if (out.length > 700) { const k = Math.ceil(out.length / 700); return out.filter((p, i) => i % k === 0); }
+  return out;
+}
 Object.assign(FX, {
+  // Teletrasporto (Disruption Drone e combo, varchi del wormhole; 1.58.3) [Claude]: il nemico si disgrega a righe dall’alto, i pixel si sparpagliano
+  // un poco, volano all’arrivo e lo ricompongono; il nemico vero si vede di nuovo quando l’ultimo pixel è arrivato (0,4 s)
+  teleport(o) {
+    const e = o.e, T = 0.4 - o.t, look = e.def.look || "rock", c = TYPES[e.adT || e.def.type].color, fc = TYPES.force.color;
+    if (!o.px) { o.px = tpPixels(e, o.x0, o.y0, c, look) || []; o.R = Math.ceil(e.def.r * 1.6) + 3; }
+    e.tpHide = o.t > 0.02 && o.px.length && !e.dead ? 1 : 0;
+    if (!o.px.length || e.dead) return;
+    const R = o.R;
+    for (const p of o.px) {
+      const dl = (p.v + R) / (2 * R) * 0.12 + p.h * 0.04, tl = clamp((T - dl) / 0.24, 0, 1);
+      const s = clamp(tl / 0.35, 0, 1), q = clamp((tl - 0.25) / 0.65, 0, 1), ez = q * q * (3 - 2 * q);
+      const jx = (p.h - 0.5) * 8 * s * (1 - ez), jy = (hash2(p.u, p.v + 7) - 0.5) * 6 * s * (1 - ez) - 3 * s * (1 - ez);
+      const x = o.x0 + p.u + (e.x - o.x0) * ez + jx, y = o.y0 + p.v + (e.y - o.y0) * ez + jy;
+      ctx.globalAlpha = 1; ctx.fillStyle = q > 0.1 && q < 0.9 && p.h > 0.6 ? (p.h > 0.85 ? "#ffffff" : fc) : p.c;
+      ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
+    }
+    ctx.globalAlpha = 1;
+    light(o.x0, o.y0, e.def.r * 2.2, fc, 0.6 * clamp(1 - T / 0.2, 0, 1));
+    light(e.x, e.y, e.def.r * 2.2, fc, 0.6 * clamp((T - 0.2) / 0.2, 0, 1));
+  },
   ring(o, x, y, r1, color, life) {               // anello che si stringe e svanisce (esplosioni, impatti); HD-2D: lampo e schegge a pixel
     const k = clamp(o.t / life, 0, 1), rr = r1 * (1 - k * 0.9);
     pxEllipse(x, y, rr, rr, color, k); if (rr > 6) pxEllipse(x, y, rr - FXP, rr - FXP, "#fff3c0", k * 0.5, 0, null, 2);

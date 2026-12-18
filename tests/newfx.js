@@ -11,7 +11,7 @@ const common = (h) => P(h,
   ["function discharge(e, d) {", "function discharge(e, d) { window.__dis = (window.__dis || 0) + 1;"],
   ["e.destrT = 5 * statDur; e.destrN = Math.min(max, e.destrN + 1);", "e.destrT = 5 * statDur; e.destrN = Math.min(max, e.destrN + 1); window.__stack = Math.max(window.__stack || 0, e.destrN);"],
   ["e.y = 2; moved = true; }", "e.y = 2; moved = true; window.__top = (window.__top || 0) + 1; }"],
-  ["if (moved) { ring(", "if (moved) { window.__tp = (window.__tp || 0) + 1; ring("]);
+  ["if (moved) { tpFx(", "if (moved) { window.__tp = (window.__tp || 0) + 1; tpFx("]);
 function scenario(name, playerUps, disrUps, frames = 5400, seed = 4) {
   const patch = (h) => {
     let x = common(h);

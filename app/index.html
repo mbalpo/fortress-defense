@@ -1897,12 +1897,19 @@ function destruction(s, e, dmg) {            // stack "distruzione": −10% dann
     if (has(s, "dst3")) later(0.4, () => { if (!e.dead) discharge(e, dmg * 3); });
   }
 }
+// effetto del teletrasporto (1.58.3, solo disegno): in HD-2D il nemico si disgrega in pixel che volano all’arrivo e lo ricompongono (FX.teleport);
+// nella grafica classica l’anello di prima. tpHide: il nemico non si disegna finché i pixel non sono arrivati
+function tpFx(e, x0, y0) {
+  if (FX.teleport) { e.tpHide = 1; spawnEnt({ t: TP_FX_T, e, x0, y0, dead: false, update(dt) { this.t -= dt; if (this.t <= 0) { this.dead = true; e.tpHide = 0; } }, draw() { FX.teleport(this); } }); }
+  else ring(e.x, Math.max(e.y, 4), e.def.r + 8, TYPES.force.color, 0.3);
+}
+const TP_FX_T = 0.4;
 function teleportRoll(s, e) {
   if (e.boss) return;
-  let moved = false;
+  let moved = false; const x0 = e.x, y0 = e.y;
   if (Math.random() < 0.05) { e.y = Math.max(-e.def.r, e.y - 90); moved = true; }
   if (has(s, "tp2") && Math.random() < 0.025) { e.y = 2; moved = true; }
-  if (moved) { ring(e.x, Math.max(e.y, 4), e.def.r + 8, TYPES.force.color, 0.3); if (has(s, "tp3")) damage(e, e.hp * 0.2, "force", false, "disr"); }
+  if (moved) { tpFx(e, x0, y0); if (has(s, "tp3")) damage(e, e.hp * 0.2, "force", false, "disr"); }
 }
 
 // ---------- 4. AEROBLAST (physical) ----------
@@ -2570,7 +2577,8 @@ function portals(s, A, B) {
     update(dt) {
       this.t -= dt; if (this.t <= 0) { this.dead = true; return; }
       for (const e of living()) if (e.tpCd <= 0 && !e.boss && ((e.x - A.x) / (rA + e.def.r)) ** 2 + ((e.y - A.y) / (rA * PORTAL_FLAT + e.def.r)) ** 2 <= 1) {
-        e.x = clamp(B.x + rnd(-8, 8), 10, W - 10); e.y = Math.max(0, B.y); e.tpCd = 2;
+        const x0 = e.x, y0 = e.y;
+        e.x = clamp(B.x + rnd(-8, 8), 10, W - 10); e.y = Math.max(0, B.y); e.tpCd = 2; if (FX.teleport) tpFx(e, x0, y0);
         if (has(s, "wh3")) { slow(e, 2); reveal(e); }
       }
     },
@@ -4265,7 +4273,7 @@ resize();
    SALVATAGGIO: esporta e importa progressi e impostazioni
    File (JSON leggibile) oppure codice di testo "FD1:…" da copiare e incollare.
    ===================================================================== */
-const APP_VERSION = "1.58.2";
+const APP_VERSION = "1.58.3";
 const SAVE_GAME = "fortress-defense", SAVE_VERSION = 13, CODE_PREFIX = "FD1:";   // "fortress-defense" e "FD1:": nomi del primo nome del gioco, restano per i salvataggi già fatti (1.13.1)
 // versioni: 2: Sigilli, premi, nodi dell’albero, torrette equipaggiate · 3: equipaggiamento · 4: Sigilli maggiori · 5: blocchi (gear.lock, lk)
 // · 6: clearedEpic (livelli di Epica completati; dalle versioni precedenti si ricava dalle chiavi “e<N>” dei premi)

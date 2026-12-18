@@ -362,6 +362,12 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
     distorsione, senza scia (Marco: “va bene così”).
   - **Varchi del wormhole** (1.58.2, Marco 17/12/2026: “effetto di risucchio - espulsione”): l’ingresso azzurro risucchia (lo spazio gira e si stringe verso
     il centro), l’uscita rosa espelle (si gonfia e gira al contrario); pulsano piano; il disegno dei varchi resta **[Claude]**.
+- **Teletrasporto a pixel (1.58.3)** **[deciso]** (Marco, 17/12/2026: “effetto particellare del nemico, tipo disgregazione + ricomposizione”; resta nel blocco
+  1.58 perché è un effetto Force). In HD-2D (anche senza WebGL: è disegno del Canvas) il nemico teletrasportato si disgrega nei pixel veri del suo disegno,
+  a righe dall’alto; i pixel si sparpagliano un poco, volano all’arrivo (qualcuno viola o bianco durante il volo) e lo ricompongono; una luce viola passa
+  dalla partenza all’arrivo; 0,4 s in tutto **[Claude]**. Vale per Teletrasporto, Salto al bordo, combo che teletrasportano e varchi del wormhole.
+  Solo disegno: il nemico è all’arrivo da subito e si colpisce come prima, ma per 0,4 s non si vedono il suo disegno né la barra della vita.
+  Nella grafica classica resta l’anello di prima.
   - **A pixel del gioco**: lo spostamento si calcola al centro di ogni pixel del gioco e si arrotonda a pixel interi, così la deformazione va a scalini.
   - **L’HUD non si deforma**: in alto fino a 56–76 px, in basso da 572–584 px (etichette delle torrette, Cupola).
   **Ripiego**: in classica, senza WebGL o col contesto perso, le fiamme a pixel della 1.54.0 (scia), della 1.47.0 (fiammata) e di prima (Area infuocata); il catalogo grafico, fatto in Node

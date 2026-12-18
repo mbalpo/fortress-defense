@@ -3,6 +3,18 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.58.3 — Teletrasporto a pixel: disgregazione e ricomposizione
+
+- Richiesta di Marco (DESIGN.md § 6, “Teletrasporto a pixel”): in HD-2D il nemico teletrasportato si disgrega nei suoi pixel, che volano all’arrivo
+  e lo ricompongono (0,4 s). Teletrasporto e Salto al bordo del Disruption Drone, combo che teletrasportano, varchi del wormhole. Classica: anello di prima.
+- `app/index.html`: `tpFx` (al posto dell’anello in `teleportRoll`, e nei varchi del wormhole in HD-2D). `app/draw-hd2d.js`: `FX.teleport`, `tpPixels`
+  (i pixel del disegno del nemico presi una volta dal Canvas), `enemyBody` ed `enemyBar` saltano il nemico mentre è in pixel. Scelte di Claude.
+- Versione 1.58.3 (terzo numero: passo dello stesso blocco, effetto Force, decisione di Marco). Nessuna regola cambia.
+- Test: `npm test` tutti verdi; `tests/v158.js` controlla anche il teletrasporto (nascosto mentre i pixel volano, di nuovo visibile dopo 0,4 s,
+  anello nella classica); `tests/newfx.js` aggiornato (il teletrasporto passa da `tpFx`, non più da `ring`). Prova nel browser: sequenza di sette fotogrammi.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html; nel catalogo HD-2D una tessera in più, `FX.teleport` (scena del catalogo: un nemico che si disgrega e si ricompone 60 px più su).
+- Checklist: aggiornata (versione 132): voce del teletrasporto a pixel nel gruppo “Fuoco in shader (1.57)”.
+
 ## 1.58.2 — Varchi del wormhole: risucchio ed espulsione
 
 - Richiesta di Marco (DESIGN.md § 6, “Distorsione dello spazio”): in HD-2D con WebGL l’ingresso del wormhole risucchia lo spazio e l’uscita lo espelle.

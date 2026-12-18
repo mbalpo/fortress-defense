@@ -5,7 +5,7 @@ const { makeGame } = require("./bot.js");
 const ok = (c) => c ? "✓" : "✗ ERRORE";
 const P = (h, ...pairs) => pairs.reduce((a, [x, y]) => { if (!a.includes(x)) throw new Error("manca: " + x.slice(0, 60)); return a.replace(x, y); }, h);
 const hook = (h) => P(h, ["requestAnimationFrame(frame);\n})();", `requestAnimationFrame(frame);
-window.__x = { settings, state: () => state, BLOOM, spawnEnt, FX: DRAW.FX, pauseGame, FXC, cv };
+window.__x = { settings, state: () => state, BLOOM, spawnEnt, FX: DRAW.FX, pauseGame, FXC, cv, tpFx, spawn, enemies: () => enemies, ents: () => ents };
 })();`]);
 // WebGL finto (come in v147.js): conta i passaggi
 const FAKE_GL = `<script>(() => {
@@ -73,6 +73,20 @@ const vortexAt = (X, o) => X.spawnEnt(Object.assign({ spin: 0, dead: false, upda
   const g = makeGame({ patch: (h) => GLI(hook(h)), settings: { graphics: "classic" } }), X = g.win.__x;
   g.key("Enter"); g.frame(); vortexAt(X, { x: 180, y: 300 }); for (let i = 0; i < 10; i++) g.frame();
   console.log("classica con WebGL: nessuna composizione, buco nero senza errori", X.BLOOM, g.errors.length, ok(X.BLOOM === null && !g.errors.length));
+}
+// 1.58.3: teletrasporto a pixel (solo disegno): in HD-2D il nemico resta nascosto mentre i pixel volano e torna visibile dopo 0,4 s; in classica l’anello
+const tpTry = (gfx) => {
+  const g = makeGame({ patch: hook, settings: { graphics: gfx } }), X = g.win.__x;
+  g.key("Enter"); g.frame();
+  X.spawn({ enemy: "drone", x: 180 }); const e = X.enemies()[X.enemies().length - 1]; e.y = 300; e.hp = e.maxHp = 1e9; e.speed = 0;
+  const n0 = X.ents().length; e.y -= 90; X.tpFx(e, 180, 300); const fx = X.ents().length - n0, hid = e.tpHide;
+  for (let i = 0; i < 30; i++) g.frame();
+  return { fx, hid, after: e.tpHide, err: g.errors.length };
+};
+{
+  const h = tpTry("hd2d"), c = tpTry("classic");
+  console.log("teletrasporto HD-2D: effetto a pixel", h.fx, "· nemico nascosto", h.hid, "· di nuovo visibile dopo 0,4 s", !h.after,
+    "· classica: anello, mai nascosto", c.fx, !c.hid, "· errori", h.err + c.err, ok(h.fx === 1 && h.hid === 1 && !h.after && c.fx === 1 && !c.hid && !h.err && !c.err));
 }
 {
   const g = makeGame({ patch: hook, settings: { graphics: "hd2d" } }), X = g.win.__x;
