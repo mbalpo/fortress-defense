@@ -512,17 +512,135 @@ function pixCanvas(w, h) {
   const c = mkCanvas(w, h), g = c.getContext("2d"), img = g.createImageData(c.width, c.height), d = img.data, RGB = new Map();
   const put = (i, j, col) => { if (i < 0 || j < 0 || i >= w || j >= h) return; let v = RGB.get(col); if (!v) RGB.set(col, v = hexRgb(col));
     const o = (j * w + i) * 4; d[o] = v[0]; d[o + 1] = v[1]; d[o + 2] = v[2]; d[o + 3] = 255; };
-  return { c, put, done: () => { g.putImageData(img, 0, 0); return c; } };
+  const blend = (i, j, v, a) => { if (i < 0 || j < 0 || i >= w || j >= h || a <= 0) return; const o = (j * w + i) * 4; a = Math.min(1, a);   // 1.58.18: colore sopra quello che c’è, con trasparenza
+    d[o] += (v[0] - d[o]) * a; d[o + 1] += (v[1] - d[o + 1]) * a; d[o + 2] += (v[2] - d[o + 2]) * a; d[o + 3] = 255; };
+  return { c, put, blend, done: () => { g.putImageData(img, 0, 0); return c; } };
 }
 // fondo HD-2D: dalla 1.53.0 a pixel da 1 (prima 2), stesse forme; u, v = coordinate della griglia di prima (pixel da 2)
+// gruppo F (1.58.18) [Claude, dallo spunto di Marco: una nebulosa a nuvole con una cavità e un ammasso di stelle giovani, “senza linee nette”]:
+// nuvole morbide a sfumature continue (rumore frattale), lilla e rosa, più dense lungo un arco aperto in basso a destra intorno a una cavità azzurrina;
+// bordi di polvere arancio bruciato dove la nuvola si assottiglia, qualche vena scura; un ammasso di stelle azzurre con le punte e qualche bolla magenta
+function vnoise(x, y, s) { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const a = hash2(xi + s, yi), b = hash2(xi + 1 + s, yi), c = hash2(xi + s, yi + 1), d = hash2(xi + 1 + s, yi + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; }
+function fbm(x, y, s) { let t = 0, a = 0.5, f = 1; for (let o = 0; o < 5; o++) { t += a * vnoise(x * f, y * f, s + o * 17); f *= 2.03; a *= 0.5; } return t; }
+function bgCloudNebula(put, blend, w, hz) {
+  const cx = 182, cy = 228, mx = (a, b, t) => a.map((x, k) => x + (b[k] - x) * Math.max(0, Math.min(1, t)));
+  const CORE = [226, 210, 244], LIL = [192, 150, 222], MAG = [160, 70, 170], DEEP = [70, 30, 90], ORA = [230, 150, 90], RUST = [90, 40, 40], POCK = [70, 84, 140];
+  const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  for (let j = 0; j < hz - 30; j++) for (let i = 0; i < w; i++) {
+    const n = fbm(i / 90, j / 90, 3), n2 = fbm(i / 34 + 5, j / 34, 41), n3 = fbm(i / 14, j / 14, 77);
+    const u = (i - cx) / 175, v = (j - cy) / 165, rr = Math.hypot(u, v) * (0.7 + n * 0.75);   // forma irregolare
+    const glow = sm(1.05, 0.15, rr);                                        // regione chiara al centro
+    const outer = sm(1.7, 0.9, rr) * (0.35 + n2 * 0.9);                   // nubi magenta fuori, a ciuffi
+    let col = mx(mx(DEEP, MAG, outer * 1.4), mx(LIL, CORE, sm(0.55, 0.1, rr) * (0.6 + n3 * 0.5)), glow * 1.2);
+    let a = Math.max(glow * 0.85, outer * 0.6) * (0.75 + n3 * 0.4);
+    const ridge = Math.exp(-Math.pow((rr - 0.95 + (n2 - 0.5) * 0.3) / 0.07, 2)) * sm(0.45, 0.7, n2);   // bordo arancio dove la nube chiara finisce
+    col = mx(col, ORA, ridge * 1.1); a = Math.max(a, ridge * 0.8);
+    const shade = Math.exp(-Math.pow((rr - 1.08 + (n2 - 0.5) * 0.3) / 0.08, 2)) * sm(0.45, 0.7, n2);  // ombra di polvere subito fuori dal bordo
+    col = mx(col, RUST, shade * 0.9);
+    const pk = Math.hypot((i - cx - 18) / 58, (j - cy + 46) / 40) * (0.8 + n * 0.5);   // tasca più scura in alto, come nella foto
+    col = mx(col, POCK, sm(1, 0.3, pk) * 0.7);
+    if (a > 0.02) blend(i, j, col, Math.min(0.72, a * 0.8));   // più tenue: sopra passano i nemici
+  }
+  const star = (x, y, L, c) => { blend(x, y, [255, 255, 255], 1); for (let q = 1; q <= L; q++) { const a = (1 - q / (L + 1)) * 0.9; blend(x + q, y, c, a); blend(x - q, y, c, a); blend(x, y + q, c, a); blend(x, y - q, c, a); } for (const [p, r] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) blend(x + p, y + r, c, 0.35); };
+  for (let k = 0; k < 26; k++) {                  // ammasso di stelle giovani, in basso a destra della cavità
+    const a = hash2(k, 81) * 6.283, d = Math.pow(hash2(k, 82), 1.6) * 34;
+    star(Math.round(cx + 34 + Math.cos(a) * d), Math.round(cy + 50 + Math.sin(a) * d * 0.8), hash2(k, 83) > 0.75 ? 5 : hash2(k, 83) > 0.4 ? 3 : 1, [170, 200, 255]);
+  }
+  for (const [x, y, L] of [[110, 150, 6], [262, 110, 4], [84, 300, 3], [300, 290, 5], [150, 205, 7]]) star(x, y, L, [190, 215, 255]);   // stelle brillanti in primo piano
+  for (const [x, y] of [[140, 268], [262, 316], [98, 210]]) for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) blend(x + a, y + b, [235, 90, 220], Math.max(0, 1 - Math.hypot(a, b) / 3.4) * 0.8);   // bolle magenta
+}
+// stelle lontane della Protezione planetaria: pulviscolo fitto in ammassi e qualche stella colorata
+function bgFarStars(put, w, hz) {
+  for (let k = 0; k < 900; k++) {
+    const cl = Math.floor(hash2(k, 61) * 5), cx = hash2(cl, 62) * w, cy = hash2(cl, 63) * (hz - 140), sp = hash2(k, 64) < 0.55 ? 40 : 400;
+    const i = Math.round(sp < 100 ? cx + (hash2(k, 65) - 0.5) * sp * 2 : hash2(k, 65) * w), j = Math.round(sp < 100 ? cy + (hash2(k, 66) - 0.5) * sp * 1.4 : Math.pow(hash2(k, 66), 1.1) * (hz - 40));
+    if (j < 0 || j >= hz - 30) continue;
+    const r = hash2(k, 67); put(i, j, r > 0.97 ? "#ffd8b0" : r > 0.94 ? "#b8d0ff" : r > 0.7 ? "#6e6ca8" : "#3a3874");
+  }
+}
+// montagne della Protezione planetaria [Claude] (Marco: “di forma più triangolare, come il Monviso o l’Everest”, “con detriti di navicelle distrutte”):
+// piramidi con i versanti quasi dritti e piccole dentellature, faccia sinistra in luce e destra in ombra divise dalla cresta, polvere chiara in cima con il bordo
+// frastagliato, canaloni; due catene, la lontana più chiara. Sul piano vicino i relitti di tre navi (scafo inclinato piantato nel suolo, ala spezzata che punta
+// in alto, oblò spenti e qualche brace) e rottami sparsi
+function bgSpires(put, w, hz) {
+  const RANGES = [
+    { P: [[18, 58, 0.9, 1.0], [70, 74, 1.1, 0.8], [128, 52, 0.9, 1.1], [182, 88, 1.0, 0.85], [240, 60, 0.9, 1.0], [300, 80, 1.05, 0.9], [352, 56, 1.0, 1.0]],
+      L: ["#a896c4", "#8c78aa", "#6e5c90"], D: ["#7a6698", "#5e4c7e", "#4a3c6a"], S: "#d8d0ec" },
+    { P: [[-10, 34, 1.2, 1.1], [44, 50, 1.25, 1.05], [110, 30, 1.3, 1.3], [158, 42, 1.2, 1.15], [226, 36, 1.3, 1.2], [284, 54, 1.15, 1.05], [346, 38, 1.2, 1.2]],
+      L: ["#6a5a96", "#54467e", "#40366a"], D: ["#3e3468", "#30285a", "#262048"], S: "#a89cc8" },
+  ];
+  for (const G of RANGES) for (let i = 0; i < w; i++) {
+    let top = hz, own = null;
+    for (const p of G.P) {
+      const [c, hh, sl, sr] = p, dx = i - c, jag = (hash2(i, hh) - 0.5) * 1.6 + Math.sin(i * 0.7 + hh) * 0.8;
+      const y = hz - hh + Math.abs(dx) * (dx < 0 ? sl : sr) + jag; if (y < top) { top = y; own = p; }
+    }
+    top = Math.round(top); if (!own) continue;
+    const [c, hh] = own, lit = i <= c, P = lit ? G.L : G.D, snow = hz - hh + hh * 0.22 + Math.sin(i * 1.3 + hh) * 2 + hash2(i, 9) * 2;
+    for (let j = top; j < hz; j++) {
+      const depth = (j - top) / Math.max(1, hz - top), gully = Math.sin((i - c) * 0.9 + j * 0.35 * (lit ? 1 : -1)) > 0.86 && depth > 0.15;   // canaloni
+      put(i, j, j < snow ? (lit ? G.S : P[0]) : gully ? P[2] : P[depth < 0.35 ? 0 : depth < 0.7 ? 1 : 2]);
+    }
+  }
+  const metal = ["#a8acc4", "#7c80a0", "#54587a", "#363a58"];
+  const wreck = (x, y, L, H, ang, k) => {           // scafo: un fuso inclinato, il muso piantato a terra, con la linea degli oblò e la poppa spezzata
+    const ca = Math.cos(ang), sa = Math.sin(ang);
+    for (let a = -L; a <= L; a++) for (let b = -H; b <= H; b++) {
+      const t = (a + L) / (2 * L), hh = H * (0.35 + 0.65 * Math.sin(t * 3.1416)); if (Math.abs(b) > hh) continue;
+      if (t > 0.86 && hash2(a, b + k) < (t - 0.86) * 9) continue;   // poppa spezzata
+      const X = Math.round(x + a * ca - b * sa), Y = Math.round(y + a * sa + b * ca); if (Y >= hz + 2) continue;
+      const sh = b / hh, col = sh < -0.55 ? metal[0] : sh < 0 ? metal[1] : sh < 0.6 ? metal[2] : metal[3];
+      put(X, Y, Math.abs(b) <= 0.5 && a % 4 === 0 && t > 0.2 && t < 0.8 ? (hash2(a, k) > 0.8 ? "#ff9a50" : "#1a1830") : col);
+    }
+  };
+  const fin = (x, y, len, ang) => { for (let q = 0; q < len; q++) for (let d = 0; d < Math.max(1, 3 - q * 3 / len); d++) put(Math.round(x + Math.cos(ang) * q + d), Math.round(y + Math.sin(ang) * q), d === 0 ? metal[0] : metal[2]); };
+  wreck(62, hz - 6, 22, 6, 0.32, 1); fin(70, hz - 12, 20, -1.9);
+  wreck(196, hz - 4, 14, 4, -0.42, 2); fin(186, hz - 8, 13, -1.25);
+  wreck(318, hz - 8, 26, 7, -0.22, 3); fin(330, hz - 14, 18, -1.7); fin(300, hz - 10, 10, -2.4);
+  for (let k = 0; k < 40; k++) {                  // rottami sparsi e qualche brace
+    const x = Math.round(hash2(k, 501) * w), y = hz - 1 - Math.round(hash2(k, 502) * 4), r = hash2(k, 503);
+    put(x, y, r > 0.9 ? "#ff8a40" : metal[1 + Math.floor(r * 3)]); if (r > 0.5) put(x + 1, y, metal[2]); if (r > 0.75) put(x, y - 1, metal[0]);
+  }
+}
+// rovine di una città moderna al posto delle creste: grattacieli spezzati su due piani (lontano più chiaro), travi scoperte, finestre buie e qualche brace
+function bgRuins(put, w, hz, F) {
+  for (const far of [true, false]) {
+    let i = far ? -6 : -3, k = far ? 100 : 200;
+    while (i < w) {
+      k++; const bw = Math.round((far ? 10 : 14) + hash2(k, 1) * (far ? 16 : 22)), bh = Math.round((far ? 34 : 14) + Math.pow(hash2(k, 2), 1.3) * (far ? 64 : 40));
+      const top = hz - bh, cut = hash2(k, 3), dir = hash2(k, 4) < 0.5 ? -1 : 1, gap = hash2(k, 5) < 0.25;
+      const body = far ? "#4e3a70" : "#241f4a", edge = far ? "#9a78b0" : "#6a5a98", side = far ? "#3e2e5e" : "#1a1638";
+      for (let x = 0; x < bw; x++) {
+        const X = i + x; if (X < 0 || X >= w) continue;
+        let y0 = top;                              // cima spezzata: taglio storto e frastagliato
+        if (cut < 0.55) y0 += Math.round((dir > 0 ? x : bw - x) * (0.25 + cut) + hash2(X, k) * 3);
+        else if (cut < 0.8) y0 += Math.round(Math.abs(Math.sin(x * 0.9 + k)) * 6 + hash2(X, k) * 2);
+        for (let y = y0; y < hz; y++) put(X, y, y === y0 ? edge : x >= bw - 2 ? side : body);
+        if (cut < 0.8 && x % 4 === 1 && hash2(X, k + 9) < 0.5) for (let y = y0 - 1 - Math.round(hash2(X, k + 7) * 5); y < y0; y++) put(X, y, edge);   // travi scoperte
+      }
+      for (let y = top + 6; y < hz - 3; y += 4) for (let x = 2; x < bw - 3; x += 3) {   // finestre: buie, qualche brace arancio
+        const X = i + x, hsh = hash2(X, y); if (X < 0 || X >= w || hsh < 0.25) continue;
+        put(X, y, hsh > 0.985 ? "#ff9a50" : hsh > 0.97 ? "#c06040" : far ? "#3e2c5c" : "#17142e");
+      }
+      i += bw + (gap ? Math.round(4 + hash2(k, 6) * 10) : far ? 0 : 1);
+    }
+  }
+  for (let i = 0; i < w; i += 1) if (hash2(i, 77) < 0.5) for (let y = hz - 3 - Math.round(hash2(i, 78) * 3); y < hz; y++) put(i, y, "#3e3468");   // macerie alla base
+}
+// 1.58.18: uno sfondo per modalità (gruppo F, Marco): Standard come prima; Epica con la nebulosa e le rovine di una città moderna al posto delle creste;
+// Protezione planetaria con le stelle lontane più fitte al posto della via lattea e la Luna (disegnata a parte, in drawSky, con la fase del calendario)
+const SKY_SEED = { std: 0, epic: 1000, planet: 2000 };
+const skySeed = () => SKY_SEED[mode === "epic" ? "epic" : mode === "planet" ? "planet" : "std"];
 function hdBackground() {
-  if (HD.bg) return HD.bg;
-  const w = W, h = H, hz = HORIZON, F = 2, { put, done } = pixCanvas(w, h);
+  const V = mode === "epic" ? "epic" : mode === "planet" ? "planet" : "std", B = HD.bgs || (HD.bgs = {});
+  if (B[V]) return B[V];
+  const w = W, h = H, hz = HORIZON, F = 2, { put, blend, done } = pixCanvas(w, h), SK = SKY_SEED[V];   // cieli diversi: stelle in altri posti (Marco)
   // cielo: dal blu notte in alto al viola caldo dell’orizzonte, a retino (niente sfumature continue: è pixel art)
   const sky = ["#05041a", "#080724", "#0c0a2e", "#110e38", "#181242", "#21174c", "#2c1d55", "#3a235c", "#4c2c62", "#5e3566"];
   for (let j = 0; j < hz; j++) for (let i = 0; i < w; i++) put(i, j, sky[Math.max(0, dith(i, j, Math.pow(j / hz, 1.6), sky.length))]);
-  // via lattea: fascia diagonale di nebulosa a retino fine, con grumi più chiari
-  for (let j = 0; j < hz - 20 * F; j++) for (let i = 0; i < w; i++) {
+  // via lattea: fascia diagonale di nebulosa a retino fine, con grumi più chiari (solo in Standard)
+  if (V === "std") for (let j = 0; j < hz - 20 * F; j++) for (let i = 0; i < w; i++) {
     const u = i / F, v0 = j / F, d = Math.abs((v0 - 40) - (u - 20) * 1.15) / 26, n = Math.sin(u * 0.21 + v0 * 0.13) * 0.3 + Math.sin(u * 0.07 - v0 * 0.11 + 2) * 0.3 + hash2(i, j) * 0.5;
     const v = 1 - d + n * 0.5;
     if (v > 1.15 && (i + j) % 2 === 0) put(i, j, "#5c4c9c"); else if (v > 0.95 && (i + j) % 2 === 0) put(i, j, "#4a3a86");
@@ -530,12 +648,14 @@ function hdBackground() {
   }
   // stelle: le stesse di prima (1 px), le più luminose con la croce; in più un pulviscolo di stelline fioche [Claude]
   for (let k = 0; k < 230; k++) {
-    const i = Math.floor(hash2(k, 1) * w / F) * F, j = Math.floor(Math.pow(hash2(k, 2), 1.25) * (hz / F - 14)) * F, r = hash2(k, 3);
+    const q = k + SK, i = Math.floor(hash2(q, 1) * w / F) * F, j = Math.floor(Math.pow(hash2(q, 2), 1.25) * (hz / F - 14)) * F, r = hash2(q, 3);
     put(i, j, r > 0.8 ? "#e6ecff" : r > 0.45 ? "#9a9ad0" : "#5c5a98");
     if (r > 0.8) for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) put(i + a, j + b, r > 0.96 ? "#a8b0e8" : "#4e4c88");
     if (r > 0.96) for (const [a, b] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) put(i + a, j + b, "#6a70b0");
   }
-  for (let k = 0; k < 260; k++) put(Math.floor(hash2(k, 31) * w), Math.floor(Math.pow(hash2(k, 32), 1.2) * (hz - 30)), hash2(k, 33) > 0.5 ? "#3e3c78" : "#4c4a88");
+  if (V === "epic") bgCloudNebula(put, blend, w, hz);
+  if (V === "planet") bgFarStars(put, w, hz);
+  for (let k = SK; k < SK + 260; k++) put(Math.floor(hash2(k, 31) * w), Math.floor(Math.pow(hash2(k, 32), 1.2) * (hz - 30)), hash2(k, 33) > 0.5 ? "#3e3c78" : "#4c4a88");
   // pianeta ad anelli (alto a destra, sotto l’HUD) e una luna piccola a sinistra: ombreggiatura a 5 fasce, anello con quattro righe
   const planet = (pcx, pcy, pr, cols, ring) => {
     pcx *= F; pcy *= F; pr *= F;
@@ -548,10 +668,14 @@ function hdBackground() {
     if (ring) for (let i = -pr - 7 * F; i <= pr + 7 * F; i++) { const j = Math.round(i * -0.28);
       if (Math.hypot(i, j) > pr - 1 || j > 0) { put(pcx + i, pcy + j, "#ecdcbc"); put(pcx + i, pcy + j + 1, "#d9c3a0"); if (Math.abs(i) < pr + 5 * F) { put(pcx + i, pcy + j + 2, "#b09880"); put(pcx + i, pcy + j + 3, "#8f7a6a"); } } }
   };
-  planet(138, 72, 11, ["#f2cfa2", "#e9b98a", "#c98a62", "#8d5a4e", "#4a2c3e"], true);
-  planet(26, 150, 4, ["#eef0fa", "#d6dcf0", "#a3a9c8", "#6d6f98", "#3a3a66"], false);
+  if (V !== "planet") {                           // nella Protezione planetaria c’è la Luna
+    if (V === "std") planet(138, 72, 11, ["#f2cfa2", "#e9b98a", "#c98a62", "#8d5a4e", "#4a2c3e"], true);   // in Epica il posto è della nebulosa
+    if (V === "std") planet(26, 150, 4, ["#eef0fa", "#d6dcf0", "#a3a9c8", "#6d6f98", "#3a3a66"], false);   // in Epica niente pianeti: sono dello sfondo classico (Marco)
+  }
   // creste lontane all’orizzonte, due piani velati dalla foschia (più chiaro = più lontano), con la cresta di 1 px
-  for (let i = 0; i < w; i++) {
+  if (V === "epic") bgRuins(put, w, hz, F);
+  else if (V === "planet") bgSpires(put, w, hz);
+  else for (let i = 0; i < w; i++) {
     const u = i / F;
     const m1 = Math.round(F * (hz / F - 6 - 8 * Math.abs(Math.sin(u * 0.035 + 0.4)) - 4 * hash2(Math.floor(u / 3), 9)));
     const m2 = Math.round(F * (hz / F - 2 - 4 * Math.abs(Math.sin(u * 0.09 + 2)) - hash2(Math.floor(u / 2), 4) * 2));
@@ -563,7 +687,7 @@ function hdBackground() {
   const land = ["#3a3166", "#2e2858", "#25214a", "#1d1a3e"];
   for (let j = hz; j < h; j++) for (let i = 0; i < w; i++) put(i, j, land[Math.max(0, dith(i, j, (j - hz) / Math.max(1, GROUND_Y - hz), land.length))]);
   for (let j = hz; j < h; j++) for (let i = 0; i < w; i++) if (hash2(i, j) > 0.985) put(i, j, "#4a4280");
-  HD.bg = done(); return HD.bg;
+  B[V] = done(); return B[V];
 }
 // atmosfera: velo freddo in alto, calore in basso, angoli più scuri
 function grade() {
@@ -1113,12 +1237,52 @@ GFX_INFO = { cacheSize: () => SPR.size, cacheMax: 1500 };   // per i test (tests
 
 /* ---------- punti di aggancio di draw.js ---------- */
 // cielo: lo stesso fondo per la battaglia e per i menu, con le stelle che brillano; la cache degli sprite non cresce senza limite
+// gruppo F (1.58.18) [Claude]: fase della Luna dal calendario: età dalla luna nuova del 6/1/2000 18:14 UTC, mese sinodico 29,530589 giorni (0 nuova, 0,5 piena).
+// Vista dall’emisfero nord: crescente illuminata a destra. La parte in ombra si intravede (luce cinerea); mari scuri e crateri fissi
+const moonPhase = (t) => { const p = ((t - Date.UTC(2000, 0, 6, 18, 14)) / 86400000 / 29.530589) % 1; return p < 0 ? p + 1 : p; };
+function drawMoon(x, y, R) {
+  const p = Math.round(moonPhase(Date.now()) * 120) / 120, k = Math.cos(p * 6.2832);
+  const sp = procSprite("moon:" + R + ":" + p, 2 * R, 2 * R, (i, j) => {
+    const u = (i + 0.5 - R) / R, v = (j + 0.5 - R) / R, d = u * u + v * v; if (d > 1) return null;
+    const s = Math.sqrt(1 - v * v), lit = p < 0.5 ? u > k * s : u < -k * s;
+    const wob = Math.sin(u * 9 + v * 4) * 0.05 + Math.sin(v * 11 - u * 3) * 0.04;   // bordi dei mari irregolari
+    const mare = [[-0.3, -0.25, 0.3, 1.4], [0.15, -0.4, 0.2, 0.8], [0.05, 0.12, 0.24, 1.6], [-0.4, 0.28, 0.17, 1], [0.48, 0.05, 0.13, 0.7]].some(([a, b, r, e]) => Math.hypot((u - a) / e, v - b) + wob < r);
+    const crat = [[0.3, 0.55, 0.07], [-0.55, -0.05, 0.06], [0.6, -0.4, 0.05], [-0.1, 0.62, 0.05]].some(([a, b, r]) => Math.abs(Math.hypot(u - a, v - b) - r) < 0.035);
+    const lim = Math.sqrt(d);                      // bordo un po’ più scuro (oscuramento al lembo)
+    if (!lit) return lim > 0.94 ? "#2a2c4a" : mare ? "#1c1e38" : "#24263f";
+    const P = mare ? ["#b4b6c4", "#a0a2b4", "#8a8ca2"] : ["#f2f0e6", "#dcdacc", "#c4c2b4"];
+    return crat ? P[2] : P[lim > 0.9 ? 2 : lim > 0.65 ? 1 : 0];
+  }, false);
+  blit(sp, x, y, R + 1, R + 1, false, 1);
+  light(x, y, R * 3.2, "#dfe6ff", 0.12 + 0.15 * (1 - k));   // alone più forte vicino alla luna piena
+}
+// stelle cadenti e comete (gruppo F, 1.58.18) [Claude]: dal clock, senza Math.random; una stella cadente ogni 7 s circa (0,7 s), una cometa ogni 45 s (9 s)
+function skyStreaks() {
+  const n = Math.floor(clock / 7), t = clock - n * 7 - hash2(n, 91) * 3;
+  if (t > 0 && t < 0.7 && hash2(n, 92) < 0.75) {
+    const x0 = 30 + hash2(n, 93) * 300, y0 = 40 + hash2(n, 94) * 220, dx = hash2(n, 95) < 0.5 ? -1 : 1, L = 26, u = t / 0.7, hx = x0 + dx * u * 140, hy = y0 + u * 70;
+    for (let i = 0; i < L; i++) { const q = i / L; pxDot(hx - dx * q * 46, hy - q * 23, q < 0.1 ? "#ffffff" : "#bcd0ff", (1 - q) * Math.sin(u * 3.1416), 1); }
+    light(hx, hy, 10, "#cfe0ff", 0.5 * Math.sin(u * 3.1416));
+  }
+  const m = Math.floor(clock / 45), c = clock - m * 45 - 6;
+  if (c > 0 && c < 9) {
+    const u = c / 9, dx = hash2(m, 96) < 0.5 ? -1 : 1, x = (dx > 0 ? -20 : W + 20) + dx * u * (W + 40), y = 60 + hash2(m, 97) * 140 + u * 40, al = Math.min(1, Math.sin(u * 3.1416) * 2);
+    for (let i = 0; i < 90; i++) {                  // coda: lunga, si allarga e sfuma, con due colori (polvere e gas)
+      const q = i / 90, sp = q * 9, tx = x - dx * q * 110, ty = y - q * 30;
+      for (const o of [-1, 0, 1]) if (hash2(i, o + 5 + Math.floor(clock * 8)) < 0.8 - q * 0.6) pxDot(tx + o * 0, ty + o * sp * 0.6 + (hash2(i, o) - 0.5) * sp, o ? "#7fd8ff" : "#e8f4ff", al * (1 - q) * 0.7, 1);
+    }
+    pxDot(x - 1, y - 1, "#ffffff", al, 3); light(x, y, 22, "#a8e4ff", 0.8 * al);
+  }
+  ctx.globalAlpha = 1;
+}
 drawSky = function drawSky() {
   if (SPR.size > 1500) SPR.clear();               // sprite che non servono più (rocce dei nemici morti, colori iridescenti): si rifanno quando servono
   blit(hdBackground(), 0, 0, 0, 0, false, 1);
+  if (mode === "planet") drawMoon(268, 158, 39);   // +50% (Marco)   // 1.58.18: la Luna con la fase di oggi
+  skyStreaks();
   for (let k = 0; k < 30; k++) {                  // stelle che brillano: pixel da 1 con una croce tenue al massimo (1.53.0)
-    const tw = Math.sin(clock * (1.5 + hash2(k, 21) * 2) + k * 1.7); if (tw < 0.4) continue;
-    const x = Math.round(hash2(k, 22) * W), y = Math.round(hash2(k, 23) * (HORIZON - 60));
+    const q = k + skySeed(), tw = Math.sin(clock * (1.5 + hash2(q, 21) * 2) + k * 1.7); if (tw < 0.4) continue;
+    const x = Math.round(hash2(q, 22) * W), y = Math.round(hash2(q, 23) * (HORIZON - 60));
     ctx.fillStyle = rgba("#e8f0ff", (tw - 0.4) * 1.6); ctx.fillRect(x, y, 1, 1);
     if (tw > 0.8) { ctx.fillStyle = rgba("#b8c4ff", (tw - 0.8) * 2); ctx.fillRect(x - 1, y, 3, 1); ctx.fillRect(x, y - 1, 1, 3); }
   }

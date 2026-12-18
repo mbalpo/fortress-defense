@@ -3,6 +3,19 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.58.18 — Gruppo F di effetti: cielo vivo, uno sfondo per modalità
+
+- Gruppo F dell’elenco deciso da Marco (DESIGN.md § 6, “Nuovi effetti a gruppi”), approvato con l’anteprima dopo due ritocchi. Con questo l’elenco dei gruppi A–F è finito.
+- Solo disegno (HD-2D, `app/draw-hd2d.js`): `hdBackground` fa uno sfondo per modalità (cache `HD.bgs`, stelle spostate con `SKY_SEED`); `bgCloudNebula` (con `fbm`,
+  `vnoise` e il nuovo `blend` di `pixCanvas`), `bgRuins`, `bgFarStars`, `bgSpires`; `drawMoon` con `moonPhase` (fase dal calendario); `skyStreaks` (stelle cadenti e
+  comete dal clock, senza Math.random).
+- Nessuna regola cambiata.
+- Versione 1.58.18 (terzo numero: passo dello stesso blocco di lavoro).
+- Test: `npm test` tutti verdi. `tests/v158.js`: tre sfondi diversi, Luna solo nella Protezione, nebulosa, rovine e montagne fatte una volta, stella cadente e cometa,
+  fasi della Luna (nuova, primo quarto, piena di gennaio 2024), in classica niente; nessun errore.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (nessuna tessera nuova; cambiano il numero di versione e, nell’HD-2D, il cielo dietro le scene).
+- Checklist: aggiornata (versione 147): voce del gruppo F nel gruppo “Fuoco in shader (1.57)”.
+
 ## 1.58.17 — Gruppo E di effetti: pacco regalo
 
 - Gruppo E dell’elenco deciso da Marco (DESIGN.md § 6, “Nuovi effetti a gruppi”), approvato con l’anteprima.

@@ -157,6 +157,32 @@ const blk12 = (gfx) => {
   console.log("effetti 1.58.12 HD-2D: scia del colpo", h.tr, "· scintilla all’arrivo", h.hit, "finisce", h.hitEnd, "· dondolio del cubo", +h.sw.toFixed(3), "max", +h.swMax.toFixed(3),
     "· classica: scintilla", c.hit, "dondolio", c.sw, "· errori", h.err + c.err, ok(h.tr >= 2 && h.tr <= 5 && h.hit && h.hitEnd && h.sw > 0.02 && h.swMax <= 0.14 && !c.hit && c.sw === 0 && !h.err && !c.err));
 }
+// 1.58.18: gruppo F, solo disegno HD-2D. Uno sfondo per modalità (Standard, Epica con nebulosa e rovine, Protezione con stelle lontane, montagne a piramide
+// e relitti), Luna con la fase del calendario solo nella Protezione, stelle cadenti e comete dal clock; in classica niente di tutto questo; nessun errore
+{
+  const run = (gfx) => {
+    const rec = (k) => "(window.__gf = window.__gf || {})." + k + " = (window.__gf." + k + " || 0) + 1; ";
+    const g = makeGame({ patch: (h) => GLI(P(hook(h), ["cv, tpFx, spawn,", "cv, tpFx, setMode: (m) => { mode = m; }, setClock: (t) => { clock = t; }, spawn,"],
+      ...(gfx === "hd2d" ? [["function drawMoon(x, y, R) {", "window.__mp = moonPhase; window.__bgs = () => HD.bgs;\nfunction drawMoon(x, y, R) { " + rec("luna")],
+        ["  if (t > 0 && t < 0.7 && hash2(n, 92) < 0.75) {", "  if (t > 0 && t < 0.7 && hash2(n, 92) < 0.75) { " + rec("stella")], ["  if (c > 0 && c < 9) {", "  if (c > 0 && c < 9) { " + rec("cometa")],
+        ["function bgCloudNebula(put, blend, w, hz) {", "function bgCloudNebula(put, blend, w, hz) { " + rec("nebulosa")], ["function bgSpires(put, w, hz) {", "function bgSpires(put, w, hz) { " + rec("montagne")],
+        ["function bgRuins(put, w, hz, F) {", "function bgRuins(put, w, hz, F) { " + rec("rovine")]] : []))), settings: { graphics: gfx, bloom: false } }), X = g.win.__x;
+    g.key("Enter"); g.frame();
+    const R = {}, cnt = () => Object.assign({}, g.win.__gf || {});
+    for (const m of ["standard", "epic", "planet"]) { X.setMode(m); g.frame(); g.frame(); R[m] = cnt(); }
+    X.setMode("planet"); X.setClock(45 * 3 + 6 + 4.5); g.frame(); for (let t = 0; t < 30 && !(g.win.__gf || {}).stella; t += 0.2) { X.setClock(t); g.frame(); }   // in 30 s almeno una stella cadente
+    R.fin = cnt(); R.bgs = g.win.__bgs ? Object.keys(g.win.__bgs()).sort().join(",") : "";
+    const mp = g.win.__mp; R.fasi = mp ? [mp(Date.UTC(2024, 0, 11, 11, 57)), mp(Date.UTC(2024, 0, 25, 17, 54)), mp(Date.UTC(2024, 0, 18, 3, 53))] : null;   // nuova, piena, primo quarto
+    R.err = g.errors.length; return R;
+  };
+  const h = run("hd2d"), c = run("classic"), f = h.fin, F = h.fasi || [];
+  const fasiOk = F.length === 3 && (F[0] < 0.02 || F[0] > 0.98) && Math.abs(F[1] - 0.5) < 0.02 && Math.abs(F[2] - 0.25) < 0.03;
+  console.log("gruppo F (1.58.18) HD-2D: sfondi", h.bgs, "· luna in Standard", h.standard.luna || 0, "in Epica", (h.epic.luna || 0) - (h.standard.luna || 0), "in Protezione", (h.planet.luna || 0) - (h.epic.luna || 0),
+    "· nebulosa", f.nebulosa || 0, "rovine", f.rovine || 0, "montagne", f.montagne || 0, "· stella cadente", f.stella || 0, "cometa", f.cometa || 0, "· fasi", F.map((x) => x.toFixed(3)).join(" "),
+    "· classica", JSON.stringify(c.fin), "· errori", h.err + c.err,
+    ok(h.bgs === "epic,planet,std" && !h.standard.luna && !h.epic.luna && h.planet.luna > 0 && f.nebulosa === 1 && f.rovine === 1 && f.montagne === 1 && f.stella > 0 && f.cometa > 0 && fasiOk
+      && JSON.stringify(c.fin) === "{}" && !h.err && !c.err));
+}
 // 1.58.17: gruppo E, solo disegno HD-2D. Pacco sconfitto: nastro e coriandoli sopra il rullo del premio (FX.giftPop); pacco che se ne va: eliche più veloci
 // e scia di fumo. In classica nessuna chiamata, in nessuna delle due grafiche errori
 {

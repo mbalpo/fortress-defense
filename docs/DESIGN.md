@@ -506,6 +506,20 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
     lampo, le due code del nastro si srotolano ondeggiando e cadono, 44 coriandoli a pixel a ventaglio che ricadono girando, con il colore del tipo di pacco; 1,6 s.
     **Pacco che se ne va**: le eliche accelerano fino a circa tre volte e spingono più aria in basso; sotto resta una scia di fumo a sbuffi che si allargano e
     svaniscono in 0,7 s (prima più lunga, sembrava una colonna).
+  - **Gruppo F, cielo vivo (1.58.18)**: solo HD-2D, approvato con l’anteprima dopo due ritocchi. **Stelle cadenti e comete** [Claude] in tutte le modalità:
+    una stella cadente ogni 7 s circa (0,7 s, ogni tanto ne salta una), una cometa ogni 45 s che attraversa il cielo in 9 s con la coda in due colori.
+    **Uno sfondo per modalità** **[deciso]** (Marco: “il colore di fondo sarà sempre quello dello spazio profondo, ma nell’epica si vedrà una nebulosa nel cielo
+    e sul terreno delle rovine di una città moderna al posto delle montagne, nella planetaria invece vedrò stelle in lontananza e la Luna (che potrebbe cambiare
+    fase realmente = come da calendario)”; ritocchi: “sono cieli diversi, quindi cambia la posizione delle stelle”, Luna +50%, montagne “di forma più triangolare
+    come ad esempio il Monviso”, “con detriti di navicelle distrutte”, nebulosa dallo spunto di una foto, “senza linee nette”, senza il pianetino dello sfondo classico).
+    Realizzazione [Claude]: stelle in posizioni diverse in ogni cielo (anche quelle che brillano). **Epica**: nebulosa a nuvole morbide (rumore frattale, sfumature
+    continue in Canvas), chiara quasi bianca al centro, lilla, nubi magenta a ciuffi intorno, bordi di polvere arancio con l’ombra bruna, una tasca più scura,
+    un ammasso di stelle azzurre con le punte e tre bolle magenta; tenue perché sopra passano i nemici; niente via lattea né pianeti. Rovine di grattacieli
+    spezzati su due piani, travi scoperte, finestre buie con qualche brace. **Protezione planetaria**: niente via lattea né pianeti, pulviscolo fitto di stelle
+    lontane in ammassi; **Luna** a destra (raggio 39 px) con mari, crateri e luce cinerea, fase dal calendario (mese sinodico medio dalla luna nuova del 6/1/2000;
+    vista dall’emisfero nord, crescente illuminata a destra; errore di qualche ora rispetto alle effemeridi); montagne a piramide su due catene (faccia in luce
+    e in ombra, polvere chiara in cima, canaloni) con i relitti di tre navi e rottami sparsi. **Standard** come prima. Nei menu il cielo è quello dell’ultima
+    modalità usata.
 
 - **Popup opzioni** **[deciso]** (Marco, 17/12/2026): nella schermata principale, accorpare tutte le opzioni di attivazione/disattivazione in una schermata che si apre a popup in sovraimpressione, con switch a lato del nome dell’opzione (o barra, nel caso del volume)
   Costruito nella 1.47.0 (`optionsScreen` in draw.js): pulsante “Opzioni” al posto della riga “Classica ⇄ · volume · Campioni” in fondo al menu (anche tasto O).
