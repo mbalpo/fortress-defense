@@ -3,6 +3,18 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.58.7 — Salva di schegge del Disruption Drone
+
+- Richiesta di Marco (DESIGN.md § 6, “Salva di schegge”): in HD-2D lo sparo dei droni deforma lo spazio verso l’interno (WebGL) con lampo e scintille;
+  le schegge sono bombette dell’Aeroblast in piccolo con la scia viola. Prove: lente sulle schegge (tolta), scia più lunga, poi proiettili.
+  Le bombette continuano a uscire dal campo (regola invariata, confermata da Marco).
+- `app/index.html`: `salvo` con il verso (droni del campo) crea l’effetto dello sparo e segna le schegge (`force`), solo per il disegno.
+  `app/draw-hd2d.js`: `FX.salvoShock` nuovo, `FX.aeroShard` con le bombette. Scelte di Claude.
+- Versione 1.58.7 (terzo numero: passo dello stesso blocco). Nessuna regola cambia.
+- Test: `npm test` tutti verdi; `tests/v158.js` controlla la salva dei droni (sparo, 5 bombette, onda) e che l’Aeroblast da solo e la classica non cambino.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (tessere `fx:salvoShock` nuova e `fx:aeroShard` con la bombetta).
+- Checklist: aggiornata (versione 136): voce della Salva di schegge nel gruppo “Fuoco in shader (1.57)”.
+
 ## 1.58.6 — Campo amplificato del Disruption Drone
 
 - Richiesta di Marco (DESIGN.md § 6, “Campo amplificato”): in HD-2D il campo mostra quanto è amplificato: impulsi color Energy dai droni al centro, tinta

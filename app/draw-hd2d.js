@@ -1380,6 +1380,17 @@ Object.assign(FX, {
     if (T < 0.1) bloomWarp(o.x, o.y, r * 1.6, 0.9 * (T / 0.1), 1.2, 0.6);
     else { const q = (T - 0.1) / 0.3; bloomWarp(o.x, o.y, r * (1.2 + 2.2 * q), 0.9 * (1 - q), -0.6 * (1 - q), -0.7); }
   },
+  // Disruption Drone · Salva di schegge (1.58.7) [Claude]: il drone spara con un colpo che deforma lo spazio verso l’interno (lampo, scintille, onda)
+  salvoShock(o) {
+    const T = 0.3 - o.t, q = T / 0.3, fc = TYPES.force.color;
+    if (q < 0.4) { ctx.globalAlpha = 1 - q / 0.4; ctx.fillStyle = "#ffffff"; ctx.fillRect(Math.round(o.x) - 2, Math.round(o.y) - 3, 5, 7); }
+    for (let i = 0; i < 6; i++) {
+      const an = (o.dir > 0 ? 0 : Math.PI) + (hash2(i, 3) - 0.5) * 1.6, d = 4 + q * 18 * (0.6 + 0.4 * hash2(i, 5));
+      ctx.globalAlpha = 1 - q; ctx.fillStyle = i % 2 ? "#ffffff" : fc; ctx.fillRect(Math.round(o.x + Math.cos(an) * d), Math.round(o.y + Math.sin(an) * d), 1, 1);
+    }
+    ctx.globalAlpha = 1; light(o.x + o.dir * 6, o.y, 22, fc, 0.8 * (1 - q));
+    if (typeof bloomWarp === "function") bloomWarp(o.x + o.dir * (6 + 26 * q), o.y, 12 + 20 * q, 0.8 * (1 - q), 0, -0.6);
+  },
   // Teletrasporto (Disruption Drone e combo, varchi del wormhole; 1.58.3) [Claude]: il nemico si disgrega a righe dall’alto, i pixel si sparpagliano
   // un poco, volano all’arrivo e lo ricompongono; il nemico vero si vede di nuovo quando l’ultimo pixel è arrivato (0,4 s)
   teleport(o) {
@@ -1583,6 +1594,19 @@ Object.assign(FX, {
     pxDot(o.x, o.y - 8, Math.floor(clock * 20) % 2 ? "#ffd166" : "#ffffff", 1); ctx.globalAlpha = 1; light(o.x, o.y - 8, 12, "#ffb347", 0.8);
   },
   aeroShard(o) {                                 // Aeroblast · scheggia della salva; HD-2D: triangolino a pixel
+    if (o.force) {                               // 1.58.7: schegge dei droni del Disruption Drone (Marco: “dei proiettili… una versione più piccola di quello di aeroblast”)
+      const ca = Math.cos(o.a), sa = Math.sin(o.a), fc = TYPES.force.color, n = 12;   // lunga scia viola a pixel [Claude]
+      for (let i = 2; i <= n + 1; i++) {
+        ctx.globalAlpha = 0.85 * (1 - (i - 1) / (n + 1)); ctx.fillStyle = i < 3 ? "#ffffff" : i < 6 ? "#e6d4ff" : fc;
+        const x = Math.round(o.x - ca * i * 1.6), y = Math.round(o.y - sa * i * 1.6); ctx.fillRect(x, y, 1, 1);
+        if (i < 6) ctx.fillRect(x - Math.round(sa), y + Math.round(ca), 1, 1);   // più spessa vicino al proiettile
+      }
+      ctx.globalAlpha = 1;
+      blit(procSprite("aeroMini", 7, 7, (i, j) => { const dx = (i - 3) / 2, dy = (j - 3) / 2; if (Math.hypot(dx, dy) > 1.7) return null; if (dy > 0.2 && dy < 0.8) return "#6a3fa0";   // bomba dell’Aeroblast in piccolo, fascia viola
+        const l = -dx * 0.5 - dy * 0.6; return l > 0.8 ? METAL.e : l > 0 ? METAL.d : l > -1 ? METAL.c : METAL.b; }), o.x, o.y, 3.5, 3.5, false, 1);
+      pxDot(o.x + ca * 2.5, o.y + sa * 2.5 - 1, Math.floor(clock * 20) % 2 ? "#e6d4ff" : "#ffffff", 1); ctx.globalAlpha = 1;   // spia che sfavilla davanti
+      return;
+    }
     blit(fineSprite("aeroShard", [".k.", "kwk", "kwk"], { k: OUTLINE, w: TYPES.physical.color }), o.x, o.y, 3, 3, false, 1);
   },
   aeroMine(o) {                                  // Aeroblast · mina con le punte (doppia dalla 1.12.0); HD-2D: sprite con la spia che lampeggia

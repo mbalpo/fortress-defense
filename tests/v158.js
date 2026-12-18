@@ -82,6 +82,20 @@ const vortexAt = (X, o) => X.spawnEnt(Object.assign({ spin: 0, dead: false, upda
   g.key("Enter"); g.frame(); vortexAt(X, { x: 180, y: 300 }); for (let i = 0; i < 10; i++) g.frame();
   console.log("classica con WebGL: nessuna composizione, buco nero senza errori", X.BLOOM, g.errors.length, ok(X.BLOOM === null && !g.errors.length));
 }
+// 1.58.7: Salva di schegge dei droni (combo Aeroblast): in HD-2D lo sparo deforma lo spazio e le schegge sono bombette con la scia;
+// la salva dell’Aeroblast da sola (senza verso) non cambia; in classica nessun effetto nuovo
+const salvoTry = (gfx, dir) => {
+  const g = makeGame({ patch: (h) => GLI(P(hook(h), ["cv, tpFx, spawn,", "cv, tpFx, salvo, spawn,"])), settings: { graphics: gfx, bloom: false } }), X = g.win.__x, B = X.BLOOM;
+  g.key("Enter"); g.frame();
+  const Wp = B ? spyOn(B, "warp") : [], n0 = X.ents().length; X.salvo({ type: "aero", level: 1, up: {} }, 14, 300, 5, dir); const ne = X.ents().slice(n0);
+  for (let i = 0; i < 4; i++) g.frame();
+  return { n: ne.length, shock: ne.filter((o) => o.dir && o.t != null).length, force: ne.filter((o) => o.force).length, inw: Wp.filter((a) => a[5] < 0 && a[0] < 60).length, err: g.errors.length };
+};
+{
+  const h = salvoTry("hd2d", 1), a = salvoTry("hd2d", 0), c = salvoTry("classic", 1);
+  console.log("salva dei droni: HD-2D sparo", h.shock, "bombette", h.force, "onda", h.inw, "· Aeroblast da solo", a.shock, a.force, "· classica", c.shock, "· errori", h.err + a.err + c.err,
+    ok(h.shock === 1 && h.force === 5 && h.inw > 0 && a.n === 5 && a.shock === 0 && a.force === 0 && c.shock === 0 && c.n === 5 && !(h.err + a.err + c.err)));
+}
 // 1.58.4: scarica distruttiva, in HD-2D lo spazio implode (risucchio) e poi esplode (espulsione che si allarga); l’anello resta in tutte e due le grafiche
 {
   const g = makeGame({ patch: (h) => GLI(P(hook(h), ["cv, tpFx, spawn,", "cv, tpFx, discharge, spawn,"])), settings: { graphics: "hd2d", bloom: false } }), X = g.win.__x, B = X.BLOOM;

@@ -382,6 +382,12 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
   In HD-2D, quando il danno sale (combo con il Beam): impulsi color Energy con il cuore bianco partono dai droni e si incontrano al centro, più veloci e
   più numerosi man mano che sale; la fascia prende una tinta Energy e una luce al centro che cresce **[Claude]**. Con WebGL l’ondeggiamento del campo cresce
   con l’amplificazione, fino al doppio (gli impulsi diventano zig-zag). Grafica classica invariata.
+- **Salva di schegge del Disruption Drone (1.58.7)** **[deciso]** (Marco, 18/12/2026: “passa anche la Salva di schegge”, poi “schegge senza lente”,
+  “scia più lunga”, “le schegge dovrebbero essere dei proiettili… una versione più piccola di quello di aeroblast”; le bombette escono dal campo come oggi:
+  “lasciale uscire”). In HD-2D, quando i droni sparano: lampo bianco, scintille viola e, con WebGL, un’onda che spinge lo spazio verso l’interno del campo
+  (0,3 s) **[Claude]**; le schegge sono **bombette dell’Aeroblast in piccolo** (metallo, fascia viola, spia che sfavilla davanti) con una lunga scia viola
+  a pixel. La regola non cambia: ogni bombetta insegue il nemico più vicino a un punto davanti al drone, anche fuori dal campo. La salva dell’Aeroblast da
+  solo e la grafica classica non cambiano.
   - **A pixel del gioco**: lo spostamento si calcola al centro di ogni pixel del gioco e si arrotonda a pixel interi, così la deformazione va a scalini.
   - **L’HUD non si deforma**: in alto fino a 56–76 px, in basso da 572–584 px (etichette delle torrette, Cupola).
   **Ripiego**: in classica, senza WebGL o col contesto perso, le fiamme a pixel della 1.54.0 (scia), della 1.47.0 (fiammata) e di prima (Area infuocata); il catalogo grafico, fatto in Node
