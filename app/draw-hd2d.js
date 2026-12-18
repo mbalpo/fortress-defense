@@ -2257,16 +2257,25 @@ Object.assign(FX, {
   gift(g) {                                      // pacco regalo (1.21.0; carichi dalla 1.46.0); HD-2D: carico a pixel, eliche a pixel che girano, anello del timer a pixel, luce
     const age = g.age !== undefined ? g.age : clock, x = Math.round(g.x / PX) * PX, y = Math.round((g.y + Math.sin(age * 3) * 2) / PX) * PX, r = GIFT.r, n = 12, m = n / 2;
     const kind = g.kind || (g.def && g.def.kind) || "frags", col = GIFT_COLORS[kind], fl = g.flash > 0;
+    // 1.58.17 [Claude]: quando se ne va le eliche accelerano (fino a 3 volte) e dietro resta una scia di fumo che si allarga e sfuma
+    const out = g.phase === "out" && g.maxHp != null; if (out && g.__out == null) g.__out = age; const oT = out ? age - g.__out : 0, spin = age * 38 + (out ? oT * oT * 45 : 0);
+    if (out) {
+      const tr = g.__tr || (g.__tr = []); if (!tr.length || Math.abs(tr[tr.length - 1].y - g.y) > 3) tr.push({ x: g.x, y: g.y + r * 0.2, a: age });
+      for (const q of tr) { const u = clamp((age - q.a) / 0.7, 0, 1); if (u >= 1) continue;   // sbuffi che si allargano ai lati e svaniscono in 0,7 s
+        for (let k = 0; k < 6; k++) { const an = hash2(Math.round(q.y), k) * 6.283, d = 2 + u * 12 * (0.5 + hash2(k, Math.round(q.y)) * 0.8); pxDot(q.x + Math.cos(an) * d * 1.3, q.y + 6 + Math.sin(an) * d * 0.5 + u * 4, k % 2 ? "#8a94ad" : "#c9d0e0", 0.6 * (1 - u) * (1 - u), 2); } }
+      ctx.globalAlpha = 1;
+    }
     // 1.46.1: sprite a pixel da 1 (griglia doppia), più dettagliato degli altri sprite da PX
     const sp = procSprite("gift2:" + kind + ":" + (fl ? 1 : 0), 2 * n, 2 * n + 4, (i, j) => { const c = GIFT_PIX[kind]((i + 0.5) / 2, (j + 0.5) / 2, col); return c && fl ? "#ffffff" : c; });
     ctx.imageSmoothingEnabled = false; ctx.drawImage(sp, x - (2 * m + 1), y - (2 * m + 3)); ctx.imageSmoothingEnabled = true;
     for (const sg of [-1, 1]) {                    // bracci e eliche
-      const ax = x + sg * r * 0.95, ay = y - r * 0.95, w = r * 0.62 * (Math.abs(Math.sin(age * 38 + sg)) * 0.85 + 0.15);
+      const ax = x + sg * r * 0.95, ay = y - r * 0.95, w = r * 0.62 * (Math.abs(Math.sin(spin + sg)) * 0.85 + 0.15);
       pxLine(x + sg * 7, y - 9, ax, ay, "#8a94ad", 1);
       // 1.58.12 [Claude]: disco sfocato dell’elica (ellisse a retino), due pale che girano in scorcio e, sotto, l’aria spinta in basso a sbuffi
       const RW = Math.round(r * 0.62);
-      for (let u = -RW; u <= RW; u++) for (const v of [-1, 0, 1]) if ((u + v + Math.floor(age * 30)) % 2 === 0 && u * u / (RW * RW) + v * v / 2.2 <= 1) pxDot(ax + u, ay + v, Math.abs(u) >= RW - 1 ? "#ffffff" : "#cfe0ff", Math.abs(u) >= RW - 1 ? 0.6 : 0.3);
-      for (const ph of [0, Math.PI]) { const c2 = Math.cos(age * 38 * sg + ph + sg); pxLine(ax, ay, ax + c2 * RW, ay + Math.sin(age * 38 * sg + ph) * 1.2, "#ffffff", 1); }
+      for (let u = -RW; u <= RW; u++) for (const v of [-1, 0, 1]) if ((u + v + Math.floor(spin * 0.8)) % 2 === 0 && u * u / (RW * RW) + v * v / 2.2 <= 1) pxDot(ax + u, ay + v, Math.abs(u) >= RW - 1 ? "#ffffff" : "#cfe0ff", Math.abs(u) >= RW - 1 ? 0.6 : 0.3);
+      for (const ph of [0, Math.PI]) { const c2 = Math.cos(spin * sg + ph + sg); pxLine(ax, ay, ax + c2 * RW, ay + Math.sin(spin * sg + ph) * 1.2, "#ffffff", 1); }
+      if (out) for (let k = 0; k < 4; k++) { const f = (age * 4 + k / 4 + (sg > 0 ? 0.13 : 0)) % 1; pxDot(ax + (hash2(k, sg + 9) - 0.5) * RW * 1.6, ay + 3 + f * 22, "#ffffff", 0.7 * (1 - f) * Math.min(1, oT * 3)); }   // aria spinta forte
       pxDot(ax, ay, "#ffffff", 1);
       if (g.phase !== "out") for (let k = 0; k < 4; k++) {
         const f = (age * 2.2 + k / 4 + (sg > 0 ? 0.13 : 0)) % 1, px = ax + (hash2(k, sg + 3) - 0.5) * RW * 1.4 * (1 + f * 0.6), py = ay + 3 + f * 16;
@@ -2286,6 +2295,24 @@ Object.assign(FX, {
     }
     if (g.maxHp && g.hp < g.maxHp) { const w = Math.round(2 * r / PX) * PX; ctx.fillStyle = "rgba(7,11,22,0.8)"; ctx.fillRect(x - r, y + r + 10, w, PX); ctx.fillStyle = col; ctx.fillRect(x - r, y + r + 10, Math.round(w * clamp(g.hp / g.maxHp, 0, 1) / PX) * PX, PX); }
     ctx.globalAlpha = 1; light(x, y, 30, col, 0.45);
+  },
+  giftPop(o) {                                   // 1.58.17 [Claude]: pacco sconfitto. Lampo, le due code del nastro si sciolgono e volano via ondeggiando, coriandoli
+    if (o.start) { GPOP.cur = { x: o.x, y: o.y, c: o.c, t0: clock }; return; }   // dalla logica: parte ora; lo disegnano le schermate (gruppo E in fondo al file)
+    const t = o.t, c = o.c, C = [c, "#ffd166", "#ff9be6", "#7fe8ff", "#3fe0a0", "#ffffff"];
+    if (t < 0.18) { ctx.globalAlpha = 1; light(o.x, o.y, 60, c, 1.2 * (1 - t / 0.18)); disc(o.x, o.y, 14 * (1 - t / 0.18), "#ffffff"); }
+    for (const sg of [-1, 1]) {                    // nastro: una striscia che si srotola e ondeggia, poi cade
+      const u = Math.min(1, t / 0.5), L = 6 + u * 18, fall = Math.max(0, t - 0.4) * Math.max(0, t - 0.4) * 60, al = Math.max(0, 1 - Math.max(0, t - 0.9) / 0.7);
+      let px = o.x, py = o.y - 4;
+      for (let i = 1; i <= L; i++) { const q = i / 24, x = o.x + sg * i * 1.1 + Math.sin(t * 9 + i * 0.5) * (2 + q * 4), y = o.y - 4 - Math.sin(q * 3.1) * 8 * u + q * 10 + fall;
+        pxLine(px, py, x, y, i % 6 < 3 ? c : mix(c, "#ffffff", 0.4), al); px = x; py = y; }
+    }
+    for (let k = 0; k < 44; k++) {                 // coriandoli: partono in alto a ventaglio, rallentano, cadono girando
+      const an = -Math.PI / 2 + (hash2(k, 7) - 0.5) * 2.6, sp = 70 + hash2(k, 8) * 110, dr = Math.min(t, 0.35), tt = t;
+      const x = o.x + Math.cos(an) * sp * dr + Math.sin(tt * 6 + k) * 4 * Math.max(0, tt - 0.35) * 3, y = o.y + Math.sin(an) * sp * dr + Math.max(0, tt - 0.35) * 40 + Math.max(0, tt - 0.35) ** 2 * 30;
+      const al = Math.max(0, 1 - Math.max(0, tt - 1.0) / 0.6), flip = Math.floor(tt * 10 + k) % 2, col = C[k % C.length];
+      pxDot(x, y, col, al, 1); pxDot(x + (flip ? 1 : 0), y + (flip ? 0 : 1), col, al, 1); if (k % 3 === 0) pxDot(x + (flip ? 2 : 0), y + (flip ? 0 : 2), mix(col, "#0a0716", 0.25), al, 1);
+    }
+    ctx.globalAlpha = 1;
   },
   husk(h) {                                      // speciale physical · guscio vuoto, ribaltato con le zampe in alto; HD-2D: carapace a pixel grigio con la crepa
     const a = Math.min(1, h.t / 0.6), n = Math.ceil(h.r * 2.3), m = n / 2, sh = FOE_LAYERS.crab[0].p;   // pixel da 1 (1.54.0)
@@ -2693,4 +2720,13 @@ Object.assign(FX, {
     ctx.globalAlpha = 1; light(o.x, o.y, 20, o.c, 0.9 * a); light(o.x, o.y, 8, "#ffffff", 0.8 * a);
   },
 });
+// gruppo E (1.58.17) [Claude]: il pacco sconfitto apre subito il rullo (o le carte) e la battaglia si ferma; nastro e coriandoli si disegnano sopra la schermata:
+// sull’icona del rullo, in alto sulle carte, sul posto se si continua a giocare (Protezione planetaria: le carte arrivano dopo). Tempo dal clock (scorre anche nei menu)
+const GPOP = { cur: null };
+function giftPopAt(x, y) { const P = GPOP.cur; if (!P) return; const t = clock - P.t0; if (t < 0 || t > 1.6) { GPOP.cur = null; return; } FX.giftPop({ x, y, c: P.c, t }); }
+{
+  const reel0 = giftReelScreen; giftReelScreen = function giftReelScreen() { reel0(); giftPopAt(W / 2, 168); };
+  const up0 = upgradeScreen; upgradeScreen = function upgradeScreen() { up0(); giftPopAt(W / 2, 70); };
+  const w0 = drawWorld; drawWorld = function drawWorld() { w0(); if (state === "play" && GPOP.cur) giftPopAt(GPOP.cur.x, GPOP.cur.y); };
+}
 }

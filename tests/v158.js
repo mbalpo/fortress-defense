@@ -157,6 +157,26 @@ const blk12 = (gfx) => {
   console.log("effetti 1.58.12 HD-2D: scia del colpo", h.tr, "· scintilla all’arrivo", h.hit, "finisce", h.hitEnd, "· dondolio del cubo", +h.sw.toFixed(3), "max", +h.swMax.toFixed(3),
     "· classica: scintilla", c.hit, "dondolio", c.sw, "· errori", h.err + c.err, ok(h.tr >= 2 && h.tr <= 5 && h.hit && h.hitEnd && h.sw > 0.02 && h.swMax <= 0.14 && !c.hit && c.sw === 0 && !h.err && !c.err));
 }
+// 1.58.17: gruppo E, solo disegno HD-2D. Pacco sconfitto: nastro e coriandoli sopra il rullo del premio (FX.giftPop); pacco che se ne va: eliche più veloci
+// e scia di fumo. In classica nessuna chiamata, in nessuna delle due grafiche errori
+{
+  const run = (gfx) => {
+    const rec = (k) => "(window.__ge = window.__ge || {})." + k + " = (window.__ge." + k + " || 0) + 1; ";
+    const g = makeGame({ patch: (h) => GLI(P(hook(h), ["cv, tpFx, spawn,", "cv, tpFx, spawnGift, giftHit, gift: () => gift, setState: (s) => { state = s; }, spawn,"],
+      ...(gfx === "hd2d" ? [["const t = o.t, c = o.c, C = [", rec("pop") + "const t = o.t, c = o.c, C = ["], ["for (let k = 0; k < 6; k++) { const an = hash2(Math.round(q.y), k)", rec("fumo") + "for (let k = 0; k < 6; k++) { const an = hash2(Math.round(q.y), k)"]] : []))), settings: { graphics: gfx, bloom: false } }), X = g.win.__x;
+    g.key("Enter"); g.frame();
+    const R = {};
+    X.spawnGift({ wave: 1, kind: "arsenal", done: false }); let q = X.gift(); q.y = 330; q.phase = "float"; q.hp = q.maxHp = 1e12; q.t = 0.001;
+    for (let i = 0; i < 30; i++) g.frame();
+    R.fumo = (g.win.__ge || {}).fumo || 0;
+    X.setState("play"); X.spawnGift({ wave: 1, kind: "frags", done: false }); q = X.gift(); q.y = 300; q.phase = "float"; q.hp = q.maxHp = 1e12; q.t = 99; g.frame();
+    X.giftHit(2e12); for (let i = 0; i < 10; i++) g.frame(); R.st = X.state();
+    R.pop = (g.win.__ge || {}).pop || 0; R.err = g.errors.length; return R;
+  };
+  const h = run("hd2d"), c = run("classic");
+  console.log("gruppo E (1.58.17) HD-2D: fumo", h.fumo, "coriandoli", h.pop, "sopra", h.st, "· classica fumo", c.fumo, "coriandoli", c.pop, "· errori", h.err + c.err,
+    ok(h.fumo > 0 && h.pop > 0 && h.st === "giftReel" && c.fumo + c.pop === 0 && !h.err && !c.err));
+}
 // 1.58.16: gruppo D. Logica: i colpi partono dalla bocca delle torrette (MOUNT/muzzle), con la testa girata verso il bersaglio. Solo disegno, HD-2D: teste che
 // mirano (turretAimDraw), botola negli slot vuoti, uscita dal suolo, anello del livello, polvere del guardiano, bossoli e scintille d’impatto (entità solo in HD-2D)
 {

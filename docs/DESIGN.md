@@ -501,6 +501,11 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
     di qualche pixel dal disegno. Misura (calib2, pool completo, semi 1-30 per bot, 60 partite per livello, prima → dopo): livello 10 35% → 28%,
     30 35% → 37%, 50 3% → 2%; dentro il rumore (circa ±7 punti con 60 partite), nessun numero della difficoltà cambiato.
     **Punto aperto** (Marco, prova sul telefono): la distorsione delle esplosioni non gli piace; da rivedere in un lavoro a parte.
+  - **Gruppo E, pacco regalo (1.58.17)**: scelte di Claude, approvate con l’anteprima; solo HD-2D. **Pacco sconfitto**: il rullo del premio (o la scelta delle carte)
+    si apre subito e ferma la battaglia, quindi l’effetto si disegna sopra la schermata (sull’icona del rullo, in alto sulle carte, sul posto se si continua a giocare):
+    lampo, le due code del nastro si srotolano ondeggiando e cadono, 44 coriandoli a pixel a ventaglio che ricadono girando, con il colore del tipo di pacco; 1,6 s.
+    **Pacco che se ne va**: le eliche accelerano fino a circa tre volte e spingono più aria in basso; sotto resta una scia di fumo a sbuffi che si allargano e
+    svaniscono in 0,7 s (prima più lunga, sembrava una colonna).
 
 - **Popup opzioni** **[deciso]** (Marco, 17/12/2026): nella schermata principale, accorpare tutte le opzioni di attivazione/disattivazione in una schermata che si apre a popup in sovraimpressione, con switch a lato del nome dell’opzione (o barra, nel caso del volume)
   Costruito nella 1.47.0 (`optionsScreen` in draw.js): pulsante “Opzioni” al posto della riga “Classica ⇄ · volume · Campioni” in fondo al menu (anche tasto O).

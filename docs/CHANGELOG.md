@@ -3,6 +3,17 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.58.17 — Gruppo E di effetti: pacco regalo
+
+- Gruppo E dell’elenco deciso da Marco (DESIGN.md § 6, “Nuovi effetti a gruppi”), approvato con l’anteprima.
+- Solo disegno (HD-2D, `app/draw-hd2d.js`): `FX.giftPop`, nastro che si scioglie e coriandoli, disegnato sopra `giftReelScreen`, `upgradeScreen` o il mondo
+  (blocco del gruppo E in fondo al file, tempo dal clock); nel pacco che esce (`FX.gift`, fase `out`) eliche che accelerano, aria spinta e scia di fumo.
+- Logica (`app/index.html`): `giftHit` fa partire l’effetto solo se esiste `FX.giftPop` (HD-2D); nessun’altra regola cambiata.
+- Versione 1.58.17 (terzo numero: passo dello stesso blocco di lavoro).
+- Test: `npm test` tutti verdi. `tests/v158.js`: in HD-2D fumo all’uscita e coriandoli sopra il rullo; in classica nessuna chiamata; nessun errore.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (tessera nuova `fx:giftPop`).
+- Checklist: aggiornata (versione 146): voce del gruppo E nel gruppo “Fuoco in shader (1.57)”.
+
 ## 1.58.16 — Gruppo D di effetti: torrette e guardiano; i colpi partono dalla bocca
 
 - Gruppo D dell’elenco deciso da Marco (DESIGN.md § 6, “Nuovi effetti a gruppi”), approvato con l’anteprima dopo un ritocco.

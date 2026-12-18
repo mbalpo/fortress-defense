@@ -396,6 +396,7 @@ function tiles(M) {
     adaptShed: ["const o = { x: 0, y: 0, r: 24, c: TYPES.energy.color, t: 0.7 - (T % 1.2) }; if (o.t > 0) FX.adaptShed(o);", [-60, -50, 120, 110], 1.5],
     interceptTrail: ["const o = { x: (T % 1) * 60 - 30, y: 0, fxTr: null }; for (let i = 8; i >= 0; i--) { o.x = (T % 1) * 60 - 30 - i * 4; FX.interceptTrail(o); }", [-70, -10, 110, 20], 3],
     interceptHit: ["const o = { x: 0, y: 0, t: 0.3 - (T % 0.6) }; if (o.t > 0) FX.interceptHit(o);", [-20, -20, 40, 40], 3],
+    giftPop: ["const o = { x: 0, y: 0, c: GIFT_COLORS.frags, t: T % 1.8 }; if (o.t < 1.6) FX.giftPop(o);", [-50, -50, 100, 100], 2],
     casing: ["const o = { x: 0, y: 0, rot: T * 6, t: 0.9 - (T % 0.9) }; FX.casing(o);", [-10, -10, 20, 20], 4],
     guardSpark: ["const o = { x: 0, y: 0, vx: 0, vy: -1, c: TYPES.physical.color, t: 0.2 - (T % 0.4) }; if (o.t > 0) FX.guardSpark(o);", [-20, -20, 40, 40], 3],
     hiveHit: ["[1, 2, 3].forEach((lvl, i) => { const o = { x: -20 + i * 20, y: 0, lvl, a: -1.57, t: 0.2 - (T % 0.5) }; if (o.t > 0) FX.hiveHit(o); });", [-34, -18, 68, 32], 3],

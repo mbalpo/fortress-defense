@@ -3100,6 +3100,8 @@ function giftHit(dmg) {                            // resistenze neutre (×1), n
   const g = gift; g.hp -= dmg; g.flash = 0.06; popup(g, dmg, 1, "player");
   if (g.hp > 0) return;
   g.dead = true; gift = null; ring(g.x, g.y, 34, GIFT_COLORS[g.kind], 0.5); sfx("pacco.premio");
+  // 1.58.17, solo disegno: in HD-2D il nastro si scioglie e scoppiano i coriandoli, sopra la schermata che si apre (rullo o carte) o sul posto (FX.giftPop)
+  if (FX.giftPop) FX.giftPop({ start: true, x: g.x, y: g.y, kind: g.kind, c: GIFT_COLORS[g.kind] });
   const gain = g.kind === "cards" ? { kind: "cards" } : giftReward(g.kind);   // premi permanenti accreditati e salvati subito; Soccorso estratto ora, applicato all’arrivo del rullo
   giftDone(g.p, g.kind === "aid" || g.kind === "cards");
   giftDue = { kind: g.kind, gain };
@@ -4387,7 +4389,7 @@ resize();
    SALVATAGGIO: esporta e importa progressi e impostazioni
    File (JSON leggibile) oppure codice di testo "FD1:…" da copiare e incollare.
    ===================================================================== */
-const APP_VERSION = "1.58.16";
+const APP_VERSION = "1.58.17";
 const SAVE_GAME = "fortress-defense", SAVE_VERSION = 13, CODE_PREFIX = "FD1:";   // "fortress-defense" e "FD1:": nomi del primo nome del gioco, restano per i salvataggi già fatti (1.13.1)
 // versioni: 2: Sigilli, premi, nodi dell’albero, torrette equipaggiate · 3: equipaggiamento · 4: Sigilli maggiori · 5: blocchi (gear.lock, lk)
 // · 6: clearedEpic (livelli di Epica completati; dalle versioni precedenti si ricava dalle chiavi “e<N>” dei premi)
