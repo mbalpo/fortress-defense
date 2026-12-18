@@ -3,6 +3,18 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.58.19 — Esplosioni senza distorsione: anello di luce
+
+- Punto aperto del gruppo D (Marco, prova sul telefono: la distorsione delle esplosioni non gli piace). Scelta di Marco: togliere la deformazione e mettere
+  un anello di luce, solo nelle esplosioni; approvato con l’anteprima. DESIGN.md § 6, “Esplosioni senza distorsione”.
+- Solo disegno (HD-2D, `app/draw-hd2d.js`): `FX.shock` e `FX.discharge` non chiamano più `bloomWarp`; nuova `shockRing` (anello a pixel con luce tenue, anche
+  senza WebGL). Le altre onde d’urto e le lenti restano come prima.
+- Versione 1.58.19 (terzo numero: decisione su un punto aperto).
+- Test: `npm test` tutti verdi. `tests/v158.js`: i test 1.58.4 (scarica distruttiva) e 1.58.8 (onda d’urto, doppia scarica) misuravano la deformazione che
+  Marco ha deciso di togliere: ora misurano l’anello di luce (c’è, si allarga, più grande con la Doppia scarica) e controllano che le deformazioni siano zero.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (le tessere dell’esplosione e della scarica mostrano l’anello).
+- Checklist: aggiornata (versione 148): voce delle esplosioni nel gruppo “Fuoco in shader (1.57)”.
+
 ## 1.58.18 — Gruppo F di effetti: cielo vivo, uno sfondo per modalità
 
 - Gruppo F dell’elenco deciso da Marco (DESIGN.md § 6, “Nuovi effetti a gruppi”), approvato con l’anteprima dopo due ritocchi. Con questo l’elenco dei gruppi A–F è finito.

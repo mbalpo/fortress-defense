@@ -349,21 +349,23 @@ const blk12 = (gfx) => {
 }
 // Colpi di forza, onde d’urto delle esplosioni, fulmini, Railgun, calore dell’area in fiamme
 {
-  const g = makeGame({ patch: (h) => GLI(P(hook(h), ["cv, tpFx, spawn,", "cv, tpFx, discharge, shockFx, pushFx, bolt, zigzag, spawn,"])), settings: { graphics: "hd2d", bloom: false } }), X = g.win.__x, B = X.BLOOM;
+  const g = makeGame({ patch: (h) => GLI(P(hook(h), ["cv, tpFx, spawn,", "cv, tpFx, discharge, shockFx, pushFx, bolt, zigzag, spawn,"], ["function shockRing(x, y, R, a, col) {", "function shockRing(x, y, R, a, col) { (window.__sr = window.__sr || []).push([x, y, R, a]);"])), settings: { graphics: "hd2d", bloom: false } }), X = g.win.__x, B = X.BLOOM;
   g.key("Enter"); g.frame();
   const Wp = spyOn(B, "warp"), Gp = spyOn(B, "grip");
   const peak = (fn, near) => { let m = 0; fn(); for (let i = 0; i < 26; i++) { Wp.length = 0; g.frame(); for (const a of Wp) if (near(a)) m = Math.max(m, a[2] * a[3]); } return m; };
   X.spawn({ enemy: "drone", x: 180 }); const e = X.enemies()[X.enemies().length - 1]; e.y = 300; e.hp = e.maxHp = 1e9; e.speed = 0;
   const atE = (a) => Math.abs(a[0] - e.x) < 1 && Math.abs(a[1] - e.y) < 1;
-  const d1 = peak(() => X.discharge(e, 0), atE), d2 = peak(() => X.discharge(e, 0, true), atE);
+  // 1.58.19 (Marco): esplosioni senza deformazione; al suo posto un anello di luce (shockRing): si misura quello, e la deformazione deve essere zero
+  const ring = (fn, near) => { g.win.__sr = []; let m = 0, w = 0; fn(); for (let i = 0; i < 26; i++) { Wp.length = 0; g.win.__sr = []; g.frame(); for (const a of g.win.__sr) if (near(a)) m = Math.max(m, a[2] * a[3]); w += Wp.filter(near).length; } return [m, w]; };
+  const [d1, dw1] = ring(() => X.discharge(e, 0), atE), [d2, dw2] = ring(() => X.discharge(e, 0, true), atE);
   const fld = (grip) => { const o = { y: 450, t: 5, age: 1, grip, dead: false, update() {}, draw() { X.FX.disrField(this, 180, 560, 21); } }; X.spawnEnt(o); Gp.length = 0; g.frame(); o.dead = true; return Gp.filter((a) => a[0] === 450).length; };
   const vx = (gg) => { const o = { x: 100, y: 200, spin: 0, g: gg, dead: false, update() {}, draw() { X.FX.vortex(this, 32); } }; X.spawnEnt(o); Wp.length = 0; g.frame(); o.dead = true; const w = Wp.find((a) => a[0] === 100 && a[1] === 200); return w ? w[2] : 0; };
-  const sh = peak(() => X.shockFx(260, 400, 40, 1), (a) => a[0] === 260 && a[1] === 400 && a[5] < 0);
+  const [sh, shw] = ring(() => X.shockFx(260, 400, 40, 1), (a) => a[0] === 260 && a[1] === 400);
   const pu = peak(() => X.pushFx(e), (a) => Math.abs(a[0] - e.x) < 1 && a[5] < 0);
   const bo = peak(() => X.bolt(X.zigzag(60, 100, 80, 220, 0), "#ffe04a", 0.3, 2), (a) => a[0] === 80 && a[1] === 220);
-  const ok8 = d2 > d1 * 1.5 && fld(true) === 1 && fld(false) === 0 && vx(2) > vx(1) && sh > 0 && pu > 0 && bo > 0 && !g.errors.length;
-  console.log("effetti 1.58.8: doppia scarica", Math.round(d1), "→", Math.round(d2), "· stretta", fld(true), fld(false), "· collasso", Math.round(vx(1)), "→", Math.round(vx(2)),
-    "· onda", Math.round(sh), "· spinta", Math.round(pu), "· fulmine", Math.round(bo), "· errori", g.errors.length, ok(ok8));
+  const ok8 = d2 > d1 * 1.5 && dw1 + dw2 + shw === 0 && fld(true) === 1 && fld(false) === 0 && vx(2) > vx(1) && sh > 0 && pu > 0 && bo > 0 && !g.errors.length;
+  console.log("effetti 1.58.8: doppia scarica (anello)", Math.round(d1), "→", Math.round(d2), "· stretta", fld(true), fld(false), "· collasso", Math.round(vx(1)), "→", Math.round(vx(2)),
+    "· onda", Math.round(sh), "· deformazioni", dw1 + dw2 + shw, "· spinta", Math.round(pu), "· fulmine", Math.round(bo), "· errori", g.errors.length, ok(ok8));
 }
 // 1.58.7: Salva di schegge dei droni (combo Aeroblast): in HD-2D lo sparo deforma lo spazio e le schegge sono bombette con la scia;
 // la salva dell’Aeroblast da sola (senza verso) non cambia; in classica nessun effetto nuovo
@@ -379,15 +381,16 @@ const salvoTry = (gfx, dir) => {
   console.log("salva dei droni: HD-2D sparo", h.shock, "bombette", h.force, "onda", h.inw, "· Aeroblast da solo", a.shock, a.force, "· classica", c.shock, "· errori", h.err + a.err + c.err,
     ok(h.shock === 1 && h.force === 5 && h.inw > 0 && a.n === 5 && a.shock === 0 && a.force === 0 && c.shock === 0 && c.n === 5 && !(h.err + a.err + c.err)));
 }
-// 1.58.4: scarica distruttiva, in HD-2D lo spazio implode (risucchio) e poi esplode (espulsione che si allarga); l’anello resta in tutte e due le grafiche
+// 1.58.4: scarica distruttiva; dalla 1.58.19 (Marco) in HD-2D niente deformazione: un anello di luce che si allarga; l’anello di prima resta in tutte e due le grafiche
 {
-  const g = makeGame({ patch: (h) => GLI(P(hook(h), ["cv, tpFx, spawn,", "cv, tpFx, discharge, spawn,"])), settings: { graphics: "hd2d", bloom: false } }), X = g.win.__x, B = X.BLOOM;
+  const g = makeGame({ patch: (h) => GLI(P(hook(h), ["cv, tpFx, spawn,", "cv, tpFx, discharge, spawn,"], ["function shockRing(x, y, R, a, col) {", "function shockRing(x, y, R, a, col) { (window.__sr = window.__sr || []).push([x, y, R, a]);"])), settings: { graphics: "hd2d", bloom: false } }), X = g.win.__x, B = X.BLOOM;
   g.key("Enter"); g.frame();
   X.spawn({ enemy: "drone", x: 180 }); const e = X.enemies()[X.enemies().length - 1]; e.y = 300; e.hp = e.maxHp = 1e9; e.speed = 0;
   const Wp = spyOn(B, "warp"), n0 = X.ents().length; X.discharge(e, 0); const fx = X.ents().length - n0;
-  const seen = []; for (let i = 0; i < 26; i++) { Wp.length = 0; g.frame(); const w = Wp.find((a) => Math.abs(a[0] - e.x) < 1 && Math.abs(a[1] - e.y) < 1); if (w) seen.push(w); }
-  const inN = seen.filter((a) => a[5] > 0).length, out = seen.filter((a) => a[5] < 0), grows = out.length > 2 && out[out.length - 1][2] > out[0][2];
-  console.log("scarica distruttiva: anello ed effetto", fx, "· implode", inN, "fotogrammi · poi esplode allargandosi", grows, "· errori", g.errors.length, ok(fx === 2 && inN >= 2 && grows && !g.errors.length));
+  const at = (a) => Math.abs(a[0] - e.x) < 1 && Math.abs(a[1] - e.y) < 1, seen = []; let warps = 0;
+  for (let i = 0; i < 26; i++) { Wp.length = 0; g.win.__sr = []; g.frame(); const r = g.win.__sr.find(at); if (r) seen.push(r); warps += Wp.filter(at).length; }
+  const grows = seen.length > 2 && seen[seen.length - 1][2] > seen[0][2];
+  console.log("scarica distruttiva: anello ed effetto", fx, "· anello di luce", seen.length, "fotogrammi, si allarga", grows, "· deformazioni", warps, "· errori", g.errors.length, ok(fx === 2 && grows && warps === 0 && !g.errors.length));
 }
 // 1.58.3: teletrasporto a pixel (solo disegno): in HD-2D il nemico resta nascosto mentre i pixel volano e torna visibile dopo 0,4 s; in classica l’anello
 const tpTry = (gfx) => {

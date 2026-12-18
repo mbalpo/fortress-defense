@@ -371,6 +371,7 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
 - **Scarica distruttiva (1.58.4)** **[deciso]** (Marco, 18/12/2026: “passa anche la scarica distruttiva del Disruption Drone”). In HD-2D con WebGL,
   a ogni scarica (anche la seconda di Doppia scarica) lo spazio implode sul nemico per 0,1 s (gira e si stringe) e poi esplode in un’onda che si allarga
   fino a circa tre volte e si spegne (0,4 s in tutto) **[Claude]**. L’anello viola di prima resta in tutte e due le grafiche; senza WebGL solo l’anello.
+  **Dalla 1.58.19 niente deformazione** (vedi “Esplosioni senza distorsione” più sotto): al suo posto un anello di luce che si allarga.
 - **Campo del Disruption Drone e Campo laser (1.58.5)** **[deciso]** (Marco, 18/12/2026: “passa anche il Campo laser”, poi “togliere il bordo tratteggiato”,
   “i droni potrebbero aprirsi in altezza fino a coprire l’area del campo”, calore “più forte vicino al raggio”; l’apertura vale per tutti i campi: “è quello
   che volevo”). In HD-2D: **niente bordo tratteggiato**; arrivati ai lati i **droni si aprono in altezza** (0,2 s): la punta di sopra sale e quella di sotto
@@ -500,12 +501,18 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
     (perno, rotazione massima, bocche) usata dalla logica (`turretMuzzle`) e dal disegno HD-2D; anche in classica, dove la torretta non gira e la bocca può staccarsi
     di qualche pixel dal disegno. Misura (calib2, pool completo, semi 1-30 per bot, 60 partite per livello, prima → dopo): livello 10 35% → 28%,
     30 35% → 37%, 50 3% → 2%; dentro il rumore (circa ±7 punti con 60 partite), nessun numero della difficoltà cambiato.
-    **Punto aperto** (Marco, prova sul telefono): la distorsione delle esplosioni non gli piace; da rivedere in un lavoro a parte.
+    **Punto aperto** (Marco, prova sul telefono): la distorsione delle esplosioni non gli piace; risolto nella 1.58.19 (sotto).
   - **Gruppo E, pacco regalo (1.58.17)**: scelte di Claude, approvate con l’anteprima; solo HD-2D. **Pacco sconfitto**: il rullo del premio (o la scelta delle carte)
     si apre subito e ferma la battaglia, quindi l’effetto si disegna sopra la schermata (sull’icona del rullo, in alto sulle carte, sul posto se si continua a giocare):
     lampo, le due code del nastro si srotolano ondeggiando e cadono, 44 coriandoli a pixel a ventaglio che ricadono girando, con il colore del tipo di pacco; 1,6 s.
     **Pacco che se ne va**: le eliche accelerano fino a circa tre volte e spingono più aria in basso; sotto resta una scia di fumo a sbuffi che si allargano e
     svaniscono in 0,7 s (prima più lunga, sembrava una colonna).
+  - **Esplosioni senza distorsione (1.58.19)** **[deciso]** (Marco, dopo la prova sul telefono: la distorsione delle esplosioni non gli piace; scelta tra le proposte:
+    “togliere, anello di luce”, solo per le esplosioni). Nelle esplosioni (onda d’urto `FX.shock`: missili e bombe, Railgun esplosiva, morte dei boss e le altre
+    esplosioni dell’elenco sopra) e nella scarica distruttiva (`FX.discharge`, anche la Doppia scarica) lo spazio non si deforma più: al suo posto un **anello di
+    luce sottile** a pixel che si allarga e sfuma, chiaro fuori e nel colore dentro, con qualche buco **[Claude]**; si vede anche senza WebGL. Lampi, scintille
+    e anelli di prima restano. Le altre onde d’urto (Hive, barriera Repulsiva, Salvo, spinta della Forza, increspature dell’immunità) e le lenti
+    (buco nero, bolle, sfere) restano con la deformazione (Marco: “no, solo le esplosioni”).
   - **Gruppo F, cielo vivo (1.58.18)**: solo HD-2D, approvato con l’anteprima dopo due ritocchi. **Stelle cadenti e comete** [Claude] in tutte le modalità:
     una stella cadente ogni 7 s circa (0,7 s, ogni tanto ne salta una), una cometa ogni 45 s che attraversa il cielo in 9 s con la coda in due colori.
     **Uno sfondo per modalità** **[deciso]** (Marco: “il colore di fondo sarà sempre quello dello spazio profondo, ma nell’epica si vedrà una nebulosa nel cielo

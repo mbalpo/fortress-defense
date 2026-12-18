@@ -1235,6 +1235,17 @@ thunderDraw = function thunderDraw(s) {                         // Thunderbolt �
 
 GFX_INFO = { cacheSize: () => SPR.size, cacheMax: 1500 };   // per i test (tests/grafica.js)
 
+// anello di luce delle esplosioni (1.58.19) [Claude]: due pixel di spessore, bordo esterno chiaro e interno nel colore, con qualche buco; luce tenue sopra
+function shockRing(x, y, R, a, col) {
+  if (a <= 0.01 || R < 2) return;
+  const M = Math.ceil(6.2832 * R / 1.5);
+  for (let i = 0; i < M; i++) {
+    if (hash2(i, Math.round(R)) < 0.12) continue;
+    const t = i / M * 6.2832, c = Math.cos(t), s = Math.sin(t);
+    pxDot(x + c * R, y + s * R, "#ffffff", a, 1); pxDot(x + c * (R - 1), y + s * (R - 1), col, a * 0.8, 1); pxDot(x + c * (R - 2), y + s * (R - 2), col, a * 0.35, 1);
+  }
+  ctx.globalAlpha = 1; light(x, y, R * 1.2, col, 0.25 * a);
+}
 /* ---------- punti di aggancio di draw.js ---------- */
 // cielo: lo stesso fondo per la battaglia e per i menu, con le stelle che brillano; la cache degli sprite non cresce senza limite
 // gruppo F (1.58.18) [Claude]: fase della Luna dal calendario: età dalla luna nuova del 6/1/2000 18:14 UTC, mese sinodico 29,530589 giorni (0 nuova, 0,5 piena).
@@ -1842,20 +1853,13 @@ Object.assign(FX, {
         ctx.globalAlpha = 0.9 * (1 - q); ctx.fillStyle = i % 3 ? fc : "#ffffff"; ctx.fillRect(Math.round(o.x + Math.cos(an) * rr), Math.round(o.y + Math.sin(an) * rr), 2, 2); }
       ctx.globalAlpha = 1; light(o.x, o.y, R * 1.4, fc, 0.9 * (1 - q));
     }
-    if (typeof bloomWarp !== "function") return;
-    if (o.big) {
-      if (T < 0.1) bloomWarp(o.x, o.y, r * 2.2, 1.2 * (T / 0.1), 1.8, 0.8);
-      else { const q = (T - 0.1) / 0.3; bloomWarp(o.x, o.y, r * (1.6 + 3.2 * q), 1.2 * (1 - q), -0.9 * (1 - q), -0.9); }
-      return;
-    }
-    if (T < 0.1) bloomWarp(o.x, o.y, r * 1.6, 0.9 * (T / 0.1), 1.2, 0.6);
-    else { const q = (T - 0.1) / 0.3; bloomWarp(o.x, o.y, r * (1.2 + 2.2 * q), 0.9 * (1 - q), -0.6 * (1 - q), -0.7); }
+    // 1.58.19 [deciso] (Marco: la distorsione delle esplosioni sul telefono non gli piace): niente deformazione, un anello di luce sottile che si allarga
+    if (T > 0.06) { const q = Math.min(1, (T - 0.06) / 0.34); shockRing(o.x, o.y, r * (o.big ? 1.6 + 3.2 * q : 1.2 + 2.2 * q), (o.big ? 0.9 : 0.7) * (1 - q), "#e8f4ff"); }
   },
   // esplosioni (1.58.8) [Claude]: onda d’urto che si allarga e spinge via lo spazio (solo con WebGL; l’anello resta)
-  shock(o) {
-    if (typeof bloomWarp !== "function") return;
+  shock(o) {                                     // 1.58.19 [deciso] (Marco): niente deformazione; anello di luce sottile, a pixel, anche senza WebGL
     const q = 1 - o.t / 0.35, e = q * (2 - q);
-    bloomWarp(o.x, o.y, o.r * (0.6 + 1.1 * e), 0.9 * o.k * (1 - q), 0, -0.75);
+    shockRing(o.x, o.y, o.r * (0.6 + 1.1 * e), Math.min(1, 0.85 * o.k) * (1 - q), "#fff0d8");
   },
   // morte di boss e mini-boss (1.58.11) [Claude]: per un attimo il corpo resta, trema e si crepa di raggi di luce con piccoli scoppi; poi lo scoppio
   // finale: lampo, palla di fuoco a pixel che si allarga e si spegne, schegge del colore del tipo che volano via e, con WebGL, lingue di fuoco
