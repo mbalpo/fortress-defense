@@ -252,9 +252,9 @@ const hook = (h) => h.replace("requestAnimationFrame(frame);\n})();", "requestAn
   console.log("volume letto: di base", r[0], "· 35 →", r[1], "· 140 →", r[2], "· \"80\" →", r[3], "· 12,5 →", r[4], "· 0 →", r[5], ok(r.join() === "70,35,70,70,70,0"));
   const g = makeGame({ patch: (h) => hook(injectAC(h)) }), X = g.win.__x, S = g.win.FORTRESS_SOUND;
   console.log("tocco su “Start” → contesto creato:", S.ready(), "· nel menu sospeso:", g.win.__acs[0].state, "· volume del modulo", S.volume(), ok(S.ready() && g.win.__acs[0].state !== "running" && S.volume() === 0.7));
-  // dalla 1.47.0 il cursore sta nel popup “Opzioni” (DESIGN.md § 6): riga 3, barra da x 150 a 324, y 274-300
+  // dalla 1.47.0 il cursore sta nel popup “Opzioni” (DESIGN.md § 6): riga 3, barra da x 150 a 324, y 249-275 (dalla 1.58.15, popup più alto)
   g.click(180, 614); g.up(180, 614); g.texts.length = 0; g.frame();
-  const T = g.texts.slice(), VX = 150, VW = 174, VY = 287;
+  const T = g.texts.slice(), VX = 150, VW = 174, VY = 262;
   g.click(VX + 6 + 0.3 * (VW - 12), VY); g.frame(); const mid = X.settings.volume, savedMid = JSON.parse(g.win.localStorage.getItem("fortress-proto-v1") || "{}").volume;
   g.move(VX + VW, VY); g.frame(); g.up(VX + VW, VY); const saved = JSON.parse(g.win.localStorage.getItem("fortress-proto-v1")).volume;
   console.log("cursore nel popup opzioni (“" + T.find((s) => /^\d+%$/.test(s)) + "”, “Volume” accanto: " + T.includes("Volume") + "): tocco al 30% →", mid, "(non ancora salvato:", savedMid === undefined, ") · trascinato in fondo →", X.settings.volume, "salvato", saved, "· modulo", S.volume(),
@@ -267,14 +267,14 @@ const hook = (h) => h.replace("requestAnimationFrame(frame);\n})();", "requestAn
   // 1.40.0 (Marco): i campioni sono il suono di partenza; chi aveva salvato “sintetici” lo tiene
   const m = [mode(null), mode({ suoni: "sintetici" }), mode({ suoni: "boh" }), mode({ suoni: 1 })];
   console.log("suoni letti (impostazione/modulo): di base", m[0], "· sintetici salvato →", m[1], "· \"boh\" →", m[2], "· 1 →", m[3], ok(m.join() === "campioni/campioni,sintetici/sintetici,campioni/campioni,campioni/campioni"));
-  // interruttore “Suoni campionati” nel popup (riga 4, y 313-359; 1.47.0): acceso = campioni, spento = sintetici
+  // interruttore “Suoni campionati” nel popup (riga 4, y 288-334 dalla 1.58.15; 1.47.0): acceso = campioni, spento = sintetici
   const on = () => X.settings.suoni === "campioni";
   const b0 = on();
-  g.click(180, 335); g.up(180, 335); g.texts.length = 0; g.frame();
+  g.click(180, 310); g.up(180, 310); g.texts.length = 0; g.frame();
   const sv = JSON.parse(g.win.localStorage.getItem("fortress-proto-v1")).suoni, b1 = !on() && g.texts.includes("Suoni campionati");
   console.log("interruttore “Suoni campionati” nel popup → sintetici:", b0 && b1, "· salvato", sv, "· modulo", S.mode(), "· fuori dall’esportazione:", !("suoni" in X.makeSave().settings),
     ok(b0 && b1 && sv === "sintetici" && S.mode() === "sintetici" && !("suoni" in X.makeSave().settings)));
-  g.click(180, 335); g.up(180, 335);
+  g.click(180, 310); g.up(180, 310);
   console.log("di nuovo → campioni:", X.settings.suoni, S.mode(), ok(X.settings.suoni === "campioni" && S.mode() === "campioni"));
 }
 {

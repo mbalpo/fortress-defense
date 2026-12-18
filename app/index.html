@@ -854,7 +854,7 @@ const VOLUME0 = 70;
 // suoni (1.31.0, prova dei campioni, DESIGN.md § 18): "sintetici" (di partenza) o "campioni" per guardiano, esplosione grande e cupola; non entra nell’esportazione
 const SOUND_MODES = ["sintetici", "campioni"];
 // vibrazione (1.47.0, DESIGN.md § 6): accesa di base; bloom (1.47.0, prova WebGL, solo HD-2D): acceso di base. Nessuno dei due entra nell’esportazione
-const settings = { targeting: "closest", graphics: "classic", fps: false, speed: 1, volume: VOLUME0, suoni: "campioni", vibra: true, bloom: true };   // campioni di partenza dalla 1.40.0 (Marco)     // la mira è solo automatica: un vecchio campo "aim" viene ignorato
+const settings = { targeting: "closest", graphics: "classic", fps: false, speed: 1, volume: VOLUME0, suoni: "campioni", vibra: true, bloom: true, shake: true };   // shake: scuotimento dello schermo (1.58.15), acceso di base, fuori dall’esportazione   // campioni di partenza dalla 1.40.0 (Marco)     // la mira è solo automatica: un vecchio campo "aim" viene ignorato
 try {
   const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null");
   if (s && (s.targeting === "closest" || s.targeting === "highest")) settings.targeting = s.targeting;
@@ -864,6 +864,7 @@ try {
   if (s && Number.isInteger(s.volume) && s.volume >= 0 && s.volume <= 100) settings.volume = s.volume;   // valore non valido: 70
   if (s && s.vibra === false) settings.vibra = false;                                                    // solo un false salvato la spegne
   if (s && s.bloom === false) settings.bloom = false;
+  if (s && s.shake === false) settings.shake = false;                                                    // 1.58.15
   if (s && SOUND_MODES.includes(s.suoni)) settings.suoni = s.suoni;                                       // valore non valido o assente: "campioni" (1.40.0); chi aveva scelto “Sintetici” lo tiene
 } catch (e) { /* storage non disponibile: si gioca lo stesso */ }
 function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {} }
@@ -904,6 +905,12 @@ function toggleFps() { if (state === "menu") { settings.fps = !settings.fps; sav
 let optsOpen = false;
 const openOptions = () => { if (state === "menu") optsOpen = true; };
 const closeOptions = () => { optsOpen = false; };
+function toggleShake() { if (state !== "menu") return; settings.shake = !settings.shake; saveSettings(); }   // 1.58.15
+// scuotimento dello schermo (1.58.15, Marco: dall’elenco, “disattivabile dalle Opzioni”): solo disegno. shake(k, t): ampiezza in px e durata in s;
+// lo spostamento lo calcola draw() senza Math.random (che i test e i bot usano per la logica). domeSweepN: ondate ripulite (onda di luce sulla cupola, HD-2D)
+let shakeT = 0, shakeK = 0, shakeD = 0.5, domeSweepN = 0;
+function shake(k, t) { if (shakeT <= 0 || k >= shakeK) { shakeK = k; shakeD = t; shakeT = Math.max(shakeT, t); } }
+const shakeOff = () => { if (!settings.shake || shakeT <= 0 || state !== "play") return null; const k = shakeK * Math.min(1, shakeT / shakeD); return { x: Math.round(Math.sin(clock * 97) * k), y: Math.round(Math.cos(clock * 83) * k * 0.7) }; };
 function toggleVibra() { if (state !== "menu") return; settings.vibra = !settings.vibra; saveSettings(); if (settings.vibra) vibe("frenzy", true); }   // accendendola: una prova
 function toggleBloom() { if (state !== "menu" || !BLOOM) return; settings.bloom = !settings.bloom; saveSettings(); }
 // VIBRAZIONE (1.47.0, DESIGN.md § 6): leggera, con navigator.vibrate; senza supporto non fa nulla. Pattern in ms (vibra, pausa, …).
@@ -1639,11 +1646,11 @@ function shockFx(x, y, r, k) {
 }
 // morte di boss e mini-boss (1.58.11, solo disegno): in HD-2D il corpo si crepa di luce per un attimo, poi scoppia (FX.bossBoom) con un’onda d’urto
 function bossBoom(e) {
-  if (!FX.bossBoom) return;
+  if (!FX.bossBoom) { shake(e.final || e.def.giant ? 5 : 3, e.final || e.def.giant ? 0.6 : 0.4); return; }   // 1.58.15: in classica lo scuotimento subito
   const big = e.final || e.def.giant, pre = big ? 0.5 : 0.35, T = pre + (big ? 0.7 : 0.5), r = e.def.box ? Math.sqrt(e.def.box[0] * e.def.box[1]) : e.def.r;
   spawnEnt({ e, x: e.x, y: Math.min(e.y, GROUND_Y), r, c: TYPES[e.adT || e.def.type].color, pre, T, t: T, seed: Math.floor(Math.random() * 1000), dead: false,
     update(dt) { this.t -= dt; if (this.t <= 0) this.dead = true; }, draw() { FX.bossBoom(this); } });
-  later(pre, () => shockFx(e.x, Math.min(e.y, GROUND_Y), r * 1.2, big ? 1.3 : 1));
+  later(pre, () => { shockFx(e.x, Math.min(e.y, GROUND_Y), r * 1.2, big ? 1.3 : 1); shake(big ? 5 : 3, big ? 0.6 : 0.4); });
 }
 function zigzag(x1, y1, x2, y2, amp) {
   const d = Math.hypot(x2 - x1, y2 - y1), n = Math.max(2, Math.round(d / 18)), pts = [{ x: x1, y: y1 }];
@@ -3769,7 +3776,7 @@ function planetTick(dt) {
   if (wave < N_WAVES && waveTime >= pw.next) planetWave(wave + 1);
   for (let n = 1; n <= wave; n++) {
     if (pw.clr[n] || queue.some((q) => q.w === n) || enemies.some((e) => e.w === n && !e.dead)) continue;
-    pw.clr[n] = true;
+    pw.clr[n] = true; domeSweepN++;
     if (n < N_WAVES) { pw.choices.push("cards"); if (extraWaves.includes(n)) pw.choices.push("extra"); saveRun(); }   // Carta extra (1.22.0)      // autosalvataggio: “Continua” riparte dall’ondata dopo la prima non ripulita
   }
   if (wave === N_WAVES && !queue.length && !enemies.length) { winLevel(); return; }
@@ -3800,13 +3807,14 @@ function spawn(q) {
     slowT: 0, destrN: 0, destrT: 0, burnT: 0, burnDps: 0, skyBurnT: 0, skyBurnS: null, fireVulnT: 0, shock: 0, shockCd: 0, weakT: 0, vulnT: 0, vulnType: "all", paraT: 0, fieldT: 0, fieldAmp: 1, tpCd: 0,
     ...(d.major === "adapt" ? { adAcc: {}, adN: 0 } : d.major === "regen" ? { rgTg: [], rgCd: MAJ.regenEvery } : d.major === "deflect" ? { dfAcc: 0, dfCd: 0 } : {}),   // mini-boss maggiori (1.23.0)
   });
-  if (d.boss) sfx(d.final ? "boss.arrivo" : "miniboss.arrivo");
+  if (d.boss) { sfx(d.final ? "boss.arrivo" : "miniboss.arrivo"); shake(d.final || d.giant ? 4 : 2, d.final || d.giant ? 0.7 : 0.4); }   // 1.58.15: scuotimento all’ingresso
   // 1.58.14, solo disegno: in HD-2D i boss giganti escono dall’iperspazio e gli altri boss e mini-boss si materializzano quando si affacciano sotto l’HUD (FX.warpIn; l’entità aspetta fino a 8 s)
   if (d.boss && FX.warpIn) { const e = enemies[enemies.length - 1]; spawnEnt({ e, giant: !!d.giant, t: 0, T: d.giant ? 2.2 : 8, dead: false, update(dt) { this.t += dt; if (this.t >= this.T) this.dead = true; }, draw() { FX.warpIn(this); } }); }
 }
 
 // speciale fire (kamikaze): alla cupola un colpo da danno × (1 + kamiK × vita rimasta ÷ vita massima), poi muore (senza ricompense)
 function kamikaze(e) {
+  shake(3, 0.35);                                  // 1.58.15: scuotimento quando un kamikaze esplode sulla cupola
   const k = 1 + SPECIAL.kamiK * clamp(e.hp / e.maxHp, 0, 1), d0 = e.dmg;
   e.dmg = d0 * k; domeHit(e); e.dmg = d0;
   e.dead = true; e.rewarded = true; ring(e.x, Math.min(e.y, GROUND_Y), 46, TYPES.fire.color, 0.5); sfx("esplosione.grande", 2); shockFx(e.x, Math.min(e.y, GROUND_Y), 46, 1.2);   // peso 2 = kamikaze (1.31.1)
@@ -3969,6 +3977,7 @@ function update(dt) {
 
   for (const h of shells) h.t -= dt; shells = shells.filter((h) => h.t > 0);   // gusci (speciale physical)
   giftTick(dt);                                                               // pacco regalo (1.21.0; Protezione dalla 1.46.0)
+  shakeT = Math.max(0, shakeT - dt);              // 1.58.15
   domeSince += dt; domeFlash = Math.max(0, domeFlash - dt); domeImmT = Math.max(0, domeImmT - dt);
   abilityTick(dt);
 
@@ -4026,6 +4035,7 @@ function extraRoll() {
 }
 const extraLoad = (xw) => Array.isArray(xw) ? [...new Set(xw.filter((n) => Number.isInteger(n) && n >= 1 && n < N_WAVES))].slice(0, 5) : [];
 function endWave() {
+  domeSweepN++;                                    // 1.58.15, solo disegno: onda di luce sulla cupola (HD-2D, quando si torna a giocare)
   giftGone();                                      // l’ondata finisce prima del timer: il pacco se ne va e il premio sfuma
   if (wave >= N_WAVES) { winLevel(); return; }
   bonusMode = false; rewards = null; extraMode = false;
@@ -4335,7 +4345,7 @@ resize();
    SALVATAGGIO: esporta e importa progressi e impostazioni
    File (JSON leggibile) oppure codice di testo "FD1:…" da copiare e incollare.
    ===================================================================== */
-const APP_VERSION = "1.58.14";
+const APP_VERSION = "1.58.15";
 const SAVE_GAME = "fortress-defense", SAVE_VERSION = 13, CODE_PREFIX = "FD1:";   // "fortress-defense" e "FD1:": nomi del primo nome del gioco, restano per i salvataggi già fatti (1.13.1)
 // versioni: 2: Sigilli, premi, nodi dell’albero, torrette equipaggiate · 3: equipaggiamento · 4: Sigilli maggiori · 5: blocchi (gear.lock, lk)
 // · 6: clearedEpic (livelli di Epica completati; dalle versioni precedenti si ricava dalle chiavi “e<N>” dei premi)

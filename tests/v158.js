@@ -157,6 +157,34 @@ const blk12 = (gfx) => {
   console.log("effetti 1.58.12 HD-2D: scia del colpo", h.tr, "· scintilla all’arrivo", h.hit, "finisce", h.hitEnd, "· dondolio del cubo", +h.sw.toFixed(3), "max", +h.swMax.toFixed(3),
     "· classica: scintilla", c.hit, "dondolio", c.sw, "· errori", h.err + c.err, ok(h.tr >= 2 && h.tr <= 5 && h.hit && h.hitEnd && h.sw > 0.02 && h.swMax <= 0.14 && !c.hit && c.sw === 0 && !h.err && !c.err));
 }
+// 1.58.15: gruppo C. Scuotimento dello schermo (in tutte e due le grafiche, spento dalle Opzioni) all’ingresso dei boss; in HD-2D crepe della cupola
+// sotto il 30%, allarme sotto il 25%, onda di luce dopo un’ondata ripulita (quando si torna a giocare), crollo alla sconfitta, fuochi alla vittoria
+{
+  const run = (gfx) => {
+    const rec = (k) => "(window.__gc = window.__gc || {})." + k + " = (window.__gc." + k + " || 0) + 1; ";
+    const g = makeGame({ patch: (h) => GLI(P(hook(h), ["cv, tpFx, spawn,", "cv, tpFx, shake, shakeOff, endWave, domeSweepN: () => domeSweepN, shakeT: () => shakeT, setDome(v) { domeHp = v; }, domeMax: () => domeMax, setState(s) { state = s; }, spawn,"],
+      ...(gfx === "hd2d" ? [["function domeCracks(frac) {", "function domeCracks(frac) { " + rec("crepe")], ["if (state === \"play\" && frac < 0.25) {", "if (state === \"play\" && frac < 0.25) { " + rec("allarme")],
+        ["DOMEFX.pend = false; DOMEFX.sweepAt = clock;", "DOMEFX.pend = false; DOMEFX.sweepAt = clock; " + rec("onda")], ["lost0(); const t = end(\"lost\");", "lost0(); const t = end(\"lost\"); " + rec("crollo")],
+        ["won0(); const t = end(\"won\")", rec("fuochi") + "won0(); const t = end(\"won\")"]] : []))), settings: { graphics: gfx, bloom: false } }), X = g.win.__x;
+    g.key("Enter"); g.frame();
+    const R = {};
+    X.spawn({ enemy: "brute", x: 100 }); const e0 = X.enemies()[X.enemies().length - 1]; e0.hp = e0.maxHp = 1e9; e0.speed = 0; e0.curSpeed = 0;
+    X.spawn({ def: Object.assign({}, e0.def, { boss: true }), x: 200 }); X.enemies()[X.enemies().length - 1].hp = 1e9;
+    R.boss = X.shakeT() > 0; R.on = !!X.shakeOff();
+    X.settings.shake = false; R.off = X.shakeOff() === null; X.settings.shake = true;
+    for (let i = 0; i < 30; i++) g.frame(); R.fine = X.shakeT() === 0 && X.shakeOff() === null;
+    g.win.__gc = {}; X.setDome(X.domeMax() * 0.2); g.frame(); R.crepe = g.win.__gc.crepe || 0; R.allarme = g.win.__gc.allarme || 0;
+    X.setDome(X.domeMax() * 0.5); g.win.__gc = {}; g.frame(); R.sano = (g.win.__gc.crepe || 0) + (g.win.__gc.allarme || 0);
+    const n0 = X.domeSweepN(); X.endWave(); R.sweepN = X.domeSweepN() - n0; X.setState("play"); g.frame(); g.frame(); R.onda = (g.win.__gc || {}).onda || 0;
+    X.setState("lost"); g.frame(); R.crollo = g.win.__gc.crollo || 0;
+    X.setState("won"); g.frame(); R.fuochi = g.win.__gc.fuochi || 0;
+    R.err = g.errors.length; return R;
+  };
+  const h = run("hd2d"), c = run("classic");
+  console.log("gruppo C (1.58.15) scuotimento: boss", h.boss, c.boss, "· attivo", h.on, c.on, "· spento dalle Opzioni", h.off, c.off, "· finisce", h.fine, c.fine,
+    "· HD-2D crepe", h.crepe, "allarme", h.allarme, "a metà", h.sano, "· ondata ripulita", h.sweepN, c.sweepN, "onda", h.onda, "· crollo", h.crollo, "· fuochi", h.fuochi, "· errori", h.err + c.err,
+    ok(h.boss && c.boss && h.on && c.on && h.off && c.off && h.fine && c.fine && h.crepe && h.allarme && h.sano === 0 && h.sweepN === 1 && c.sweepN === 1 && h.onda === 1 && h.crollo && h.fuochi && !h.err && !c.err));
+}
 // 1.58.14: gruppo B (solo disegno, HD-2D): ingresso dei boss (FX.warpIn), morte leggera dei nemici normali (FX.foePop), pelle del Cristallo maggiore
 // (FX.adaptShed), scia e scoppio degli intercettori, lente dello Spettro e lampeggio del Kamikaze (foeExtra); in classica nessuna entità nuova
 {

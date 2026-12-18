@@ -3,6 +3,22 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.58.15 — Gruppo C di effetti: cupola e partita
+
+- Gruppo C dell’elenco deciso da Marco (DESIGN.md § 6, “Nuovi effetti a gruppi”), approvato con l’anteprima.
+- Scuotimento dello schermo (anche in classica): `shake`/`shakeOff` in `app/index.html`, chiamato all’ingresso dei boss (`spawn`), sul kamikaze che esplode
+  sulla cupola (`kamikaze`) e alla morte dei boss (`bossBoom`); `draw()` in `app/draw.js` sposta solo il mondo. Nuova impostazione `shake` (accesa di base,
+  fuori dall’esportazione) e riga “Scuotimento dello schermo” nel popup Opzioni, che diventa più alto (da y 88, alto 464).
+- Solo HD-2D, in fondo a `app/draw-hd2d.js`: crepe della cupola sotto il 30%, cornice d’allarme sotto il 25%, onda di luce dopo un’ondata ripulita
+  (`domeSweepN` contato in `endWave` e nelle ondate ripulite della Protezione planetaria), crollo della cupola in `lostScreen`, fuochi d’artificio in `wonScreen`.
+  Prove: il blocco messo a metà file veniva sostituito dal `drawWorld` HD-2D definito dopo (spostato in fondo); onda e fuochi prima troppo tenui.
+- Versione 1.58.15 (terzo numero: passo dello stesso blocco di lavoro). Nessuna regola cambia.
+- Test: `npm test` tutti verdi. `tests/v158.js`: scuotimento (boss, spento dalle Opzioni, fine) in tutte e due le grafiche, crepe e allarme solo a barriera bassa,
+  onda dopo l’ondata ripulita, crollo e fuochi; in `tests/run.js` anche il controllo del gruppo B, che mancava. `tests/v147.js` e `tests/sonoro.js`: righe del popup
+  25 px più in basso e controllo del nuovo interruttore.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (e alternativo; nessuna tessera nuova: effetti di cupola e schermate finali visti nelle anteprime).
+- Checklist: aggiornata (versione 144): voce del gruppo C nel gruppo “Fuoco in shader (1.57)”.
+
 ## 1.58.14 — Gruppo B di effetti: nemici e boss
 
 - Gruppo B dell’elenco deciso da Marco (DESIGN.md § 6, “Nuovi effetti a gruppi”), approvato con l’anteprima.

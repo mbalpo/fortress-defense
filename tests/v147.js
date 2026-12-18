@@ -35,7 +35,7 @@ const GL = (h) => h.replace('<script src="bloom.js"></script>', () => FAKE_GL + 
 const saved = (g) => JSON.parse(g.win.localStorage.getItem("fortress-proto-v1") || "{}");
 const shot = (g) => { g.texts.length = 0; g.frame(); return g.texts.slice(); };
 const tap = (g, x, y) => { g.click(x, y); g.up(x, y); };
-const ROW = (i) => 113 + 52 + i * 50 + 20;      // centro della riga i del popup (0 grafica, 1 bloom, 2 volume, 3 suoni, 4 vibrazione, 5 fps)
+const ROW = (i) => 88 + 52 + i * 50 + 20;       // centro della riga i del popup (0 grafica, 1 bloom, 2 volume, 3 suoni, 4 vibrazione, 5 scuotimento, 6 fps; dalla 1.58.15)
 
 console.log("— Popup opzioni —");
 {
@@ -44,7 +44,7 @@ console.log("— Popup opzioni —");
   console.log("menu: pulsante “Opzioni”, niente più “Classica ⇄” né “Campioni” in basso:", T0.includes("Opzioni") && !T0.includes("Campioni"),
     ok(T0.includes("Opzioni") && !T0.some((s) => /Classica ⇄|HD-2D ⇄/.test(s)) && !T0.includes("Campioni") && !T0.some((s) => /^Volume \d/.test(s))));
   tap(g, 180, 614); const T1 = shot(g);
-  const names = ["Grafica HD-2D", "Bloom (prova WebGL)", "Volume", "Suoni campionati", "Vibrazione", "Contatore fps", "Chiudi"];
+  const names = ["Grafica HD-2D", "Bloom (prova WebGL)", "Volume", "Suoni campionati", "Vibrazione", "Scuotimento dello schermo", "Contatore fps", "Chiudi"];
   console.log("tocco su “Opzioni” → popup:", X.opts(), "· righe:", names.filter((n) => T1.includes(n)).length + "/" + names.length, "· bloom in classica:", T1.includes("Solo con la grafica HD-2D"),
     ok(X.opts() && names.every((n) => T1.includes(n)) && T1.includes("Solo con la grafica HD-2D")));
   g.key("Enter"); g.frame(); const st = X.state();
@@ -55,7 +55,7 @@ console.log("— Popup opzioni —");
   console.log("tocco fuori dal riquadro → chiuso:", !X.opts(), ok(!X.opts()));
   tap(g, 180, 614); g.frame(); g.key("Escape"); g.frame();
   console.log("Esc → chiuso:", !X.opts(), ok(!X.opts() && X.state() === "menu"));
-  tap(g, 180, 614); g.frame(); tap(g, 180, 113 + 414 - 36); g.frame();
+  tap(g, 180, 614); g.frame(); tap(g, 180, 88 + 464 - 36); g.frame();
   console.log("“Chiudi” → chiuso:", !X.opts(), ok(!X.opts()));
   g.key("o"); g.frame(); const o1 = X.opts(); g.key("o"); g.frame();
   console.log("tasto O apre e chiude:", o1, !X.opts(), ok(o1 && !X.opts()));
@@ -65,13 +65,15 @@ console.log("— Popup opzioni —");
   console.log("Vibrazione: acceso", v0, "→", X.settings.vibra, "· salvato", saved(g).vibra, ok(v0 === true && X.settings.vibra === false && saved(g).vibra === false));
   g.win.__vib.length = 0; tap(g, 300, ROW(4)); g.frame();
   console.log("riacceso dall’interruttore: vibrazione di prova", g.win.__vib.join(" "), ok(X.settings.vibra === true && g.win.__vib.join() === "[20,60,20]"));
-  const f0 = X.settings.fps; tap(g, 180, ROW(5)); g.frame();
+  const s0 = X.settings.shake; tap(g, 180, ROW(5)); g.frame();
+  console.log("Scuotimento dello schermo:", s0, "→", X.settings.shake, "· salvato", saved(g).shake, ok(s0 === true && X.settings.shake === false && saved(g).shake === false));
+  const f0 = X.settings.fps; tap(g, 180, ROW(6)); g.frame();
   console.log("Contatore fps:", f0, "→", X.settings.fps, ok(f0 === false && X.settings.fps === true && saved(g).fps === true));
   const b0 = X.settings.bloom; tap(g, 180, ROW(1)); g.frame();
   console.log("Bloom in classica: riga spenta, il tocco non cambia nulla:", b0, "→", X.settings.bloom, ok(b0 === true && X.settings.bloom === true));
   tap(g, 180, ROW(0)); g.frame();
   console.log("Grafica HD-2D: salvata", saved(g).graphics, "· pagina ricaricata", g.win.__reloads || 0, ok(saved(g).graphics === "hd2d" && g.win.__reloads === 1));
-  console.log("fuori dall’esportazione: vibra e bloom", JSON.stringify(X.makeSave().settings), ok(!("vibra" in X.makeSave().settings) && !("bloom" in X.makeSave().settings)));
+  console.log("fuori dall’esportazione: vibra, bloom e scuotimento", JSON.stringify(X.makeSave().settings), ok(!("vibra" in X.makeSave().settings) && !("bloom" in X.makeSave().settings) && !("shake" in X.makeSave().settings)));
   console.log("errori JS:", g.errors.length ? g.errors[0] : "nessuno");
 }
 {

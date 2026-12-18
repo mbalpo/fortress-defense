@@ -1209,7 +1209,7 @@ function optSwitch(x, y, on, enabled) {
 function optionsScreen() {
   buttons.length = 0;                            // i pulsanti del menu sotto non rispondono finché il popup è aperto
   dim(0.78);
-  const x0 = 20, w = 320, y0 = 113, rowH = 50, h = 414;
+  const x0 = 20, w = 320, y0 = 88, rowH = 50, h = 464;   // 1.58.15: una riga in più (scuotimento)
   rr(x0, y0, w, h, 12); ctx.fillStyle = "rgba(14,24,48,0.97)"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#c9a2ff"; ctx.stroke();
   txt("Opzioni", W / 2, y0 + 30, 20, "#e8eefc", "center", "800");
   const hd = GFX_ON === "hd2d", bl = typeof BLOOM !== "undefined" && !!BLOOM && BLOOM.ok, vb = vibeOk();
@@ -1219,6 +1219,7 @@ function optionsScreen() {
     { name: "Volume", vol: true },
     { name: "Suoni campionati", sub: "Spento: suoni sintetici", on: settings.suoni === "campioni", en: true, tap: toggleSounds },
     { name: "Vibrazione", sub: vb ? "Barriera, boss, frenesia pronta" : "Non supportata su questo dispositivo", on: vb && settings.vibra, en: vb, tap: toggleVibra },
+    { name: "Scuotimento dello schermo", sub: "Boss, kamikaze sulla cupola, boss sconfitti", on: settings.shake, en: true, tap: toggleShake },
     { name: "Contatore fps", sub: "Con il bloom anche i tempi in ms", on: settings.fps, en: true, tap: toggleFps },
   ];
   rows.forEach((r, i) => {
@@ -2025,7 +2026,9 @@ function draw() {
   buttons = [];
   drawSky();
   if (!MENU_STATES.includes(state)) {
-    drawWorld();
+    const sk = typeof shakeOff === "function" ? shakeOff() : null;   // 1.58.15: scuotimento dello schermo (solo il mondo, l’HUD resta fermo)
+    if (sk) { ctx.save(); ctx.translate(sk.x, sk.y); }
+    try { drawWorld(); } finally { if (sk) ctx.restore(); }
     for (const f of floaters) drawFloater(f);
     ctx.globalAlpha = 1;
     if (typeof bloomCapture === "function") bloomCapture();   // prova WebGL (1.47.0): copia del mondo per il bloom, prima dell’HUD

@@ -2428,4 +2428,96 @@ Object.assign(FX, {
     light(x, y, 16, "#7fe8ff", 0.4);
   },
 });
+// gruppo C (1.58.15) [Claude], solo disegno: cupola ferita (sotto il 30% crepe che restano e ogni tanto sfrigolano), onda di luce lungo la cupola
+// quando un’ondata è ripulita (parte quando si torna a giocare), allarme della barriera (sotto il 25% cornice rossa che pulsa ai bordi), crollo
+// della cupola alla sconfitta e fuochi d’artificio alla vittoria (sopra il velo della schermata finale)
+const DOMEFX = { seen: 0, sweepAt: -9, pend: false, endState: null, endAt: 0 };
+const domePt = (a, k) => ({ x: DOME.cx + Math.cos(a) * DOME.rx * (k || 1), y: DOME.cy + Math.sin(a) * DOME.ry * (k || 1) });
+function domeCracks(frac) {
+  const n = Math.min(8, 2 + Math.ceil((0.3 - frac) / 0.3 * 6)), t = typeof clock === "number" ? clock : 0;
+  for (let c = 0; c < n; c++) {
+    const a0 = Math.PI + 0.25 + hash2(c, 41) * (Math.PI - 0.5); let p = domePt(a0), k = 1;
+    const fl = hash2(Math.floor(t * 6), c + 50) > 0.86;          // ogni tanto la crepa sfrigola
+    for (let j = 1; j <= 4; j++) {
+      k = 1 - j * 0.07; const q = domePt(a0 + (hash2(c, j + 60) - 0.5) * 0.12, k);
+      pxLine(p.x, p.y, q.x, q.y, fl ? "#ffffff" : "#bfefff", fl ? 0.95 : 0.6); pxLine(p.x + 1, p.y, q.x + 1, q.y, "#1a2a48", 0.5);
+      if (j === 2 && hash2(c, 70) > 0.5) { const b = domePt(a0 + (hash2(c, 71) > 0.5 ? 0.06 : -0.06), k - 0.05); pxLine(q.x, q.y, b.x, b.y, "#bfefff", 0.45); }
+      p = q;
+    }
+    if (fl) { for (let s = 0; s < 3; s++) pxDot(p.x + (hash2(s, Math.floor(t * 20)) - 0.5) * 8, p.y + (hash2(s + 3, Math.floor(t * 20)) - 0.5) * 8, "#ffffff", 0.9); ctx.globalAlpha = 1; light(p.x, p.y, 14, "#bfefff", 0.6); }
+  }
+  ctx.globalAlpha = 1;
+}
+function domeSweepFx() {
+  if (typeof domeSweepN === "number" && domeSweepN !== DOMEFX.seen) { DOMEFX.seen = domeSweepN; DOMEFX.pend = true; }
+  if (DOMEFX.pend && state === "play") { DOMEFX.pend = false; DOMEFX.sweepAt = clock; }
+  const q = (clock - DOMEFX.sweepAt) / 1.4; if (q < 0 || q > 1) return;
+  const ease = 1 - (1 - q) * (1 - q), a = Math.PI + ease * Math.PI, fade = q < 0.8 ? 1 : (1 - q) / 0.2;   // da sinistra a destra lungo il bordo
+  // bordo acceso dietro la testa (resta un attimo, poi sfuma), doppio come il bordo della cupola
+  pxEllipse(DOME.cx, DOME.cy, DOME.rx, DOME.ry, "#bff6ff", 0.55 * fade, Math.PI, a);
+  pxEllipse(DOME.cx, DOME.cy, DOME.rx - 3, DOME.ry - 3, "#7fe8ff", 0.35 * fade, Math.PI, a, 2);
+  for (let i = 0; i < 26; i++) { const aa = a - i * 0.025; if (aa < Math.PI) break;   // testa: scia larga e bianca
+    for (let w = 0; w < 3; w++) { const p = domePt(aa, 1 - w * 0.012); pxDot(p.x, p.y, i < 5 ? "#ffffff" : w ? "#7fe8ff" : "#dffbff", (1 - i / 26) * fade, 2); } }
+  for (let k = 0; k < 10; k++) {                                     // scintille che si staccano dalla testa e salgono
+    const u = (q * 6 + k / 10) % 1, aa = a - u * 0.5; if (aa < Math.PI) continue; const p = domePt(aa);
+    pxDot(p.x + (hash2(k, 91) - 0.5) * 10, p.y - u * 22, k % 3 ? "#7fe8ff" : "#ffffff", (1 - u) * fade, 2);
+  }
+  const p = domePt(a); ctx.globalAlpha = 1; light(p.x, p.y, 60, "#7fe8ff", 1.1 * fade); light(p.x, p.y, 24, "#ffffff", 0.8 * fade);
+  for (let i = 1; i < 6; i++) { const b = Math.PI + i * Math.PI / 6; if (b < a) { const r = domePt(b), z = Math.max(0, 1 - (a - b) / 1.2); if (z > 0) light(r.x, r.y, 30, "#bff6ff", 0.7 * z * fade); } }
+  ctx.globalAlpha = 1;
+}
+{
+  const edge0 = drawDomeEdge;
+  drawDomeEdge = function drawDomeEdge() {
+    if (state === "lost") return;                                   // alla sconfitta la cupola crolla (sopra il velo, in lostScreen)
+    edge0();
+    const frac = clamp(domeHp / domeMax, 0, 1);
+    if (frac < 0.3 && frac > 0) domeCracks(frac);
+    domeSweepFx();
+  };
+  const fill0 = drawDomeFill;
+  drawDomeFill = function drawDomeFill() { if (state !== "lost") fill0(); };
+  const world0 = drawWorld;
+  drawWorld = function drawWorld() {
+    world0();
+    const frac = clamp(domeHp / domeMax, 0, 1);
+    if (state === "play" && frac < 0.25) {                          // allarme: cornice rossa che pulsa, più veloce sotto il 10%
+      const k = (0.5 + 0.5 * Math.sin(clock * (frac < 0.1 ? 10 : 6))) * (0.6 + (0.25 - frac) * 1.6), B = 14;
+      for (let i = 0; i < B; i += 2) { const al = k * (1 - i / B) * 0.75; ctx.globalAlpha = al; ctx.fillStyle = i < 2 ? "#ff3b3b" : "#c01a2a";
+        ctx.fillRect(i, 0, 2, H); ctx.fillRect(W - i - 2, 0, 2, H); ctx.fillRect(0, H - i - 2, W, 2); ctx.fillRect(0, 70 + i, W, 2); }
+      ctx.globalAlpha = 1;
+    }
+  };
+  const end = (st) => { if (DOMEFX.endState !== st) { DOMEFX.endState = st; DOMEFX.endAt = clock; } return clock - DOMEFX.endAt; };
+  const lost0 = lostScreen;
+  lostScreen = function lostScreen() {
+    lost0(); const t = end("lost"); if (t > 2.6) return;
+    for (let s = 0; s < 30; s++) {                                   // il bordo si spezza in 30 pezzi che cadono e si spengono
+      const a = Math.PI + (s + 0.5) / 30 * Math.PI, p = domePt(a), dl = hash2(s, 81) * 0.5, u = Math.max(0, t - dl), al = Math.max(0, 1 - u / 1.6);
+      if (al <= 0) continue;
+      const vx = (p.x - DOME.cx) * 0.25 + (hash2(s, 82) - 0.5) * 30, y = p.y + 30 * u + 160 * u * u, x = p.x + vx * u;
+      const L = 5, an = a + Math.PI / 2 + u * (hash2(s, 83) - 0.5) * 4;
+      pxLine(x - Math.cos(an) * L, Math.min(y, DOME.cy) - Math.sin(an) * L, x + Math.cos(an) * L, Math.min(y, DOME.cy) + Math.sin(an) * L, u < 0.15 ? "#ffffff" : "#ff6e6e", al);
+      if (y >= DOME.cy - 2 && hash2(s, 84) > 0.5) pxDot(x + (hash2(s, Math.floor(t * 10)) - 0.5) * 10, DOME.cy - 3 - u * 8, "#8a94ad", al * 0.6, 2);   // polvere a terra
+    }
+    if (t < 0.35) { ctx.globalAlpha = 1; light(DOME.cx, DOME.cy - DOME.ry * 0.6, 160, "#ff6e6e", 0.8 * (1 - t / 0.35)); }
+    ctx.globalAlpha = 1;
+  };
+  const won0 = wonScreen;
+  wonScreen = function wonScreen() {
+    won0(); const t = end("won"), C = ["#ffd166", "#3fe0a0", "#7fe8ff", "#ff9be6", "#c9a2ff"];
+    for (let b = 0; b < 5; b++) {                                    // fuochi d’artificio sopra il titolo: uno ogni 0,5 s a turno, finché resta la schermata
+      const T = t - b * 0.5; if (T < 0) continue; const cyc = Math.floor(T / 2.5), u = T - cyc * 2.5, sd = b * 13 + cyc * 7;
+      const bx = 50 + hash2(sd, 1) * 260, by = 95 + hash2(sd, 2) * 55, c = C[(b + cyc) % C.length], R = 34 + hash2(sd, 3) * 22;
+      if (u < 0.4) { const yy = 330 - (330 - by) * (u / 0.4); pxDot(bx, yy, "#ffffff", 1, 2); for (let k = 1; k < 5; k++) pxDot(bx, yy + k * 4, c, 0.7 - k * 0.15, 2); continue; }   // razzo che sale
+      const v = u - 0.4; if (v > 1.6) continue; const al = v < 1 ? 1 : 1 - (v - 1) / 0.6;
+      for (let k = 0; k < 28; k++) { const an = (k / 28) * 6.283 + hash2(sd, k + 10) * 0.2, sp = R * (0.7 + hash2(sd, k + 40) * 0.3), d = sp * (1 - Math.pow(1 - Math.min(1, v * 1.8), 2));
+        const x = bx + Math.cos(an) * d, y = by + Math.sin(an) * d + v * v * 18, tw = hash2(k, Math.floor(v * 12)) > 0.25 ? 1 : 0.3;
+        pxDot(x, y, k % 4 ? c : "#ffffff", al * tw, 2);
+        for (let q = 1; q <= 3; q++) pxDot(x - Math.cos(an) * q * 3, y - Math.sin(an) * q * 3 - q, c, al * (0.55 - q * 0.15), 2); }   // scie
+      if (v < 0.25) { ctx.globalAlpha = 1; light(bx, by, 70, c, 0.9 * (1 - v / 0.25)); disc(bx, by, 6 * (1 - v / 0.25), "#ffffff"); }
+    }
+    ctx.globalAlpha = 1;
+  };
+}
 }

@@ -477,11 +477,20 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
     **Kamikaze**: vicino alla cupola lampeggia di rosso, sempre più veloce. **Cristallo maggiore**: cambiando resistenza la vecchia pelle si spezza in schegge sparse
     del colore di prima. **Ammiraglia**: scia degli intercettori e scoppio dell’intercettazione. **Morte dei nemici normali, versione leggera**: lampo bianco e 6 pixel del tipo
     per 0,28 s (un’entità piccola per nemico). Niente cerchi negli scoppi (Marco). In classica nessun effetto nuovo.
+  - **Gruppo C, cupola e partita (1.58.15)**: scelte di Claude, approvate con l’anteprima. **Scuotimento dello schermo** (anche in classica; Marco: dall’elenco,
+    con la promessa che si spegne dalle Opzioni): si muove solo la battaglia, l’HUD resta fermo; all’ingresso dei boss (4 px per 0,7 s giganti e boss finale,
+    2 px per 0,4 s gli altri), quando un kamikaze esplode sulla cupola (3 px, 0,35 s), alla morte dei boss (5 px giganti e finale, 3 px gli altri). Riga
+    “Scuotimento dello schermo” nel popup Opzioni, accesa di base, salvata con le impostazioni e fuori dall’esportazione; senza Math.random, la logica non cambia.
+    Il resto solo in HD-2D. **Cupola ferita**: sotto il 30% da 2 a 8 crepe che restano (più numerose più la barriera è bassa) e ogni tanto sfrigolano.
+    **Allarme barriera**: sotto il 25% cornice rossa che pulsa ai bordi dello schermo (sotto l’HUD), più veloce sotto il 10%. **Ondata ripulita**: onda di luce
+    lungo il bordo della cupola da sinistra a destra in 1,4 s, con il bordo acceso dietro e scintille che salgono; parte quando si torna a giocare (dopo le carte;
+    in Protezione planetaria a ogni ondata ripulita). Prima più tenue, si confondeva con il lampo che gira sul bordo. **Sconfitta**: la cupola si spegne e il bordo
+    si spezza in 30 pezzi che cadono e alzano polvere. **Vittoria**: sopra “LIVELLO SUPERATO” cinque razzi a turno con fuochi a pixel (ingranditi dopo la prima prova).
 
 - **Popup opzioni** **[deciso]** (Marco, 17/12/2026): nella schermata principale, accorpare tutte le opzioni di attivazione/disattivazione in una schermata che si apre a popup in sovraimpressione, con switch a lato del nome dell’opzione (o barra, nel caso del volume)
   Costruito nella 1.47.0 (`optionsScreen` in draw.js): pulsante “Opzioni” al posto della riga “Classica ⇄ · volume · Campioni” in fondo al menu (anche tasto O).
   Righe **[Claude]**: Grafica HD-2D (ricarica la pagina), Bloom (prova WebGL; spenta in classica o senza WebGL), Volume (barra a passi del 5%), Suoni campionati
-  (spento = sintetici), Vibrazione, Contatore fps. Un tocco sulla riga o sull’interruttore cambia l’opzione; si chiude con “Chiudi”, toccando fuori dal riquadro,
+  (spento = sintetici), Vibrazione, Scuotimento dello schermo (dalla 1.58.15, vedi gruppo C sotto § 6; il popup si allunga di una riga), Contatore fps. Un tocco sulla riga o sull’interruttore cambia l’opzione; si chiude con “Chiudi”, toccando fuori dal riquadro,
   con Esc, Invio o O; mentre è aperto i pulsanti e i tasti del menu non rispondono. Il bersaglio (“Più vicino” / “Vita più alta”) resta dov’era, nella battaglia.
 
 - **Nemici della campagna ridisegnati** (1.48.0) **[deciso]** (Marco, 17/12/2026): navicella, cristallo-cometa, asteroide, meteora, frammento roccioso,
