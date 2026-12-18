@@ -3,6 +3,19 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.58.8 — Blocco di effetti: Doppia scarica, Campo attrattivo, Hive, Collasso crescente, esplosioni, Railgun, fulmini, Firewheel
+
+- Primo blocco chiuso tutto insieme (Marco: anteprime una per una, poi una versione, un giro di test e un commit). DESIGN.md § 6, “Blocco di effetti (1.58.8)”.
+- `app/bloom.js`: stretta lungo una riga (`grip`, uniform `gp`) per il Campo attrattivo. `app/index.html`: `bloomGrip`, `shockFx` (Aeroblast, mine, Sky Guard),
+  `pushFx` (Colpi di forza), `discharge(e, d, big)` per la seconda scarica, `this.g` del buco nero, `radN` del drone della Firewheel (solo disegno).
+  `app/draw-hd2d.js`: `FX.discharge` (big), `disrField` (grip), `hiveWave`, `vortex` (g), `forcePush` e `shock` nuovi, `bolt`, `railShot`, `zone` (area in fiamme),
+  `wheelDrone` (una sfera per pila). Prove: per la Firewheel prima una fiammella sul mozzo (tolta), poi una sfera solo al massimo, poi una sfera per pila.
+- Versione 1.58.8 (terzo numero: passo dello stesso blocco). Nessuna regola cambia.
+- Test: `npm test` tutti verdi; `tests/v158.js` controlla Doppia scarica, stretta, collasso, onda d’urto, spinta e fulmine; `tests/newfx.js` aggiornato
+  (frammento di `discharge`).
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (tessere nuove `fx:shock` e `fx:forcePush`).
+- Checklist: aggiornata (versione 137): voci del blocco 1.58.8 nel gruppo “Fuoco in shader (1.57)”.
+
 ## 1.58.7 — Salva di schegge del Disruption Drone
 
 - Richiesta di Marco (DESIGN.md § 6, “Salva di schegge”): in HD-2D lo sparo dei droni deforma lo spazio verso l’interno (WebGL) con lampo e scintille;

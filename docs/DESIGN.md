@@ -388,6 +388,21 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
   (0,3 s) **[Claude]**; le schegge sono **bombette dell’Aeroblast in piccolo** (metallo, fascia viola, spia che sfavilla davanti) con una lunga scia viola
   a pixel. La regola non cambia: ogni bombetta insegue il nemico più vicino a un punto davanti al drone, anche fuori dal campo. La salva dell’Aeroblast da
   solo e la grafica classica non cambiano.
+- **Blocco di effetti (1.58.8)** **[deciso]** (Marco, 18/12/2026: Doppia scarica, poi “altri effetti”: Campo attrattivo, “in sequenza” Onda dell’Hive,
+  Collasso crescente e Colpi di forza, poi “tutti e 4” Esplosioni Aeroblast, colpo della Railgun, fulmini, esplosioni della Sky Guard, e le sfere della
+  Firewheel; ogni effetto approvato con l’anteprima). Solo disegno, in HD-2D; le distorsioni solo con WebGL; grafica classica invariata. Scelte di Claude salvo dove indicato:
+  - **Doppia scarica**: la seconda scarica è più forte della prima: vortice più largo, lampo bianco a croce, anello di pixel viola e bianchi che si allarga.
+  - **Campo attrattivo**: pixel che corrono dai margini alla riga centrale, che si accende; con WebGL lo spazio del campo si stringe verso il centro.
+  - **Onda dell’Hive** (anche il ranger Omega): il fronte dell’onda spinge lo spazio in avanti mentre si allarga.
+  - **Collasso crescente**: col percorso compaiono un anello rosa esterno, più luce e più torsione dello spazio, fino al doppio.
+  - **Colpi di forza** (Hive): urto ad arco verso l’alto sul colpito, con scintille; con WebGL lo spazio viene spinto via.
+  - **Esplosioni** di Aeroblast (bombe, mine, Doppia esplosione più debole) e Sky Guard (missili; più deboli il colpo ripetuto e i mini-missili):
+    onda d’urto che si allarga e spinge via lo spazio; l’anello resta.
+  - **Area in fiamme** della Sky Guard: l’aria tremola di calore.
+  - **Railgun**: il proiettile sposta l’aria davanti e lascia una scia che si richiude dietro.
+  - **Fulmini** (tutti quelli disegnati come fulmine): l’aria trema lungo il ramo e l’impatto dà un colpo che spinge via lo spazio.
+  - **Firewheel** (Marco): una sfera di fuoco in più sul bordo dell’area per ogni pila di Fiamme più ampie (3, 4, 5, 6); ruota e mini-droni invariati.
+  - Le deformazioni sono al massimo 12 per fotogramma: nelle ondate affollate le ultime si saltano (da provare gli fps sul telefono).
   - **A pixel del gioco**: lo spostamento si calcola al centro di ogni pixel del gioco e si arrotonda a pixel interi, così la deformazione va a scalini.
   - **L’HUD non si deforma**: in alto fino a 56–76 px, in basso da 572–584 px (etichette delle torrette, Cupola).
   **Ripiego**: in classica, senza WebGL o col contesto perso, le fiamme a pixel della 1.54.0 (scia), della 1.47.0 (fiammata) e di prima (Area infuocata); il catalogo grafico, fatto in Node

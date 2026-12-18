@@ -1375,10 +1375,38 @@ Object.assign(FX, {
   // Disruption Drone · Scarica distruttiva (1.58.4) [Claude]: con la composizione WebGL lo spazio implode sul nemico (0,1 s) e poi esplode
   // in un’onda che si allarga e si spegne; senza WebGL resta solo l’anello
   discharge(o) {
-    if (typeof bloomWarp !== "function") return;
     const T = 0.4 - o.t, r = o.r + 10;
+    if (o.big) {                                 // Doppia scarica (1.58.8) [Claude]: la seconda è più forte: lampo, onda a pixel che si allarga, spazio scosso di più
+      const fc = TYPES.force.color, q = T / 0.4, R = r * (1 + 2.4 * q);
+      if (T < 0.12) { const a = 1 - T / 0.12; ctx.globalAlpha = a; ctx.fillStyle = "#ffffff"; const h = Math.round(r * 0.5);
+        ctx.fillRect(Math.round(o.x) - h, Math.round(o.y) - 1, h * 2 + 1, 3); ctx.fillRect(Math.round(o.x) - 1, Math.round(o.y) - h, 3, h * 2 + 1); }
+      const n = 28;
+      for (let i = 0; i < n; i++) { const an = i / n * 6.283 + hash2(i, 7) * 0.2, rr = R * (0.92 + 0.08 * hash2(i, 9));
+        ctx.globalAlpha = 0.9 * (1 - q); ctx.fillStyle = i % 3 ? fc : "#ffffff"; ctx.fillRect(Math.round(o.x + Math.cos(an) * rr), Math.round(o.y + Math.sin(an) * rr), 2, 2); }
+      ctx.globalAlpha = 1; light(o.x, o.y, R * 1.4, fc, 0.9 * (1 - q));
+    }
+    if (typeof bloomWarp !== "function") return;
+    if (o.big) {
+      if (T < 0.1) bloomWarp(o.x, o.y, r * 2.2, 1.2 * (T / 0.1), 1.8, 0.8);
+      else { const q = (T - 0.1) / 0.3; bloomWarp(o.x, o.y, r * (1.6 + 3.2 * q), 1.2 * (1 - q), -0.9 * (1 - q), -0.9); }
+      return;
+    }
     if (T < 0.1) bloomWarp(o.x, o.y, r * 1.6, 0.9 * (T / 0.1), 1.2, 0.6);
     else { const q = (T - 0.1) / 0.3; bloomWarp(o.x, o.y, r * (1.2 + 2.2 * q), 0.9 * (1 - q), -0.6 * (1 - q), -0.7); }
+  },
+  // esplosioni (1.58.8) [Claude]: onda d’urto che si allarga e spinge via lo spazio (solo con WebGL; l’anello resta)
+  shock(o) {
+    if (typeof bloomWarp !== "function") return;
+    const q = 1 - o.t / 0.35, e = q * (2 - q);
+    bloomWarp(o.x, o.y, o.r * (0.6 + 1.1 * e), 0.9 * o.k * (1 - q), 0, -0.75);
+  },
+  // Hive · Colpi di forza (1.58.8) [Claude]: urto sul colpito, archetto di pixel verso l’alto (la spinta) e, con WebGL, spazio spinto via
+  forcePush(o) {
+    const q = 1 - o.t / 0.25, fc = TYPES.force.color, r = o.r * 0.7 + 8 * q, yy = o.y - 6 * q;
+    for (let i = 0; i < 2; i++) pxEllipse(o.x, yy - i * 3, r - i * 2, (r - i * 2) * 0.45, i ? fc : q < 0.35 ? "#ffffff" : "#e6d4ff", (1 - q) * (1 - i * 0.3), Math.PI * 1.1, Math.PI * 1.9);
+    for (let i = 0; i < 5; i++) { const an = Math.PI * (1.2 + 0.15 * i); pxDot(o.x + Math.cos(an) * (r + 4 * q), yy + Math.sin(an) * (r + 4 * q) * 0.9 - 3, i % 2 ? fc : "#ffffff", 1 - q); }
+    ctx.globalAlpha = 1; light(o.x, yy - 3, o.r + 10, fc, 0.8 * (1 - q));
+    if (typeof bloomWarp === "function") bloomWarp(o.x, o.y - o.r * 0.3, o.r + 8 + 10 * q, 0.9 * (1 - q), 0, -0.7);
   },
   // Disruption Drone · Salva di schegge (1.58.7) [Claude]: il drone spara con un colpo che deforma lo spazio verso l’interno (lampo, scintille, onda)
   salvoShock(o) {
@@ -1426,6 +1454,11 @@ Object.assign(FX, {
     glowPath(pts, color, (w || 2) * 1.6, a);
     for (let i = 1; i < pts.length; i++) pxLine(pts[i - 1].x, pts[i - 1].y, pts[i].x, pts[i].y, i % 2 ? "#ffffff" : color, a);
     ctx.globalAlpha = 1; light(pts[pts.length - 1].x, pts[pts.length - 1].y, 22, color, a); light(pts[0].x, pts[0].y, 14, color, 0.5 * a);
+    if (typeof bloomWarp === "function" && pts.length > 1) {   // 1.58.8 [Claude]: con WebGL l’aria trema lungo il ramo e l’impatto dà un colpo che spinge via lo spazio
+      const e = pts[pts.length - 1], q = 1 - a, n = Math.min(3, pts.length - 2);
+      bloomWarp(e.x, e.y, 14 + 18 * q, 0.9 * a, 0, -0.7);
+      for (let i = 1; i <= n; i++) { const p = pts[Math.round(i * (pts.length - 1) / (n + 1))]; bloomWarp(p.x, p.y, 9, 0.35 * a, 0.6 * Math.sin(o.t * 60 + i), 0.1); }
+    }
   },
   teslaOrb(o) {                                  // Teslacoil · Sfera statica: area elettrica trasparente (non copre i nemici); HD-2D: bordo a pixel che pulsa, archi a pixel, nucleo
     const k = Math.min(1, o.t / 0.5), age = o.age, r = o.r, x = o.x, y = o.y, c = TYPES.electric.color, t0 = Math.floor(age * 16);
@@ -1497,6 +1530,8 @@ Object.assign(FX, {
   },
   zone(o, color) {                               // area che dura; HD-2D: velo a retino e bordo a pixel che gira
     const a = Math.min(1, o.t / 0.5);
+    if (o.fireField && typeof bloomWarp === "function" && typeof clock === "number")   // 1.58.8 [Claude]: area in fiamme della Sky Guard, l’aria tremola di calore
+      bloomWarp(o.x, o.y - 2, o.r * 1.05, 0.35 * a, 0.12 * Math.sin(clock * 7.3 + o.x), 0.06 * Math.sin(clock * 11.1 + o.y));
     disc(o.x, o.y, o.r, color, 0.12 * a);         // dalla 1.54.0 senza il bordo a pixel che girava (Marco)
     ctx.globalAlpha = 1; light(o.x, o.y, o.r * 1.3, color, 0.35 * a);
   },
@@ -1560,6 +1595,16 @@ Object.assign(FX, {
         ctx.globalAlpha = 1; light(W / 2, o.y, hh * 2.5, ec, 0.3 * q * f);
       }
       if (typeof bloomBand === "function") bloomBand(o.y, hh, f * Math.min(2, 1 + 0.4 * (amp - 1)));   // 1.58.0 [Claude]: con la composizione WebGL l’immagine ondeggia dentro il campo (1.58.6: più forte amplificato)
+      if (o.grip) {                              // Campo attrattivo (1.58.8) [Claude]: pixel che corrono dai margini alla riga centrale; con WebGL lo spazio si stringe
+        for (let i = 0; i < 40; i++) {
+          const u = (o.age * 1.1 + hash2(i, 11)) % 1, sg = i % 2 ? 1 : -1, xx = Math.round(26 + hash2(i, 13) * (W - 52)), yy = Math.round(o.y + sg * (hh - 2) * (1 - u * u));
+          const al = f * Math.min(1, 2.5 * Math.sin(u * Math.PI)); ctx.fillStyle = i % 3 ? "#e6d4ff" : "#ffffff";
+          for (let j = 0; j < 4; j++) { ctx.globalAlpha = al * (1 - j / 4); ctx.fillRect(xx, yy + j * sg, 1, 1); }   // scia verso il margine da cui arriva
+        }
+        ctx.globalAlpha = 0.35 * f; ctx.fillStyle = "#ffffff"; ctx.fillRect(26, Math.round(o.y), W - 52, 1); ctx.globalAlpha = 1;
+        light(W / 2, o.y, hh * 2, TYPES.force.color, 0.25 * f);
+        if (typeof bloomGrip === "function") bloomGrip(o.y, hh, f);
+      }
       if (o.lz && typeof bloomHaze === "function") bloomHaze(o.y, hh, f);   // 1.58.5 [Claude]: Campo laser, l’aria tremola forte attorno al raggio e sfuma verso i lati del campo
     }
     const op = k >= 1 ? Math.min(clamp((o.age - 0.4) / 0.2, 0, 1), clamp(o.t / 0.3, 0, 1)) : 0, ez = op * op * (3 - 2 * op);
@@ -1652,7 +1697,7 @@ Object.assign(FX, {
     FX.fireTrail(o.trail, trailT);
     const x = Math.round(o.x), y = Math.round(o.y), R = opt.rad, w = opt.mini ? 7 : 11, rot = o.rot, t0 = Math.floor(clock * 14);
     disc(x, y, R, TYPES.fire.color, 0.05);
-    const nb = opt.mini ? 2 : 3;
+    const nb = opt.mini ? 2 : 3 + (opt.radN || 0);   // 1.58.8 (Marco): una sfera di fuoco in più sul bordo per ogni pila di Fiamme più ampie (fino a 6)
     for (let k = 0; k < nb; k++) {               // sfere di fuoco sul bordo dell’area, con la coda
       const a0 = rot * 0.45 + k * 6.2832 / nb;
       const L = opt.mini ? 16 : 26;               // coda continua lunga L pixel lungo il bordo, più spessa vicino alla sfera
@@ -1687,6 +1732,10 @@ Object.assign(FX, {
       pxEllipse(x, y, r, r, i ? TYPES.force.color : "#ffe0ff", (1 - k) * (1 - i * 0.25), ang - half, ang + half);
     }
     ctx.globalAlpha = 1; light(x + Math.cos(ang) * len * k, y + Math.sin(ang) * len * k, len * 0.6, TYPES.force.color, (1 - k) * 0.6);
+    if (typeof bloomWarp === "function") {        // 1.58.8 [Claude]: con WebGL il fronte dell’onda spinge lo spazio in avanti mentre avanza
+      const r = len * clamp(k * 1.2, 0, 1);
+      if (r > 6) for (const da of [-0.6, 0, 0.6]) { const an = ang + da * half; bloomWarp(x + Math.cos(an) * r, y + Math.sin(an) * r, 14 + len * 0.12, 0.8 * (1 - k), 0, -0.55); }
+    }
   },
   prismRay(o) {                                  // Prisma gigante · raggio verticale; HD-2D: avviso a pixel tratteggiato, poi fascio con alone e luce
     if (o.y0 === undefined) return;
@@ -1811,6 +1860,10 @@ Object.assign(FX, {
     const sp = fineSprite("railShot", ["kkkk...", "kdeeewk", "kkkk..."], turretPal(TYPES.physical.color));   // pixel da 1 (1.51.0)
     ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.imageSmoothingEnabled = false; ctx.drawImage(sp, -10, -3, sp.width, sp.height); ctx.imageSmoothingEnabled = true; ctx.restore();
     light(x, y, 18, "#bfe6ff", 0.7);
+    if (typeof bloomWarp === "function") {        // 1.58.8 [Claude]: con WebGL il proiettile taglia lo spazio: aria spostata davanti e scia che si richiude dietro
+      bloomWarp(x + ca * 4, y + sa * 4, 9, 0.6, 0, -0.5);
+      for (let i = 1; i <= 3; i++) bloomWarp(x - ca * i * 11, y - sa * i * 11, 8 + i * 2, 0.4 * (1 - i / 4), 0.5 * (i % 2 ? 1 : -1), 0.25);
+    }
   },
   teslaBall(o) { ballLightning(o.x, o.y, 6, o.age); },   // Teslacoil · fulmine globulare in volo (HD-2D: a pixel)
   vortex(o, R) {                                 // Gravity Vortex Gun · buco nero; HD-2D: nucleo nero, anello di materia a pixel che spiraleggia dentro, luce viola;
@@ -1823,10 +1876,13 @@ Object.assign(FX, {
     }
     pxEllipse(o.x, o.y, R * 0.42, R * 0.42, "#ffe0ff", 0.8, o.spin * 2, o.spin * 2 + 4.5);
     ctx.globalAlpha = 1;
+    const g = o.g || 1;                          // Collasso crescente (1.58.8) [Claude]: fino a ×2, anello esterno, luce e torsione che crescono col percorso
+    if (g > 1.05) pxEllipse(o.x, o.y, R * 0.75, R * 0.68, "#ff9be6", 0.7 * (g - 1), -o.spin * 1.5, -o.spin * 1.5 + 5);
+    ctx.globalAlpha = 1;
     blit(procSprite("vortexCore2", 14, 14, (i, j) => (Math.hypot(i - 6.5, j - 6.5) <= 6.6 ? "#000000" : null), false), o.x, o.y, 7, 7, false, 1);
-    light(o.x, o.y, R * 2, c, 0.7);
+    light(o.x, o.y, R * 2 * (1 + 0.25 * (g - 1)), c, 0.7 + 0.25 * (g - 1));
     if (typeof bloomWarp === "function" && typeof clock === "number") {   // 1.58.0 [Claude]: lo spazio si torce attorno al buco nero e dietro si richiude
-      bloomWarp(o.x, o.y, R * 1.5, 0.5, 0.8);
+      bloomWarp(o.x, o.y, R * 1.5 * (1 + 0.35 * (g - 1)), 0.5 + 0.3 * (g - 1), 0.8 * g);
       const wk = o.__wk || (o.__wk = []), lw = wk[wk.length - 1];          // scia: posizioni passate (solo per il disegno)
       if (!lw || Math.hypot(lw.x - o.x, lw.y - o.y) > 10) { wk.push({ x: o.x, y: o.y, t: clock }); if (wk.length > 6) wk.shift(); }
       for (const p of wk) { const age = clock - p.t, q = 1 - age / 0.6; if (q > 0 && age > 0.05) bloomWarp(p.x, p.y, R * (1 + 0.4 * age), 0.28 * q, -0.5); }

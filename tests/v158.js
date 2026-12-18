@@ -82,6 +82,25 @@ const vortexAt = (X, o) => X.spawnEnt(Object.assign({ spin: 0, dead: false, upda
   g.key("Enter"); g.frame(); vortexAt(X, { x: 180, y: 300 }); for (let i = 0; i < 10; i++) g.frame();
   console.log("classica con WebGL: nessuna composizione, buco nero senza errori", X.BLOOM, g.errors.length, ok(X.BLOOM === null && !g.errors.length));
 }
+// 1.58.8: blocco di effetti (solo disegno, HD-2D con WebGL): Doppia scarica più forte, Campo attrattivo (stretta), Collasso crescente,
+// Colpi di forza, onde d’urto delle esplosioni, fulmini, Railgun, calore dell’area in fiamme
+{
+  const g = makeGame({ patch: (h) => GLI(P(hook(h), ["cv, tpFx, spawn,", "cv, tpFx, discharge, shockFx, pushFx, bolt, zigzag, spawn,"])), settings: { graphics: "hd2d", bloom: false } }), X = g.win.__x, B = X.BLOOM;
+  g.key("Enter"); g.frame();
+  const Wp = spyOn(B, "warp"), Gp = spyOn(B, "grip");
+  const peak = (fn, near) => { let m = 0; fn(); for (let i = 0; i < 26; i++) { Wp.length = 0; g.frame(); for (const a of Wp) if (near(a)) m = Math.max(m, a[2] * a[3]); } return m; };
+  X.spawn({ enemy: "drone", x: 180 }); const e = X.enemies()[X.enemies().length - 1]; e.y = 300; e.hp = e.maxHp = 1e9; e.speed = 0;
+  const atE = (a) => Math.abs(a[0] - e.x) < 1 && Math.abs(a[1] - e.y) < 1;
+  const d1 = peak(() => X.discharge(e, 0), atE), d2 = peak(() => X.discharge(e, 0, true), atE);
+  const fld = (grip) => { const o = { y: 450, t: 5, age: 1, grip, dead: false, update() {}, draw() { X.FX.disrField(this, 180, 560, 21); } }; X.spawnEnt(o); Gp.length = 0; g.frame(); o.dead = true; return Gp.filter((a) => a[0] === 450).length; };
+  const vx = (gg) => { const o = { x: 100, y: 200, spin: 0, g: gg, dead: false, update() {}, draw() { X.FX.vortex(this, 32); } }; X.spawnEnt(o); Wp.length = 0; g.frame(); o.dead = true; const w = Wp.find((a) => a[0] === 100 && a[1] === 200); return w ? w[2] : 0; };
+  const sh = peak(() => X.shockFx(260, 400, 40, 1), (a) => a[0] === 260 && a[1] === 400 && a[5] < 0);
+  const pu = peak(() => X.pushFx(e), (a) => Math.abs(a[0] - e.x) < 1 && a[5] < 0);
+  const bo = peak(() => X.bolt(X.zigzag(60, 100, 80, 220, 0), "#ffe04a", 0.3, 2), (a) => a[0] === 80 && a[1] === 220);
+  const ok8 = d2 > d1 * 1.5 && fld(true) === 1 && fld(false) === 0 && vx(2) > vx(1) && sh > 0 && pu > 0 && bo > 0 && !g.errors.length;
+  console.log("effetti 1.58.8: doppia scarica", Math.round(d1), "→", Math.round(d2), "· stretta", fld(true), fld(false), "· collasso", Math.round(vx(1)), "→", Math.round(vx(2)),
+    "· onda", Math.round(sh), "· spinta", Math.round(pu), "· fulmine", Math.round(bo), "· errori", g.errors.length, ok(ok8));
+}
 // 1.58.7: Salva di schegge dei droni (combo Aeroblast): in HD-2D lo sparo deforma lo spazio e le schegge sono bombette con la scia;
 // la salva dell’Aeroblast da sola (senza verso) non cambia; in classica nessun effetto nuovo
 const salvoTry = (gfx, dir) => {

@@ -1622,6 +1622,11 @@ function ring(x, y, r1, color, life) {
     update(dt) { this.t -= dt; if (this.t <= 0) this.dead = true; },
     draw() { FX.ring(this, x, y, r1, color, life); } });
 }
+// onda d’urto delle esplosioni (1.58.8, solo disegno): in HD-2D con WebGL lo spazio viene spinto via da un anello che si allarga (FX.shock);
+// k: forza (1 = esplosione piena). Aeroblast (bombe, mine, Doppia esplosione), Sky Guard (missili)
+function shockFx(x, y, r, k) {
+  if (FX.shock) spawnEnt({ x, y, r, k, t: 0.35, dead: false, update(dt) { this.t -= dt; if (this.t <= 0) this.dead = true; }, draw() { FX.shock(this); } });
+}
 function zigzag(x1, y1, x2, y2, amp) {
   const d = Math.hypot(x2 - x1, y2 - y1), n = Math.max(2, Math.round(d / 18)), pts = [{ x: x1, y: y1 }];
   for (let i = 1; i < n; i++) pts.push({ x: x1 + (x2 - x1) * i / n + rnd(-amp, amp), y: y1 + (y2 - y1) * i / n + rnd(-amp, amp) });
@@ -1757,7 +1762,7 @@ function skyImpact(s, x, y, mini, echo) {
     if (!mini && !echo && !e.dead && has(s, "burn1")) skyBurn(s, e, 3, 6 * dmgM(s));
     if (tp && !e.dead) teleportRoll(tp, e);
   }
-  ring(x, y, rad, TYPES.fire.color, big || echo ? 0.4 : 0.3); sfx(mini || echo ? "esplosione.piccola" : "esplosione.grande");
+  ring(x, y, rad, TYPES.fire.color, big || echo ? 0.4 : 0.3); sfx(mini || echo ? "esplosione.piccola" : "esplosione.grande"); shockFx(x, y, rad, mini && !big ? 0.5 : echo ? 0.7 : 1);
   if (mini || echo) return;
   const a = kOn(s, "kAero"); if (a) kShards(s, a, x, y);
   const splits = has(s, "split3") ? 9 : has(s, "split2") ? 6 : has(s, "split1") ? 3 : 0;
@@ -1848,7 +1853,7 @@ function disrFire(s) {
   const kL = kOn(s, "kLaser"), kB = kOn(s, "kBeam"), kA = kOn(s, "kAero");
   const ampMax = kB ? (has(kB, "amp3") ? 4 : has(kB, "amp2") ? 3 : 2) : 1;
   const lw = kL ? 8 * (has(kL, "wide") ? 2 : 1) : 0, ldps = kL ? 18 * dmgM(kL) * (has(kL, "sweep3") ? 2 : 1) : 0, ldb = kL && has(kL, "debuffdur") ? 1.5 : 1, ign = new Map();
-  spawnEnt({ y: t.y, t: dur, age: 0, acc: 0, amp: 1, lz: null, dead: false,
+  spawnEnt({ y: t.y, t: dur, age: 0, acc: 0, amp: 1, lz: null, grip, dead: false,
     update(dt) {
       this.age += dt; this.t -= dt;
       if (this.t <= 0) { this.dead = true; if (has(s, "blast")) disrBlast(this.y, hh, dmg * 3); busy(s, -1); return; }
@@ -1888,17 +1893,17 @@ function disrBlast(y, hh, d) {               // Esplosione finale: tutto il camp
   spawnEnt({ t: 0.35, dead: false, update(dt) { this.t -= dt; if (this.t <= 0) this.dead = true; },
     draw() { FX.disrBlast(this, y, hh); } });
 }
-function discharge(e, d) {
+function discharge(e, d, big) {   // big: seconda scarica della Doppia scarica (1.58.8, solo disegno: effetto più forte)
   damage(e, d, "force", false, "disr"); ring(e.x, e.y, e.def.r + 10, TYPES.force.color, 0.3);
   // 1.58.4 (solo disegno): in HD-2D con WebGL lo spazio implode sul nemico e poi esplode in un’onda (FX.discharge)
-  if (FX.discharge) spawnEnt({ x: e.x, y: e.y, r: e.def.r, t: 0.4, dead: false, update(dt) { this.t -= dt; if (this.t <= 0) this.dead = true; }, draw() { FX.discharge(this); } });
+  if (FX.discharge) spawnEnt({ x: e.x, y: e.y, r: e.def.r, t: 0.4, big: !!big, dead: false, update(dt) { this.t -= dt; if (this.t <= 0) this.dead = true; }, draw() { FX.discharge(this); } });
 }
 function destruction(s, e, dmg) {            // stack "distruzione": −10% danno inflitto, 5 s
   const max = has(s, "dst5") ? 5 : 3; reveal(e);   // la distruzione è uno stato del Disruption Drone
   e.destrT = 5 * statDur; e.destrN = Math.min(max, e.destrN + 1);
   if (e.destrN >= max && has(s, "dstB")) {
     e.destrN = 0; discharge(e, dmg * 3);
-    if (has(s, "dst3")) later(0.4, () => { if (!e.dead) discharge(e, dmg * 3); });
+    if (has(s, "dst3")) later(0.4, () => { if (!e.dead) discharge(e, dmg * 3, true); });
   }
 }
 // effetto del teletrasporto (1.58.3, solo disegno): in HD-2D il nemico si disgrega in pixel che volano all’arrivo e lo ricompongono (FX.teleport);
@@ -1940,7 +1945,7 @@ function aeroFire(s) {
 function aeroBoom(s, x, y, echo) {
   const st = aeroStats(s), f = echo ? 0.6 : 1, hit = [];
   for (const e of living()) if (edist(e, x, y) <= st.rad + e.def.r) { hit.push(e); damage(e, st.dmg * f, "physical", false, "aero"); knock(e, st.knock * f); }
-  ring(x, y, st.rad, TYPES.physical.color, 0.35); sfx("esplosione.piccola");
+  ring(x, y, st.rad, TYPES.physical.color, 0.35); sfx("esplosione.piccola"); shockFx(x, y, st.rad, f);
   if (echo) return;
   // combo (solo se il colpo prende qualcuno): Esplosioni a raggi (laser rotante), Colpi singolari (buco nero statico), Colpi fulminanti
   if (hit.length) {
@@ -1985,7 +1990,7 @@ function mine(s, x, y) {
     update(dt) {
       this.age += dt; if (this.age > 25) { this.dead = true; return; }
       for (const e of living()) if (edist(e, this.x, this.y) <= e.def.r + 16) {
-        this.dead = true; ring(this.x, this.y, 34, TYPES.physical.color, 0.3); sfx("esplosione.piccola");
+        this.dead = true; ring(this.x, this.y, 34, TYPES.physical.color, 0.3); sfx("esplosione.piccola"); shockFx(this.x, this.y, 34, 0.8);
         for (const f of living()) if (edist(f, this.x, this.y) <= 34 + f.def.r) {
           damage(f, st.dmg * 0.9 * mul, "physical", false, "aero"); if (has(s, "mineK")) knock(f, 14);
         }
@@ -2170,7 +2175,8 @@ function wheelFire(s) {
   if (!living().length) return false;
   const heat = has(s, "heat") ? 1.6 : 1, launch = { hit: new Set() };     // launch.hit: nemici colpiti da tutto il lancio (Raffreddamento)
   const dur = 5 * (1 + stdB(s, "dur", 0.3) * N(s, "dur")), rad = 55 * (1 + stdB(s, "rad", 0.3) * N(s, "rad")), dps = 20 * dmgM(s) * heat;
-  wheelDrone(s, s.x, s.y - 14, rnd(-2.4, -0.7), { mini: false, dur, rad, dps, launch });
+  // radN (1.58.8, solo disegno, Marco): una sfera di fuoco in più sul bordo dell’area per ogni pila di Fiamme più ampie
+  wheelDrone(s, s.x, s.y - 14, rnd(-2.4, -0.7), { mini: false, dur, rad, dps, launch, radN: N(s, "rad") });
   if (has(s, "mini1"))
     for (let i = 0; i < 2; i++) wheelDrone(s, s.x, s.y - 14, rnd(-2.6, -0.5), Object.assign(wheelMini(s), { launch }));
   return true;
@@ -2275,6 +2281,10 @@ function hiveShotFx(d, e, lvl, k, n) {
     },
     draw() { FX.hiveShot(this); } });
 }
+// Colpi di forza (1.58.8, solo disegno): in HD-2D un piccolo urto sul colpito, spinto verso l’alto (FX.forcePush); nella classica niente
+function pushFx(e, d) {
+  if (FX.forcePush) spawnEnt({ x: e.x, y: e.y + e.def.r * 0.5, r: e.def.r, t: 0.25, dead: false, update(dt) { this.t -= dt; if (this.t <= 0) this.dead = true; }, draw() { FX.forcePush(this); } });
+}
 function waveFx(x, y, ang, len) {
   spawnEnt({ t: 0.35, dead: false,
     update(dt) { this.t -= dt; if (this.t <= 0) this.dead = true; },
@@ -2319,13 +2329,13 @@ function hiveDrone(s, x, y, lvl, gen) {
           else if (this.ampE) this.amp = Math.min(bMax, this.amp + 0.7 * (clock - this.ampT));
           this.ampE = tg; this.ampT = clock;
           damage(tg, dmg * n * this.amp, "force", false, "hive");
-          if (has(s, "push")) knock(tg, 8);
+          if (has(s, "push")) { knock(tg, 8); pushFx(tg, this); }
           this.ray = { e: tg, t: 0.3 };
         } else
         for (let k = 0; k < n; k++) {                     // i proiettili extra cercano altri nemici vicini, altrimenti colpiscono lo stesso
           const e = k === 0 ? tg : (nearestTo(this.x, this.y, HIVE_RANGE + 30, hit) || tg);
           hit.add(e); damage(e, dmg, "force", false, "hive");
-          if (has(s, "push")) knock(e, 8);               // Colpi di forza
+          if (has(s, "push")) { knock(e, 8); pushFx(e, this); }   // Colpi di forza
           hiveShotFx(this, e, this.lvl, k, n);            // colpo visibile, diverso per livello del drone (solo disegno)
         }
       }
@@ -2540,6 +2550,7 @@ function vortex(s, pos, a, tg) {
         if (this.trav >= this.lim || this.y < 10 || this.x < 0 || this.x > W) { if (stat) this.still = statT; else return this.finish(); }
       } else { this.still -= dt; if (this.still <= 0) return this.finish(); }
       const len = this.lim, g = has(s, "grow") ? 1 + Math.min(1, this.trav / len) : 1;     // Collasso crescente: fino a ×2 a fine percorso
+      this.g = g;                                                                              // (1.58.8, solo disegno: il buco nero si vede crescere)
       const d = (this.trav < len && this.still < 0 ? dps : statDps) * g * dt;
       for (const e of living()) {
         const dx = this.x - e.x, dy = this.y - e.y, dd = Math.hypot(dx, dy);
@@ -4279,7 +4290,7 @@ resize();
    SALVATAGGIO: esporta e importa progressi e impostazioni
    File (JSON leggibile) oppure codice di testo "FD1:…" da copiare e incollare.
    ===================================================================== */
-const APP_VERSION = "1.58.7";
+const APP_VERSION = "1.58.8";
 const SAVE_GAME = "fortress-defense", SAVE_VERSION = 13, CODE_PREFIX = "FD1:";   // "fortress-defense" e "FD1:": nomi del primo nome del gioco, restano per i salvataggi già fatti (1.13.1)
 // versioni: 2: Sigilli, premi, nodi dell’albero, torrette equipaggiate · 3: equipaggiamento · 4: Sigilli maggiori · 5: blocchi (gear.lock, lk)
 // · 6: clearedEpic (livelli di Epica completati; dalle versioni precedenti si ricava dalle chiavi “e<N>” dei premi)
@@ -4420,6 +4431,9 @@ function bloomWarp(x, y, r, k, sw, pull) {
   if (BLOOM && BLOOM.ok && state === "play") BLOOM.warp(x, y, r, k, sw, pull);
 }
 // campo a fascia (1.58.0, Disruption Drone): y del centro, mezza altezza, forza 0–1
+function bloomGrip(y, hh, k) {   // 1.58.8: Campo attrattivo, lo spazio si stringe verso la riga centrale del campo
+  if (BLOOM && BLOOM.ok && state === "play" && BLOOM.grip) BLOOM.grip(y, hh, k, clock);
+}
 function bloomBand(y, hh, k) {
   if (BLOOM && BLOOM.ok && state === "play") BLOOM.band(y, hh, k, clock);
 }
