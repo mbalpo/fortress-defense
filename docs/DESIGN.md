@@ -460,6 +460,16 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
     **dondola** piano attorno al suo centro, circa ±8° (Marco: “al posto del quadrato … un effetto di dondolio”; provato e tolto un quadrato di luce che si allargava
     dal cubo), e la lettera pulsa. Ogni ranger col suo ritmo.
   **Ripiego**: in classica nessun effetto nuovo.
+- **Nuovi effetti a gruppi (dalla 1.58.13)** **[deciso]** (Marco, 18/12/2026, dall’elenco di Claude): “procedi a gruppi”, un blocco per gruppo. A (stati sui nemici) tutti;
+  B (nemici e boss) tutti, anche la morte dei nemici normali in versione leggera; C (cupola e partita) tutti; D: torretta che esce dal suolo (“mettere una botola visibile
+  sul terreno, in assenza di torrette, che si apre a metà quando compaiono”), torretta che sale di livello, rinculo del Railgun “anche a Sky Guard e Aeroblast, con
+  aggiunta di orientamento dei cannoni in base a dove sparano i colpi” (anche la parabola del Beam, la fionda della Firewheel, il generatore di buchi neri della
+  Gravity Vortex Gun e la Teslacoil; l’Hive “si potrebbe aprire in tre sezioni, due laterali e una dietro, per far uscire i droni”), polvere e bossoli del guardiano,
+  scintilla d’impatto dei suoi colpi; E (pacco regalo) tutti; F: cielo vivo, “ma sarebbe bello avere sfondi diversi per le modalità Epica e Planetaria”.
+  - **Gruppo A, stati sui nemici (1.58.13)**: solo disegno, in HD-2D, oltre alle icone; scelte di Claude, approvate con l’anteprima. **Rallentamento**: cristalli di brina
+    color lavanda (il viola dello stato) sul bordo del corpo che scintillano a turno, alito freddo che scende, luce leggera. **Paralisi**: 2-3 scintille gialle a zigzag
+    sul corpo, nuove 10 volte al secondo, luce che sfarfalla. **Vulnerabilità** e **indebolimento**: contorno tratteggiato del colore dello stato (rosso, grigio-azzurro)
+    che gira e pulsa, uno dentro l’altro se ci sono tutti e due. Anche sui giganti, in proporzione; niente durante il teletrasporto. In classica nessun effetto nuovo.
 
 - **Popup opzioni** **[deciso]** (Marco, 17/12/2026): nella schermata principale, accorpare tutte le opzioni di attivazione/disattivazione in una schermata che si apre a popup in sovraimpressione, con switch a lato del nome dell’opzione (o barra, nel caso del volume)
   Costruito nella 1.47.0 (`optionsScreen` in draw.js): pulsante “Opzioni” al posto della riga “Classica ⇄ · volume · Campioni” in fondo al menu (anche tasto O).

@@ -1218,9 +1218,53 @@ enemyBody = function enemyBody(e, c, look) {
 };
 function enemyBody0(e, c, look) {
   if (e.def.giant && e.cuts && look === "bigrock") { cutRock(e, c, look); return; }   // 1.58.11: pezzo della scissione = metà (quarto…) del meteorite
-  if (e.def.giant) { hdGiant(e, c, look); if (e.burnT > 0 && !tpGrab) foeFlames(e); return; }
+  if (e.def.giant) { hdGiant(e, c, look); if (e.burnT > 0 && !tpGrab) foeFlames(e); if (!tpGrab) foeStatus(e); return; }
   if (FOE_LAYERS[look] || CAMP_ROCKS.includes(look)) hdFoe(e, c, look); else baseEnemyBody(e, c, look);   // dalla 1.48.0 anche i nemici della campagna sono a strati
   if (e.burnT > 0 && !tpGrab) foeFlames(e);
+  if (!tpGrab) foeStatus(e);
+}
+// stati sul corpo dei nemici (1.58.13) [Claude], solo disegno, oltre alle icone: rallentamento = brina color lavanda (il viola dello stato) sul bordo
+// e un alito freddo che scende; paralisi = scintille gialle a zigzag che saltano sul corpo; vulnerabilità e indebolimento = contorno tratteggiato
+// del colore dello stato che pulsa e gira (rosso e grigio-azzurro). Pochi pixel per nemico: posizioni fisse per nemico, nessun oggetto nuovo
+function foeStatus(e) {
+  const r = e.def.giant && e.def.box ? Math.sqrt(e.def.box[0] * e.def.box[1]) : e.def.r, t = typeof clock === "number" ? clock : 0, sd = (e.x * 0.13 + (e.id || 0) * 1.7) % 6.283;
+  if (e.slowT > 0) {                             // brina: 6-12 cristalli a croce sul bordo, che scintillano a turno
+    const a = Math.min(1, e.slowT / 0.3), n = Math.min(12, 5 + Math.round(r / 4));
+    for (let k = 0; k < n; k++) {
+      const an = sd + k / n * 6.283 + hash2(k, 7) * 0.4, R = r * (0.82 + hash2(k, 9) * 0.2), x = e.x + Math.cos(an) * R, y = e.y + Math.sin(an) * R * 0.9;
+      const tw = 0.7 + 0.3 * Math.sin(t * 5 + k * 1.9), big = hash2(k, 11) > 0.4;
+      pxDot(x, y, "#ffffff", a);
+      for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) pxDot(x + u, y + v, "#ece2ff", a * tw);
+      if (big) { for (const [u, v] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) pxDot(x + u, y + v, "#c9a8ff", a * tw); for (const [u, v] of [[1, 1], [-1, -1], [1, -1], [-1, 1]]) pxDot(x + u, y + v, "#b07cff", a * tw * 0.7); }
+    }
+    for (let k = 0; k < 4; k++) {                 // alito freddo: pixel che scendono e svaniscono
+      const f = (t * 0.9 + k / 4 + sd) % 1, x = e.x + (hash2(k, 13) - 0.5) * r * 1.4, y = e.y + r * 0.6 + f * r * 0.9;
+      pxDot(x, y, "#ece2ff", a * 0.8 * (1 - f), 2);
+    }
+    ctx.globalAlpha = 1; light(e.x, e.y, r * 1.5, "#b07cff", 0.45 * a);
+  }
+  if (e.paraT > 0) {                             // paralisi: 2-3 scintille a zigzag, nuove 10 volte al secondo
+    const tick = Math.floor(t * 10), m = r >= 14 ? 3 : 2;
+    for (let k = 0; k < m; k++) {
+      const h = (q) => hash2(tick * 7 + k, q), an = h(1) * 6.283, x0 = e.x + Math.cos(an) * r * 0.9, y0 = e.y + Math.sin(an) * r * 0.9;
+      let x = x0, y = y0; const da = an + Math.PI + (h(2) - 0.5) * 1.2, L = r * (0.6 + h(3) * 0.6);
+      for (let j = 1; j <= 3; j++) {
+        const nx = x0 + Math.cos(da) * L * j / 3 + (h(4 + j) - 0.5) * r * 0.5, ny = y0 + Math.sin(da) * L * j / 3 + (h(8 + j) - 0.5) * r * 0.5;
+        pxLine(x, y, nx, ny, "#ffe14d", 1); pxLine(x + 1, y, nx + 1, ny, j === 2 ? "#ffffff" : "#fff3a0", 1); x = nx; y = ny;
+      }
+      pxDot(x0, y0, "#ffffff", 1);
+    }
+    ctx.globalAlpha = 1; light(e.x, e.y, r * 1.3, "#ffe14d", 0.3 + 0.2 * hash2(tick, 3));
+  }
+  const ring = (col, R, ph, sp) => {             // contorno tratteggiato che pulsa e gira
+    const N = Math.max(20, Math.round(R * 2.2)), al = 0.7 + 0.3 * Math.sin(t * 6 + ph), hi = mix(col, "#ffffff", 0.45);
+    for (let i = 0; i < N; i++) { if ((i + Math.floor(t * sp)) % 5 >= 3) continue; const an = i / N * 6.283 + t * 0.8 * (sp > 0 ? 1 : -1), cx = Math.cos(an), sy = Math.sin(an) * 0.92;
+      pxDot(e.x + cx * R, e.y + sy * R, hi, al); pxDot(e.x + cx * (R + 1), e.y + sy * (R + 1), col, al * 0.8); }
+    ctx.globalAlpha = 1; light(e.x, e.y, R * 1.2, col, 0.2 * al);
+  };
+  if (e.vulnT > 0) ring("#ff4d6d", r + 3, 0, 8);
+  if (e.weakT > 0) ring("#9fb6e0", r + (e.vulnT > 0 ? 7 : 3), 2, -6);
+  ctx.globalAlpha = 1;
 }
 // pezzi del meteorite (1.58.11, Marco: “le spaccature ne riproducano le due metà, e così via”): solo disegno, in HD-2D. Ogni pezzo ricorda i tagli
 // (cuts: asse e lato tenuto; prima verticale, poi orizzontale, a turno) e si disegna come il meteorite intero, ingrandito e spostato, ritagliato lungo

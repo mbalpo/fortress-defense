@@ -3,6 +3,16 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.58.13 — Gruppo A di effetti: stati sul corpo dei nemici
+
+- Nuovo elenco di effetti, deciso da Marco a gruppi (DESIGN.md § 6, “Nuovi effetti a gruppi”); questo è il gruppo A, approvato con l’anteprima.
+- `app/draw-hd2d.js`: `foeStatus` nuova, chiamata in `enemyBody0` dopo le fiamme (anche sui giganti): brina del rallentamento, scintille della paralisi,
+  contorni di vulnerabilità e indebolimento. Prova: la prima versione era troppo tenue (brina, scintille e contorni rinforzati).
+- Versione 1.58.13 (terzo numero: passo dello stesso blocco di lavoro). Nessuna regola cambia.
+- Test: `npm test` tutti verdi; `tests/v158.js` controlla che ogni stato si disegni, anche su un gigante, senza errori, e che in classica non ci sia niente.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (nessuna tessera nuova).
+- Checklist: aggiornata (versione 142): voce del gruppo A nel gruppo “Fuoco in shader (1.57)”.
+
 ## 1.58.12 — Quinto blocco di effetti: gusci, rigenerazione, colpi dell’Hive, eliche dei pacchi, aura dei ranger
 
 - Gli “Effetti rimasti” dell’elenco (Marco), ognuno con l’anteprima. DESIGN.md § 6, “Quinto blocco di effetti (1.58.12)”.

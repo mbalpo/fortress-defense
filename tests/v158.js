@@ -157,6 +157,22 @@ const blk12 = (gfx) => {
   console.log("effetti 1.58.12 HD-2D: scia del colpo", h.tr, "· scintilla all’arrivo", h.hit, "finisce", h.hitEnd, "· dondolio del cubo", +h.sw.toFixed(3), "max", +h.swMax.toFixed(3),
     "· classica: scintilla", c.hit, "dondolio", c.sw, "· errori", h.err + c.err, ok(h.tr >= 2 && h.tr <= 5 && h.hit && h.hitEnd && h.sw > 0.02 && h.swMax <= 0.14 && !c.hit && c.sw === 0 && !h.err && !c.err));
 }
+// 1.58.13: gruppo A, stati sul corpo dei nemici (brina, scintille, contorni), solo disegno in HD-2D: disegnati per ogni stato, sui nemici normali
+// e sui giganti, senza errori; in classica nessuno
+{
+  const run = (gfx) => {
+    const g = makeGame({ patch: (h) => GLI(P(hook(h), ["function foeStatus(e) {", "function foeStatus(e) { (window.__fs = window.__fs || []).push([e.slowT > 0, e.paraT > 0, e.vulnT > 0, e.weakT > 0, !!e.def.giant]);"])), settings: { graphics: gfx, bloom: false } }), X = g.win.__x;
+    g.key("Enter"); g.frame();
+    const mk = (x, ks, d) => { X.spawn({ enemy: "brute", x }); const e = X.enemies()[X.enemies().length - 1]; e.y = 300; e.hp = e.maxHp = 1e9; e.speed = 0; e.curSpeed = 0; if (d) e.def = Object.assign({}, e.def, d); return [e, ks]; };
+    const fs = [mk(40, ["slowT"]), mk(110, ["paraT"]), mk(180, ["vulnT"]), mk(250, ["weakT"]), mk(320, ["vulnT", "weakT"]), mk(180, ["slowT", "vulnT"], { giant: true, look: "bigrock", r: 60, type: "physical" })];
+    X.spawnEnt({ dead: false, update() { for (const [e, ks] of fs) { e.y = 300; for (const k of ks) e[k] = 1; } }, draw() {} });
+    for (let i = 0; i < 3; i++) g.frame(); g.win.__fs = []; g.frame();
+    const L = g.win.__fs; return { slow: L.some((v) => v[0]), para: L.some((v) => v[1]), vuln: L.some((v) => v[2]), weak: L.some((v) => v[3]), giant: L.some((v) => v[4] && v[0] && v[2]), n: L.length, err: g.errors.length };
+  };
+  const h = run("hd2d"), c = run("classic");
+  console.log("stati sul corpo (1.58.13) HD-2D: brina", h.slow, "scintille", h.para, "vulnerabilità", h.vuln, "indebolimento", h.weak, "gigante", h.giant, "· classica", c.n, "· errori", h.err + c.err,
+    ok(h.slow && h.para && h.vuln && h.weak && h.giant && c.n === 0 && !h.err && !c.err));
+}
 // 1.58.8: blocco di effetti (solo disegno, HD-2D con WebGL): Doppia scarica più forte, Campo attrattivo (stretta), Collasso crescente,
 // 1.58.10: boss giganti (meteorite: fiamme sul contorno della roccia, calore; raggio del Prisma: calore e una sola onda; disco: risucchio locale piccolo),
 // nemici maggiori (lente del Riflesso, increspatura dell’immunità, calore dei cavi), barriera (gas, bordo delle abilità, urto sulla cupola),
