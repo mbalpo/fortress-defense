@@ -378,6 +378,10 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
   (anche senza WebGL; anche con Campo più alto). **Campo laser** con WebGL: l’aria tremola attorno al raggio, irregolare, fino a 2 pixel sulla linea e
   niente verso i margini **[Claude]**. Ondeggiamento del campo e calore si fermano a 22–30 px dai lati dello schermo, così le colonne dei droni restano dritte.
   Grafica classica invariata.
+- **Campo amplificato (1.58.6)** **[deciso]** (Marco, 18/12/2026: “passa anche il Campo amplificato”). Prima non si distingueva dal campo normale.
+  In HD-2D, quando il danno sale (combo con il Beam): impulsi color Energy con il cuore bianco partono dai droni e si incontrano al centro, più veloci e
+  più numerosi man mano che sale; la fascia prende una tinta Energy e una luce al centro che cresce **[Claude]**. Con WebGL l’ondeggiamento del campo cresce
+  con l’amplificazione, fino al doppio (gli impulsi diventano zig-zag). Grafica classica invariata.
   - **A pixel del gioco**: lo spostamento si calcola al centro di ogni pixel del gioco e si arrotonda a pixel interi, così la deformazione va a scalini.
   - **L’HUD non si deforma**: in alto fino a 56–76 px, in basso da 572–584 px (etichette delle torrette, Cupola).
   **Ripiego**: in classica, senza WebGL o col contesto perso, le fiamme a pixel della 1.54.0 (scia), della 1.47.0 (fiammata) e di prima (Area infuocata); il catalogo grafico, fatto in Node

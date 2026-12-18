@@ -3,6 +3,16 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.58.6 — Campo amplificato del Disruption Drone
+
+- Richiesta di Marco (DESIGN.md § 6, “Campo amplificato”): in HD-2D il campo mostra quanto è amplificato: impulsi color Energy dai droni al centro, tinta
+  e luce che crescono; con WebGL l’ondeggiamento cresce fino al doppio.
+- `app/draw-hd2d.js`: `disrField` legge `amp` (stato del campo, già usato dal danno). Scelte di Claude.
+- Versione 1.58.6 (terzo numero: passo dello stesso blocco). Nessuna regola cambia.
+- Test: `npm test` tutti verdi; `tests/v158.js` controlla anche la forza della fascia con l’amplificazione (1 → 2 → 4). Prova nel browser con WebGL vero.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (la scena del campo non è amplificata: invariata).
+- Checklist: aggiornata (versione 135): voce del Campo amplificato nel gruppo “Fuoco in shader (1.57)”.
+
 ## 1.58.5 — Campo del Disruption Drone: droni che si aprono, calore del Campo laser
 
 - Richieste di Marco (DESIGN.md § 6, “Campo del Disruption Drone e Campo laser”): in HD-2D niente bordo tratteggiato e droni che si aprono in altezza

@@ -60,6 +60,10 @@ const vortexAt = (X, o) => X.spawnEnt(Object.assign({ spin: 0, dead: false, upda
   { const Hz = spyOn(B, "haze"), mk = (lz) => { const o = { y: 450, t: 5, age: 1, lz, dead: false, update() {}, draw() { X.FX.disrField(this, 180, 560, 21); } }; X.spawnEnt(o); Hz.length = 0; g.frame(); o.dead = true; return Hz.filter((a) => a[0] === 450).length; };
     const no = mk(null), si = mk({ segs: [{ x1: 14, y1: 450, x2: 346, y2: 450 }], w: 8 });
     console.log("Campo laser: calore attorno al raggio", si, "· campo senza laser", no, ok(si === 1 && no === 0)); }
+  // 1.58.6: Campo amplificato, la fascia vibra di più col danno (fino al doppio)
+  { const amp = (a) => { const o = { y: 470, t: 5, age: 1, amp: a, dead: false, update() {}, draw() { X.FX.disrField(this, 180, 560, 21); } }; X.spawnEnt(o); Bd.length = 0; g.frame(); o.dead = true; const b = Bd.find((v) => v[0] === 470); return b ? b[2] : 0; };
+    const a1 = amp(1), a2 = amp(2), a4 = amp(4);
+    console.log("Campo amplificato: forza della fascia", [a1, a2, a4].map((v) => +v.toFixed(2)).join(" → "), ok(a1 > 0.9 && a2 > a1 && a4 > a2 && a4 <= 2)); }
   X.spawnEnt({ x: 0, y: 330, t: 5, age: 0.1, dead: false, update() {}, draw() { X.FX.disrField(this, 180, 560, 21); } });
   Bd.length = 0; g.frame();
   console.log("campo ancora in formazione (droni in volo): nessuna fascia per lui", Bd.filter((a) => a[0] === 330).length, ok(!Bd.some((a) => a[0] === 330)));

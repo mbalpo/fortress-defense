@@ -1535,7 +1535,20 @@ Object.assign(FX, {
       for (let yy = o.y - hh + off; yy < o.y + hh; yy += 6) ctx.fillRect(0, Math.round(yy / FXP) * FXP, W, FXP);   // righe che scorrono
       ctx.globalAlpha = 1;
       for (let xx = 30; xx < W; xx += 75) light(xx, o.y, hh * 2.2, c, 0.35 * f);
-      if (typeof bloomBand === "function") bloomBand(o.y, hh, f);   // 1.58.0 [Claude]: con la composizione WebGL l’immagine ondeggia dentro il campo
+      const amp = o.amp || 1;                    // Campo amplificato (combo Beam, 1.58.6) [Claude]: più il danno sale, più il campo vibra e pulsa
+      if (amp > 1.01) {
+        const q = clamp((amp - 1) / 3, 0, 1), ec = TYPES.energy.color, sp = 90 + 60 * amp;
+        ctx.globalAlpha = (0.06 + 0.1 * q) * f; ctx.fillStyle = ec; ctx.fillRect(0, o.y - hh, W, hh * 2);
+        for (let i = 0; i < 2 + Math.floor(amp); i++) {   // impulsi che partono dai droni e si incontrano al centro
+          const u = ((o.age * sp / (W / 2 - 14)) + i / (2 + Math.floor(amp))) % 1, dx = 14 + u * (W / 2 - 14);
+          for (const xx of [dx, W - dx]) {
+            ctx.globalAlpha = f * (0.35 + 0.5 * q) * (1 - u * 0.6); ctx.fillStyle = ec; ctx.fillRect(Math.round(xx) - 1, Math.round(o.y - hh + 2), 2, Math.round(hh * 2 - 4));
+            ctx.fillStyle = "#ffffff"; ctx.fillRect(Math.round(xx), Math.round(o.y - hh * 0.6), 1, Math.round(hh * 1.2));
+          }
+        }
+        ctx.globalAlpha = 1; light(W / 2, o.y, hh * 2.5, ec, 0.3 * q * f);
+      }
+      if (typeof bloomBand === "function") bloomBand(o.y, hh, f * Math.min(2, 1 + 0.4 * (amp - 1)));   // 1.58.0 [Claude]: con la composizione WebGL l’immagine ondeggia dentro il campo (1.58.6: più forte amplificato)
       if (o.lz && typeof bloomHaze === "function") bloomHaze(o.y, hh, f);   // 1.58.5 [Claude]: Campo laser, l’aria tremola forte attorno al raggio e sfuma verso i lati del campo
     }
     const op = k >= 1 ? Math.min(clamp((o.age - 0.4) / 0.2, 0, 1), clamp(o.t / 0.3, 0, 1)) : 0, ez = op * op * (3 - 2 * op);
