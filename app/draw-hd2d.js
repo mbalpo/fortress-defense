@@ -1208,8 +1208,22 @@ orbitRing = function orbitRing(x, y, rx, ry, c, t) {   // HD-2D: anello a pixel,
   for (let k = 0; k < 3; k++) { const an = t * 2.2 + k * 2.0944, s = Math.sin(an); pxDot(x + Math.cos(an) * rx, y + s * ry, s > 0 ? "#ffffff" : c, s > 0 ? 1 : 0.5); }
   ctx.globalAlpha = 1; light(x, y, rx * 0.6, c, 0.25);
 };
+// disegna fn con tutta l’opacità moltiplicata per K (1.58.14, immagini fantasma della Saetta); senza un contesto vero (test) non disegna
+function withAlpha(K, fn) {
+  const D = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(ctx), "globalAlpha"); if (!D || !D.set) return;
+  const a0 = D.get.call(ctx);
+  Object.defineProperty(ctx, "globalAlpha", { configurable: true, get() { return D.get.call(ctx) / K; }, set(v) { D.set.call(ctx, v * K); } });
+  D.set.call(ctx, a0 * K);
+  try { fn(); } finally { delete ctx.globalAlpha; D.set.call(ctx, a0); }
+}
 enemyBody = function enemyBody(e, c, look) {
   if (e.tpHide > 0) return;                      // 1.58.3: in viaggio come pixel (FX.teleport)
+  if (e.dashT > 0 && !e.def.giant) {             // 1.58.14 [Claude]: Saetta, durante lo scatto tre immagini fantasma sopra di lei e strisce di velocità
+    const y0 = e.y, r = e.def.r, tc = TYPES[e.def.type].color;
+    for (let k = 3; k >= 1; k--) { e.y = y0 - k * r * 0.9; try { withAlpha(0.7 - k * 0.17, () => enemyBody0(e, c, look)); } finally { e.y = y0; } }
+    for (let i = -2; i <= 2; i++) { const x = e.x + i * r * 0.35, L = r * (1.6 + hash2(i + 5, Math.floor(clock * 20)) * 1.2); pxLine(x, y0 - r * 0.5, x, y0 - r * 0.5 - L, i ? tc : "#ffffff", 0.7 - Math.abs(i) * 0.15); }
+    ctx.globalAlpha = 1;
+  }
   if (e.slide && typeof clock === "number" && clock - e.slide.at < (e.slide.d || 0.3)) {   // 1.58.11: pezzo della scissione o alato che scivola al suo posto (solo disegno, 0,3 s o d)
     const k = 1 - (clock - e.slide.at) / (e.slide.d || 0.3), x0 = e.x, y0 = e.y; e.x += e.slide.dx * k * k; e.y += (e.slide.dy || 0) * k * k;
     try { enemyBody0(e, c, look); } finally { e.x = x0; e.y = y0; } return;
@@ -1222,6 +1236,25 @@ function enemyBody0(e, c, look) {
   if (FOE_LAYERS[look] || CAMP_ROCKS.includes(look)) hdFoe(e, c, look); else baseEnemyBody(e, c, look);   // dalla 1.48.0 anche i nemici della campagna sono a strati
   if (e.burnT > 0 && !tpGrab) foeFlames(e);
   if (!tpGrab) foeStatus(e);
+  if (!tpGrab) foeExtra(e);
+}
+// 1.58.14 [Claude], solo disegno: Spettro invisibile = lente che piega lo sfondo dove passa (con WebGL); Kamikaze vicino alla cupola = lampeggia
+// di rosso, sempre più veloce man mano che si avvicina (contorno a pixel e luce)
+function foeExtra(e) {
+  const r = e.def.r, t = typeof clock === "number" ? clock : 0;
+  if (e.invis && typeof bloomWarp === "function") bloomWarp(e.x, e.y, r * 1.7, 0.6, 0.18 * Math.sin(t * 2.2 + (e.phase || 0)), 0.3);
+  if (e.def.special === "kami" && typeof DOME === "object") {
+    const k = Math.hypot((e.x - DOME.cx) / (DOME.rx + r), (e.y - DOME.cy) / (DOME.ry + r)), q = clamp((2.6 - k) / 1.6, 0, 1);
+    if (q > 0) {
+      e.fxBl = (e.fxBl || 0) + (1 / 60) * (2 + q * 12);   // fase del lampeggio: accelera vicino alla cupola
+      const on = (e.fxBl % 1) < 0.45;
+      if (on) {
+        const N = Math.round(r * 7); for (let i = 0; i < N; i++) { const an = i / N * 6.283; pxDot(e.x + Math.cos(an) * (r + 1), e.y + Math.sin(an) * (r + 1), i % 3 ? "#ff3b3b" : "#ffd0d0", 0.95); }
+        ctx.globalAlpha = 1; light(e.x, e.y, r * (1.6 + q), "#ff3b3b", 0.3 + 0.3 * q);
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
 }
 // stati sul corpo dei nemici (1.58.13) [Claude], solo disegno, oltre alle icone: rallentamento = brina color lavanda (il viola dello stato) sul bordo
 // e un alito freddo che scende; paralisi = scintille gialle a zigzag che saltano sul corpo; vulnerabilità e indebolimento = contorno tratteggiato
@@ -1792,6 +1825,68 @@ Object.assign(FX, {
       for (let d = 1; d <= 2 + o.lvl; d++) for (const [ux, uy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) pxDot(x0 + ux * d, y0 + uy * d, d < 2 ? "#ffffff" : c, k);
       ctx.globalAlpha = 1; light(x0, y0, 10 + o.lvl * 3, c, 0.7 * k); }
     ctx.globalAlpha = 1;
+  },
+  // ingresso dei boss (1.58.14) [Claude]: i giganti escono dall’iperspazio sotto l’HUD (stelle che si stirano verso il punto d’arrivo, lampo e lente,
+  // poi strisce di velocità sopra lo scafo mentre entra); gli altri boss e i mini-boss, quando si affacciano, si materializzano: scintille del tipo che convergono sul corpo e lampo
+  warpIn(o) {
+    const e = o.e, t = o.t, x = e.x, c = TYPES[e.adT || e.def.type].color, P = ramp(c), Y0 = 84;   // sotto l’HUD: è lì che i nemici diventano visibili
+    if (o.giant) {
+      const w = e.def.box ? e.def.box[0] : e.def.r, h = e.def.box ? e.def.box[1] : e.def.r;
+      if (t < 0.4) {                               // stelle stirate che convergono
+        const q = t / 0.4;
+        for (let k = 0; k < 18; k++) { const an = hash2(k, 3) * 6.283, R0 = 60 + hash2(k, 5) * 120, R = R0 * (1 - q), L = 6 + q * 30;
+          pxLine(x + Math.cos(an) * R, Y0 + Math.sin(an) * R * 0.6, x + Math.cos(an) * (R + L), Y0 + Math.sin(an) * (R + L) * 0.6, k % 3 ? "#bcd6ff" : "#ffffff", 0.4 + 0.6 * q); }
+      } else if (t < 0.75) {                       // lampo: riga di luce larga e lente
+        const q = 1 - (t - 0.4) / 0.35, L = w * 2.2 * (1.2 - q * 0.4);
+        for (let i = -L; i <= L; i += 2) pxDot(x + i, Y0, Math.abs(i) < L * 0.3 ? "#ffffff" : "#bcd6ff", q * (1 - Math.abs(i) / L), 2);
+        for (let i = -L * 0.25; i <= L * 0.25; i += 2) pxDot(x, Y0 + i * 0.5, "#ffffff", q * (1 - Math.abs(i) / (L * 0.25)), 2);
+        ctx.globalAlpha = 1; light(x, Y0, w * 1.6, "#bcd6ff", 0.9 * q);
+        if (typeof bloomWarp === "function") bloomWarp(x, Y0, w * 1.3, 0.8 * q, 0, -0.6 * q);
+      }
+      if (t > 0.4) {                               // strisce di velocità sopra lo scafo finché entra
+        const q = Math.min(1, (t - 0.4) / 0.2) * Math.max(0, 1 - (t - 1.6) / 0.6), top = e.y - h;
+        for (let k = 0; k < 12; k++) { const u = (hash2(k, 9) - 0.5) * 2 * w * 0.9, L = 20 + hash2(k, Math.floor(t * 14)) * 50;
+          pxLine(x + u, top - 2, x + u, Math.max(70, top - 2 - L), k % 4 ? P[5] : "#ffffff", 0.7 * q); }
+      }
+    } else {                                       // boss e mini-boss: quando si affaccia sotto l’HUD, scintille che convergono e lampo
+      if (o.t0 == null) { if (e.y + e.def.r * 0.3 < Y0 - 12) return; o.t0 = t; }
+      const s = t - o.t0, r = e.def.r; if (s > 0.9) return;
+      const q = s / 0.9, R = r * (2.6 - 1.4 * q), y = e.y;   // senza anello (Marco: “togli i cerchi”): scintille del tipo che convergono a scie sul corpo
+      for (let k = 0; k < 16; k++) { const f = (s * 2 + hash2(k, 8)) % 1, an = hash2(k, 4) * 6.283, d = R * (0.6 + hash2(k, 5) * 0.8) * (1 - f), L = 3 + 5 * (1 - f);
+        const px = x + Math.cos(an) * d, py = y + Math.sin(an) * d; pxLine(px, py, px + Math.cos(an) * L, py + Math.sin(an) * L, k % 3 ? P[5] : "#ffffff", (1 - q) * (0.4 + 0.6 * f)); }
+      if (q > 0.75) { const k = (q - 0.75) / 0.25; ctx.globalAlpha = 1; light(x, y, r * 2.5, "#ffffff", 0.7 * (1 - k)); }
+      ctx.globalAlpha = 1; light(x, y, r * 2, c, 0.6 * (1 - q));
+    }
+    ctx.globalAlpha = 1;
+  },
+  // morte dei nemici normali, versione leggera (1.58.14, Marco l’aveva esclusa per le prestazioni, poi “B tutti”): lampo bianco e 6 pixel del tipo, 0,28 s
+  foePop(o) {
+    const q = 1 - o.t / 0.28, r = o.r;
+    if (q < 0.35) { const k = 1 - q / 0.35, R = 3 + q * r * 2.4; for (let u = -R; u <= R; u += 2) for (let v = -R; v <= R; v += 2) if (u * u + v * v <= R * R) pxDot(o.x + u, o.y + v, "#ffffff", k * 0.85, 2); }
+    for (let k = 0; k < 6; k++) { const an = k / 6 * 6.283 + (hash2(k, Math.round(o.x)) - 0.5) * 1.2, d = r * 0.5 + q * r * (1 + hash2(k, Math.round(o.y)) * 1.6); pxDot(o.x + Math.cos(an) * d, o.y + Math.sin(an) * d + q * q * 6, k % 2 ? o.c : "#ffffff", 1 - q, 2); }
+    ctx.globalAlpha = 1; light(o.x, o.y, r * 2.2, o.c, 0.6 * (1 - q));
+  },
+  // Cristallo maggiore (1.58.14): cambiando resistenza la vecchia pelle si spezza in 22 schegge sparse del colore di prima che volano via e cadono
+  adaptShed(o) {
+    const q = 1 - o.t / 0.7, r = o.r, x = o.e ? o.e.x : o.x, y = o.e ? o.e.y : o.y, P = ramp(o.c);
+    for (let k = 0; k < 22; k++) {
+      const an = hash2(k, 2) * 6.283, sp = r * (0.4 + hash2(k, 6) * 1.8), d = r * (0.15 + hash2(k, 3) * 0.8) + q * sp, yy = y + Math.sin(an) * d + q * q * r * 1.2;
+      const xx = x + Math.cos(an) * d, col = k % 3 === 0 ? "#ffffff" : k % 2 ? P[5] : P[3];
+      pxDot(xx, yy, col, Math.min(1, 1.4 * (1 - q)), 2); pxDot(xx - Math.cos(an) * 2, yy - Math.sin(an) * 2, P[4], (1 - q) * 0.9, 2);
+    }
+    ctx.globalAlpha = 1; light(x, y, r * 2, o.c, 0.6 * (1 - q));
+  },
+  // Ammiraglia (1.58.14): scia degli intercettori (ultime posizioni nel disegno, o.fxTr) e scoppio dell’intercettazione
+  interceptTrail(o) {
+    const T = o.fxTr || (o.fxTr = []); T.unshift({ x: o.x, y: o.y }); if (T.length > 9) T.pop();
+    for (let i = 1; i < T.length; i++) { const f = i / T.length; pxLine(T[i - 1].x, T[i - 1].y, T[i].x, T[i].y, i < 3 ? "#ffd0d6" : i < 5 ? "#ff4d6a" : "#6a6a80", 0.85 * (1 - f)); }
+    ctx.globalAlpha = 1;
+  },
+  interceptHit(o) {
+    const q = 1 - o.t / 0.3;
+    for (let k = 0; k < 8; k++) { const an = k / 8 * 6.283 + (hash2(k, 1) - 0.5) * 0.8, d = 2 + q * (6 + hash2(k, 2) * 10); pxDot(o.x + Math.cos(an) * d, o.y + Math.sin(an) * d, k % 2 ? "#ffffff" : "#ff4d6a", 1 - q, 2); }
+    if (q < 0.4) { const k = 1 - q / 0.4; for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) pxDot(o.x + u * 2, o.y + v * 2, "#ffffff", k * (u && v ? 0.5 : 1), 2); }
+    ctx.globalAlpha = 1; light(o.x, o.y, 18, "#ff4d6a", 0.8 * (1 - q));
   },
   // Hive · scintilla dove arriva il colpo (1.58.12) [Claude]: quattro-otto scintille a pixel che rimbalzano indietro, un anellino e la luce del livello
   hiveHit(o) {

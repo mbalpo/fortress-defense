@@ -3,6 +3,20 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.58.14 — Gruppo B di effetti: nemici e boss
+
+- Gruppo B dell’elenco deciso da Marco (DESIGN.md § 6, “Nuovi effetti a gruppi”), approvato con l’anteprima.
+- `app/index.html` (solo disegno, entità create solo se esiste l’effetto, cioè in HD-2D): `spawn` (ingresso dei boss, `FX.warpIn`), `onDeath` (`FX.foePop`),
+  `adaptShift` (`FX.adaptShed`), intercettori (`FX.interceptTrail`, `FX.interceptHit`). `app/draw-hd2d.js`: le cinque voci `FX` nuove, `foeExtra` (lente dello Spettro,
+  lampeggio del Kamikaze), immagini fantasma della Saetta nello scatto (`withAlpha`).
+  Prove: ingressi prima in cima allo schermo (coperti dall’HUD, spostati sotto); anello del mini-boss, anello della pelle e scoppi in tondo (tolti, Marco: “togli i cerchi”);
+  immagini fantasma prima troppo tenui.
+- Versione 1.58.14 (terzo numero: passo dello stesso blocco di lavoro). Nessuna regola cambia.
+- Test: `npm test` tutti verdi; `tests/v158.js` controlla l’ingresso del boss, la morte leggera, la pelle del Cristallo, scia e scoppio degli intercettori, lo Spettro
+  e che in classica non nasca nessuna entità nuova.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (tessere nuove `fx:warpIn`, `fx:foePop`, `fx:adaptShed`, `fx:interceptTrail`, `fx:interceptHit`).
+- Checklist: aggiornata (versione 143): voce del gruppo B nel gruppo “Fuoco in shader (1.57)”.
+
 ## 1.58.13 — Gruppo A di effetti: stati sul corpo dei nemici
 
 - Nuovo elenco di effetti, deciso da Marco a gruppi (DESIGN.md § 6, “Nuovi effetti a gruppi”); questo è il gruppo A, approvato con l’anteprima.

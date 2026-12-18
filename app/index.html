@@ -1618,6 +1618,8 @@ function absorbFx(e) {                          // lampo di assorbimento in un p
   if (FX.absorbPull) spawnEnt({ x, y, t: 0.3, seed: Math.random() * 6.28, dead: false, update(dt) { this.t -= dt; if (this.t <= 0) this.dead = true; }, draw() { FX.absorbPull(this); } });
 }
 function onDeath(e) {
+  // 1.58.14, solo disegno (morte dei nemici normali, versione leggera): in HD-2D un lampo e pochi pixel del tipo (FX.foePop); i boss hanno bossBoom
+  if (!e.boss && FX.foePop) spawnEnt({ x: e.x, y: e.y, r: e.def.r, c: TYPES[e.def.type].color, t: 0.28, dead: false, update(dt) { this.t -= dt; if (this.t <= 0) this.dead = true; }, draw() { FX.foePop(this); } });
   if (e.def.special === "husk") shells.push({ x: e.x, y: e.y, r: e.def.r + 3, t: SPECIAL.husk, max: SPECIAL.husk });   // speciale physical: guscio invincibile
   if (e.burnT > 0 && e.skyBurnT > 0 && e.skyBurnS && has(e.skyBurnS, "burn3")) { const s = e.skyBurnS, x = e.x, y = e.y; later(0.05, () => skyCombust(s, x, y)); }
 }
@@ -3655,10 +3657,14 @@ function interceptor(x, y) {
       }
       const v = tg || this.age > 0.3 ? sp : 60;    // senza bersaglio esce piano dallo scafo
       this.x += Math.cos(this.a) * v * dt; this.y += Math.sin(this.a) * v * dt;
-      if (tg && dist(tg.x, tg.y, this.x, this.y) < 12) { tg.dead = true; this.dead = true; ring(this.x, this.y, 12, "#ff4d6a", 0.25); sfx("gigante.intercetta"); }
+      if (tg && dist(tg.x, tg.y, this.x, this.y) < 12) {
+        tg.dead = true; this.dead = true; ring(this.x, this.y, 12, "#ff4d6a", 0.25); sfx("gigante.intercetta");
+        // 1.58.14, solo disegno: in HD-2D piccolo scoppio dell’intercettazione (FX.interceptHit)
+        if (FX.interceptHit) spawnEnt({ x: this.x, y: this.y, t: 0.3, dead: false, update(dt) { this.t -= dt; if (this.t <= 0) this.dead = true; }, draw() { FX.interceptHit(this); } });
+      }
       if (this.y > GROUND_Y || this.y < -40 || this.x < -20 || this.x > W + 20) this.dead = true;
     },
-    draw() { FX.missile(this, true); } });
+    draw() { if (FX.interceptTrail) FX.interceptTrail(this); FX.missile(this, true); } });   // 1.58.14: in HD-2D con la scia
 }
 // energy: raggio verticale lungo il 25% dello schermo dal bordo inferiore del prisma; prima un avviso, poi colpisce la cupola se la raggiunge
 function prismRay(e, x) {
@@ -3704,6 +3710,8 @@ function adaptShift(e) {
   for (const t of TYPE_KEYS) { const v = e.adAcc[t] || 0; if (v > bv) { bv = v; best = t; tie = false; } else if (v > 0 && v === bv) tie = true; }
   e.adAcc = {};
   if (!best || tie || best === (e.adT || e.def.type)) return;
+  // 1.58.14, solo disegno: in HD-2D la vecchia pelle si spezza in schegge del colore di prima (FX.adaptShed)
+  if (FX.adaptShed) spawnEnt({ e, x: e.x, y: e.y, r: e.def.r, c: TYPES[e.adT || e.def.type].color, t: 0.7, dead: false, update(dt) { this.t -= dt; if (this.t <= 0) this.dead = true; }, draw() { FX.adaptShed(this); } });
   e.adT = best; e.res = RESIST[best]; ring(e.x, e.y, e.def.r + 12, TYPES[best].color, 0.45); sfx("maggiore.adattamento");
 }
 // Riflesso maggiore: nemici validi per le sfere (tutti gli altri in campo); la sfera va su quello con più vita
@@ -3793,6 +3801,8 @@ function spawn(q) {
     ...(d.major === "adapt" ? { adAcc: {}, adN: 0 } : d.major === "regen" ? { rgTg: [], rgCd: MAJ.regenEvery } : d.major === "deflect" ? { dfAcc: 0, dfCd: 0 } : {}),   // mini-boss maggiori (1.23.0)
   });
   if (d.boss) sfx(d.final ? "boss.arrivo" : "miniboss.arrivo");
+  // 1.58.14, solo disegno: in HD-2D i boss giganti escono dall’iperspazio e gli altri boss e mini-boss si materializzano quando si affacciano sotto l’HUD (FX.warpIn; l’entità aspetta fino a 8 s)
+  if (d.boss && FX.warpIn) { const e = enemies[enemies.length - 1]; spawnEnt({ e, giant: !!d.giant, t: 0, T: d.giant ? 2.2 : 8, dead: false, update(dt) { this.t += dt; if (this.t >= this.T) this.dead = true; }, draw() { FX.warpIn(this); } }); }
 }
 
 // speciale fire (kamikaze): alla cupola un colpo da danno × (1 + kamiK × vita rimasta ÷ vita massima), poi muore (senza ricompense)
@@ -4325,7 +4335,7 @@ resize();
    SALVATAGGIO: esporta e importa progressi e impostazioni
    File (JSON leggibile) oppure codice di testo "FD1:…" da copiare e incollare.
    ===================================================================== */
-const APP_VERSION = "1.58.13";
+const APP_VERSION = "1.58.14";
 const SAVE_GAME = "fortress-defense", SAVE_VERSION = 13, CODE_PREFIX = "FD1:";   // "fortress-defense" e "FD1:": nomi del primo nome del gioco, restano per i salvataggi già fatti (1.13.1)
 // versioni: 2: Sigilli, premi, nodi dell’albero, torrette equipaggiate · 3: equipaggiamento · 4: Sigilli maggiori · 5: blocchi (gear.lock, lk)
 // · 6: clearedEpic (livelli di Epica completati; dalle versioni precedenti si ricava dalle chiavi “e<N>” dei premi)

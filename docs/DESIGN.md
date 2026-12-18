@@ -470,6 +470,13 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
     color lavanda (il viola dello stato) sul bordo del corpo che scintillano a turno, alito freddo che scende, luce leggera. **Paralisi**: 2-3 scintille gialle a zigzag
     sul corpo, nuove 10 volte al secondo, luce che sfarfalla. **Vulnerabilità** e **indebolimento**: contorno tratteggiato del colore dello stato (rosso, grigio-azzurro)
     che gira e pulsa, uno dentro l’altro se ci sono tutti e due. Anche sui giganti, in proporzione; niente durante il teletrasporto. In classica nessun effetto nuovo.
+  - **Gruppo B, nemici e boss (1.58.14)**: solo disegno, in HD-2D; scelte di Claude, approvate con l’anteprima. **Boss giganti**: escono dall’iperspazio appena sotto l’HUD
+    (stelle che si stirano verso il punto d’arrivo, lampo a croce con lente, strisce di velocità sopra lo scafo mentre entra). **Altri boss e mini-boss**: quando si affacciano
+    sotto l’HUD si materializzano, scintille del tipo che convergono a scie sul corpo e lampo (provato e tolto un anello, Marco: “togli i cerchi”; il portale in cima allo
+    schermo non si vedrebbe, sotto l’HUD). **Spettro invisibile**: lente che piega lo sfondo dove passa (con WebGL). **Saetta**: tre immagini fantasma e strisce durante lo scatto.
+    **Kamikaze**: vicino alla cupola lampeggia di rosso, sempre più veloce. **Cristallo maggiore**: cambiando resistenza la vecchia pelle si spezza in schegge sparse
+    del colore di prima. **Ammiraglia**: scia degli intercettori e scoppio dell’intercettazione. **Morte dei nemici normali, versione leggera**: lampo bianco e 6 pixel del tipo
+    per 0,28 s (un’entità piccola per nemico). Niente cerchi negli scoppi (Marco). In classica nessun effetto nuovo.
 
 - **Popup opzioni** **[deciso]** (Marco, 17/12/2026): nella schermata principale, accorpare tutte le opzioni di attivazione/disattivazione in una schermata che si apre a popup in sovraimpressione, con switch a lato del nome dell’opzione (o barra, nel caso del volume)
   Costruito nella 1.47.0 (`optionsScreen` in draw.js): pulsante “Opzioni” al posto della riga “Classica ⇄ · volume · Campioni” in fondo al menu (anche tasto O).

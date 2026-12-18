@@ -157,6 +157,29 @@ const blk12 = (gfx) => {
   console.log("effetti 1.58.12 HD-2D: scia del colpo", h.tr, "· scintilla all’arrivo", h.hit, "finisce", h.hitEnd, "· dondolio del cubo", +h.sw.toFixed(3), "max", +h.swMax.toFixed(3),
     "· classica: scintilla", c.hit, "dondolio", c.sw, "· errori", h.err + c.err, ok(h.tr >= 2 && h.tr <= 5 && h.hit && h.hitEnd && h.sw > 0.02 && h.swMax <= 0.14 && !c.hit && c.sw === 0 && !h.err && !c.err));
 }
+// 1.58.14: gruppo B (solo disegno, HD-2D): ingresso dei boss (FX.warpIn), morte leggera dei nemici normali (FX.foePop), pelle del Cristallo maggiore
+// (FX.adaptShed), scia e scoppio degli intercettori, lente dello Spettro e lampeggio del Kamikaze (foeExtra); in classica nessuna entità nuova
+{
+  const run = (gfx) => {
+    const g = makeGame({ patch: (h) => GLI(P(hook(h), ["cv, tpFx, spawn,", "cv, tpFx, onDeath, adaptShift, interceptor, spawn,"], ["function foeExtra(e) {", "function foeExtra(e) { (window.__fe = window.__fe || []).push(!!e.invis);"])), settings: { graphics: gfx, bloom: false } }), X = g.win.__x;
+    g.key("Enter"); g.frame();
+    const R = {}, fresh = (old) => X.ents().filter((o) => !old.has(o));
+    X.spawn({ enemy: "brute", x: 100 }); const e0 = X.enemies()[X.enemies().length - 1]; e0.hp = e0.maxHp = 1e9; e0.speed = 0; e0.curSpeed = 0;
+    let old = new Set(X.ents()); X.spawn({ def: Object.assign({}, e0.def, { boss: true }), x: 200 }); R.warp = fresh(old).filter((o) => o.T === 8 && o.giant === false).length;
+    X.enemies()[X.enemies().length - 1].hp = 1e9;
+    old = new Set(X.ents()); X.onDeath(e0); R.pop = fresh(old).filter((o) => o.r === e0.def.r && Math.abs(o.t - 0.28) < 1e-9).length;
+    e0.adAcc = { fire: 10 }; e0.adN = 0; old = new Set(X.ents()); X.adaptShift(e0); R.shed = fresh(old).filter((o) => Math.abs(o.t - 0.7) < 1e-9 && o.e === e0 && typeof o.c === "string").length;
+    X.interceptor(180, 300); X.spawnEnt({ proj: true, x: 186, y: 300, dead: false, update() {}, draw() {} }); old = new Set(X.ents()); g.frame(); g.frame();
+    R.hit = fresh(old).filter((o) => Math.abs(o.t - 0.3) < 0.05 && o.x != null && !o.proj).length;
+    old = new Set(X.ents()); X.interceptor(100, 400); const ic2 = fresh(old).find((o) => o.intercept); for (let i = 0; i < 4; i++) g.frame(); R.trail = ic2 && ic2.fxTr ? ic2.fxTr.length : 0;
+    e0.invis = true; g.win.__fe = []; g.frame(); R.invis = (g.win.__fe || []).some((v) => v);
+    R.err = g.errors.length; return R;
+  };
+  const h = run("hd2d"), c = run("classic");
+  console.log("gruppo B (1.58.14) HD-2D: ingresso", h.warp, "· morte leggera", h.pop, "· pelle", h.shed, "· intercettazione", h.hit, "scia", h.trail, "· Spettro", h.invis,
+    "· classica", c.warp, c.pop, c.shed, c.hit, c.trail, "· errori", h.err + c.err,
+    ok(h.warp === 1 && h.pop === 1 && h.shed === 1 && h.hit === 1 && h.trail >= 3 && h.invis && c.warp + c.pop + c.shed + c.hit + c.trail === 0 && !h.err && !c.err));
+}
 // 1.58.13: gruppo A, stati sul corpo dei nemici (brina, scintille, contorni), solo disegno in HD-2D: disegnati per ogni stato, sui nemici normali
 // e sui giganti, senza errori; in classica nessuno
 {
