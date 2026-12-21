@@ -184,7 +184,7 @@ const T = [
     [/^bloom spento, nessuna distorsione: .* ✓/m, /^buco nero: distorsione al centro .* ✓/m, /^bloom spento con la distorsione: .* ✓/m, /^campo del Disruption Drone: fascia .* ✓/m, /^esplosione finale: fascia .* ✓/m, /^varchi: ingresso risucchia .* ✓/m, /^teletrasporto HD-2D: effetto a pixel .* ✓/m, /^scarica distruttiva: .* ✓/m, /^Campo laser: calore .* ✓/m, /^Campo amplificato: forza .* ✓/m, /^salva dei droni: .* ✓/m, /^effetti 1\.58\.8: .* ✓/m,
      /^campo ancora in formazione .* ✓/m, /^in pausa: nessuna distorsione.* ✓/m, /^bloom acceso con la distorsione: .* ✓/m, /^classica con WebGL: nessuna composizione.* ✓/m,
      /^HD-2D senza WebGL \(jsdom\): buco nero .* ✓/m, /^gruppo F \(1\.58\.18\) .* ✓/m, /^gruppo E \(1\.58\.17\) .* ✓/m, /^gruppo D \(1\.58\.16\) .* ✓/m, /^gruppo C \(1\.58\.15\) .* ✓/m, /^gruppo B \(1\.58\.14\) .* ✓/m, /^errori JS: nessuno ✓/m]],
-  ["v159.js", "1.59.0: Teslacoil dalla sfera disegnata (≤ 1 px), zone protette (scritte, avvisi, droni dell’Hive), Raggi e Fulmini esplosivi al 35%",
+  ["v159.js", "1.59: Teslacoil dalla sfera disegnata (≤ 1 px), zone protette (scritte, avvisi, droni dell’Hive), Raggi e Fulmini esplosivi al 35%, Vortex e Beam dalla bocca della testa",
     [/scarto massimo dal punto di partenza del colpo: .* ✓/, /^banner “ONDATA 1”: zona .* ✓/m, /^scritte fluttuanti .* ✓/m, /^droni dell’Hive: .* ✓/m, /^avviso “Nuovo nemico”: .* ✓/m,
      /^con lo scuotimento .* ✓/m, /^maschera: .* ✓/m, /^senza distorsioni nessuna zona usata: 0 ✓/m, /^in pausa nessuna zona: 0 ✓/m, /^grafica classica: .* ✓/m, /^esplosione: 0\.35 \/ 0\.45 \/ 0\.55 .* ✓/m, /^errori JS: nessuno/m]],
   // con lo shader vero in Chrome headless (WebGL di SwiftShader); senza Chrome il test dice “saltato”

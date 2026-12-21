@@ -263,7 +263,7 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
   - Lettura: con i bot la vita tolta dalle esplosioni non scende, perché quasi sempre finiscono nemici già colpiti (il danno in più andava perso); ogni esplosione fa il 30% in meno
     (16 → 11,2 con la Railgun base). La differenza si vedrà contro nemici più robusti o con la Railgun molto potenziata, che i bot non raggiungono. Altre leve, non applicate:
     raggio dell’esplosione (30 px), probabilità per colpito invece di “tutti”, un’esplosione per nemico a raggio o fulmine.
-- **Crescita delle torrette sotto l’80 (misura 1.59.0, solo misurata)** **[aperto]** (§ 11; Marco, 21/12/2026: sotto l’80 in Standard e sotto il 30 in Epica il gioco
+- **Crescita delle torrette sotto l’80 (misura 1.59.0, solo misurata)** **[deciso: nessun cambio]** (Marco, 21/12/2026) (§ 11; Marco, 21/12/2026: sotto l’80 in Standard e sotto il 30 in Epica il gioco
   sembra molto facile). `EQUIP=1.5 QUOTE=1 node tests/tools/curva.js L 60 1` (e `MODO=epica`), 120 partite per livello, semi 1-60 per bot; candidati con `CRESCITA=…`,
   vita per ondata con `VITA=…`; nessun valore cambiato. Percentuali di vittoria (ondata media nella base):
   - **Base** (`TURRET_GROW` 0,08), EQUIP 1,5 · 2: Standard 15 49,2 · 49,2 (ondata 12,6) · 25 30,0 · 30,0 (9,4) · 35 47,5 · 50,8 (12,2) · 45 71,7 · 65,0 (16,2) · 55 76,7 · 69,2 (16,9) ·
@@ -539,6 +539,13 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
     La bocca della Teslacoil è il centro della sfera dello sprite (`MOUNT.tesla` da [0, −24] a [0, −23]) e il colpo prende lo stesso bersaglio che segue la testa
     (`mountTarget`, prima un’altra scelta a pari distanza). Scarto misurato tra sfera disegnata e partenza del colpo ≤ 1 px da −0,6 a 0,6 rad (`tests/v159.js`).
     In classica la Teslacoil non gira: il colpo esce dalla bocca girata, fino a circa 14 px di lato dalla bobina (non cambiato, da decidere).
+    **Vortex e Beam (1.59.1)** **[deciso]** (Marco, 21/12/2026: “correggi anche Vortex e Beam”): tutti i colpi partono dalla bocca della testa girata verso il
+    bersaglio che la testa segue (`mountTarget`). Vortex: i bersagli si scelgono dallo stesso punto della testa (s.y − 8, prima s.y − 10) e con Secondo buco nero
+    tutti e due i buchi neri escono dal centro dell’anello (prima il secondo usciva dall’anello girato verso il suo bersaglio, fino a circa 10 px). Beam: con Secondo
+    laser tutti i raggi principali partono dall’ago della parabola (prima ognuno dalla bocca girata verso il suo bersaglio, fino a circa 22 px); in HD-2D partono dalla
+    punta disegnata (`aimTip`, con gli scatti di 0,05 rad e il rinculo del disegno). Misura (`tests/v159.js`): Vortex 0 px tra i due buchi neri; Beam punta dell’ago a
+    circa 1,2 px dall’inizio dei raggi. Teslacoil: lo scarto della sfera dello sprite va da 0,6 a 1,1 px a seconda della partita, per il disegno a pixel e gli scatti
+    della testa (con scatti di 0,025 rad non scende: lasciati a 0,05). Restano come prima: grafica classica (le teste non girano) e colpi durante l’uscita dalla botola.
     **Punto aperto** (Marco, prova sul telefono): la distorsione delle esplosioni non gli piace; risolto nella 1.58.19 (sotto).
   - **Gruppo E, pacco regalo (1.58.17)**: scelte di Claude, approvate con l’anteprima; solo HD-2D. **Pacco sconfitto**: il rullo del premio (o la scelta delle carte)
     si apre subito e ferma la battaglia, quindi l’effetto si disegna sopra la schermata (sull’icona del rullo, in alto sulle carte, sul posto se si continua a giocare):
@@ -1061,8 +1068,8 @@ Gravity Vortex Gun, “75% dello schermo” = 75% dell’altezza (percorso 253 p
 - **Moduli ancestrali nuovi** **[aperto]** (§ 15, “Ancestrale+N”; Marco: “in un secondo momento”).
 - **Supporti dopo il livello 10**: **[deciso]** (Marco, 26/11/2026; § 17, “Livello massimo 20”).
 - **Barriera minata e cupola larga**: con la cupola larga 215 px il bordo esce dallo schermo, quindi le mine dell’abilità possono nascere fuori vista o in punti bassi ai lati. Proposta di Claude: le mine compaiono solo sulla parte visibile del bordo (x da 0 a 360). **(aperto)**
-- **Crescita delle torrette per livello affrontato** **[aperto]** (Marco, 21/12/2026): sotto l’80 in Standard e sotto il 30 in Epica il gioco sembra diventato molto facile; si valuta se la crescita di +8% per ondata (§ 16, “Torrette essenziali”) debba dipendere dal livello. **Obiettivo [deciso]**: vittorie dei bot tra il 50% e il 70% sui livelli non-muro sotto quelle soglie. Nessun valore cambiato. Misure in § 5 quando fatte.
-  Misure della 1.59.0 nel § 5 (“Crescita delle torrette sotto l’80”): i bot sono già in media nella finestra; il candidato meno dannoso è 0,07 tra le difficoltà 40 e 79; da decidere.
+- **Crescita delle torrette per livello affrontato** **[deciso: resta +8%]** (Marco, 21/12/2026, dopo la misura della 1.59.0: “lascia così la crescita delle torrette”) (Marco, 21/12/2026): sotto l’80 in Standard e sotto il 30 in Epica il gioco sembra diventato molto facile; si valuta se la crescita di +8% per ondata (§ 16, “Torrette essenziali”) debba dipendere dal livello. **Obiettivo [deciso]**: vittorie dei bot tra il 50% e il 70% sui livelli non-muro sotto quelle soglie. Nessun valore cambiato. Misure in § 5 quando fatte.
+  Misure della 1.59.0 nel § 5 (“Crescita delle torrette sotto l’80”): i bot sono già in media nella finestra; il candidato meno dannoso era 0,07 tra le difficoltà 40 e 79. Nessun cambio.
 
 ## 12. Contenuti mancanti (da definire con Marco)
 

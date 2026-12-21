@@ -2173,7 +2173,7 @@ function beamFire(s) {
   const kS = kOn(s, "kSky"), kR = kOn(s, "kRail"), kT = kOn(s, "kThunder"), seen = new Set();
   const forksK = forks + (kR ? 1 : 0), sub = kR && has(kR, "split2"), mass = kR && has(kR, "mass");
   busy(s, 1);
-  spawnEnt({ t: dur, ext: 0, boomT: 0.5, amp: prim.map(() => 1), dead: false, links: [],
+  spawnEnt({ t: dur, ext: 0, boomT: 0.5, amp: prim.map(() => 1), dead: false, links: [], src: s, mz: null,
     update(dt) {
       this.t -= dt;
       for (let i = 0; i < prim.length; i++)
@@ -2182,9 +2182,12 @@ function beamFire(s) {
           if (!keepAmp) this.amp[i] = 1;
         }
       const hit = new Set(), branches = [], ord = new Map(); this.links = [];
+      // 1.59.1 (Marco): tutti i raggi partono dall’ago della parabola girata verso il bersaglio che la testa segue (mountTarget), anche con Secondo laser
+      // o quando il raggio tiene un altro bersaglio; prima ogni raggio partiva dalla bocca girata verso il suo bersaglio (fino a circa 22 px dall’ago disegnato)
+      const mz = this.mz = turretMuzzle(s, 0, mountTarget(s) || prim.find(Boolean));
       for (const p of prim) {
         if (!p) continue;
-        this.links.push([turretMuzzle(s, 0, p), p]); hit.add(p); ord.set(p, 0);   // 1.58.16: il raggio parte dall’ago della parabola
+        this.links.push([mz, p]); hit.add(p); ord.set(p, 0);
         const firsts = [];
         for (let k = 0; k < forksK; k++) {
           const nx = nearestTo(p.x, p.y, 220, hit); if (!nx) break;
@@ -2574,12 +2577,13 @@ function teslaBoom(s, x, y, bounces, hitSet) {
 // ---------- 11. GRAVITY VORTEX GUN (force) ----------
 function vortexFire(s) {
   // corto raggio in partenza: la portata cresce insieme al percorso del buco nero
-  const pos = { x: s.x, y: s.y - 10 }, list = pickTargets(pos, vortexReach(s), 2);
+  // 1.59.1 (Marco): bersagli scelti dallo stesso punto della testa (s.y − 8 come mountTarget; prima s.y − 10) e tutti e due i buchi neri dal centro
+  // dell’anello girato verso il primo bersaglio, quello che la testa segue; prima il secondo usciva dall’anello girato verso il secondo bersaglio (fino a circa 10 px)
+  const pos = { x: s.x, y: s.y - 8 }, list = pickTargets(pos, vortexReach(s), 2);
   if (!list.length) return false;
-  const cnt = has(s, "twin") ? 2 : 1;
+  const cnt = has(s, "twin") ? 2 : 1, mz = turretMuzzle(s, 0, list[0]);   // dal centro dell’anello
   for (let k = 0; k < cnt; k++) {
     const t = list[k % list.length];
-    const mz = turretMuzzle(s, 0, t);                  // 1.58.16: dal centro dell’anello
     vortex(s, mz, Math.atan2(t.y - mz.y, t.x - mz.x) + (cnt === 2 && list.length < 2 ? (k ? 0.3 : -0.3) : 0), t);
   }
   return true;
@@ -4390,7 +4394,7 @@ resize();
    SALVATAGGIO: esporta e importa progressi e impostazioni
    File (JSON leggibile) oppure codice di testo "FD1:…" da copiare e incollare.
    ===================================================================== */
-const APP_VERSION = "1.59.0";
+const APP_VERSION = "1.59.1";
 const SAVE_GAME = "fortress-defense", SAVE_VERSION = 13, CODE_PREFIX = "FD1:";   // "fortress-defense" e "FD1:": nomi del primo nome del gioco, restano per i salvataggi già fatti (1.13.1)
 // versioni: 2: Sigilli, premi, nodi dell’albero, torrette equipaggiate · 3: equipaggiamento · 4: Sigilli maggiori · 5: blocchi (gear.lock, lk)
 // · 6: clearedEpic (livelli di Epica completati; dalle versioni precedenti si ricava dalle chiavi “e<N>” dei premi)

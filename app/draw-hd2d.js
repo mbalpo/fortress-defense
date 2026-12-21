@@ -1240,11 +1240,13 @@ thunderDraw = function thunderDraw(s) {                         // Thunderbolt �
 };
 // Teslacoil · sfera di carica (1.59.0): sulla punta della bobina, girata con la testa (angolo e rinculo del disegno, bocca di MOUNT.tesla, la stessa
 // da cui parte il colpo). Prima restava quella della grafica classica, ferma in alto al centro: il colpo sembrava partire da lì (Marco, prova sul telefono)
-function teslaTip(s) {
-  const M = MOUNT.tesla, ang = Math.round((s.__aim || 0) / AIM_STEP) * AIM_STEP, d = -M.m[0][1] - Math.round((s.__rec || 0) * TURRET_AIM.tesla.rec);
-  const X = Math.round(s.x), py = Math.round(GROUND_Y) - M.py;
-  return { x: X + Math.sin(ang) * d, y: py - Math.cos(ang) * d };
+// aimTip (1.59.1): la bocca k come la disegna turretAimDraw (angolo a scatti di AIM_STEP, rinculo arrotondato): usata dalla Teslacoil e dai raggi del Beam
+function aimTip(s, k) {
+  const M = MOUNT[s.id], A = TURRET_AIM[s.id], ang = Math.round((s.__aim || 0) / AIM_STEP) * AIM_STEP, back = Math.round((s.__rec || 0) * A.rec);
+  const [dx, dy] = M.m[(k || 0) % M.m.length], X = Math.round(s.x), py = Math.round(GROUND_Y) - M.py, c = Math.cos(ang), n = Math.sin(ang);
+  return { x: X + dx * c - (dy + back) * n, y: py + dx * n + (dy + back) * c };
 }
+const teslaTip = (s) => aimTip(s, 0);
 teslaDraw = function teslaDraw(s) {
   if (!(s.st.charge > 0)) return;
   const k = 1 - s.st.charge / (s.st.chargeT || 0.7), q = teslaTip(s);
@@ -2318,7 +2320,8 @@ Object.assign(FX, {
   },
   beamLinks(o, pos) {                            // Beam · raggio continuo e ramificazioni; HD-2D: fascio con alone e scintille
     const am = o.amp && o.amp.length ? Math.max(...o.amp) : 1;   // 1.58.9: il calore cresce col Raggio amplificato
-    for (const [a, b] of o.links) { hdBeam(a.x, a.y, b.x, b.y, TYPES.energy.color, 2.2, 1); beamHeat({ x1: a.x, y1: a.y, x2: b.x, y2: b.y }, 5, Math.min(1.4, 0.7 + 0.25 * (am - 1))); }
+    const tip = o.src && o.mz && o.src.__aim != null ? aimTip(o.src, 0) : null;   // 1.59.1: i raggi partono dall’ago disegnato
+    for (let [a, b] of o.links) { if (tip && a === o.mz) a = tip; hdBeam(a.x, a.y, b.x, b.y, TYPES.energy.color, 2.2, 1); beamHeat({ x1: a.x, y1: a.y, x2: b.x, y2: b.y }, 5, Math.min(1.4, 0.7 + 0.25 * (am - 1))); }
   },
   fireTrail(pts, trailT) {                       // Firewheel Drone · scia di fuoco (anche delle combo Droni incendiari e Fulmini di fuoco); HD-2D:
     // dalla 1.57.0 in shader [Claude]: una sorgente di calore ogni 2 px di strada, raggio e calore dall’età della scia (q), fiamme verso l’alto;

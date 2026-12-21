@@ -3,6 +3,22 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.59.1 — Vortex e Beam dalla bocca della testa
+
+- Scelte di Marco (21/12/2026): correggere anche Vortex e Beam; la crescita delle torrette resta +8% per ondata (DESIGN.md § 5 e § 11, punto chiuso).
+- Logica (`app/index.html`): Vortex sceglie i bersagli dallo stesso punto della testa e con Secondo buco nero spara tutti e due i buchi neri dal centro dell’anello
+  girato verso il primo bersaglio (prima il secondo usciva fino a circa 10 px più in là); Beam fa partire tutti i raggi principali, anche con Secondo laser, dall’ago
+  girato verso il bersaglio della testa (prima fino a circa 22 px). Danni, bersagli e tempi non cambiano.
+- Disegno (`app/draw-hd2d.js`): nuova `aimTip`, la bocca come la disegna la testa (scatti e rinculo); in HD-2D i raggi del Beam partono da lì; `teslaTip` la usa.
+  Grafica classica invariata (le teste non girano). DESIGN.md § 6.
+- Versione 1.59.1 (terzo numero: passo dello stesso blocco).
+- Test: `npm test` tutti verdi. `tests/v159.js`: Vortex con Secondo buco nero (stesso punto di partenza, 0 px) e Beam con Secondo laser e ramificazioni (raggi principali
+  dalla stessa bocca, disegnati dalla punta dell’ago, punta a circa 1,2 px); con il codice della 1.59.0 il controllo del Vortex fallisce. Le partite del test sono ora
+  ripetibili (seme fisso): con semi diversi lo scarto della sfera dello sprite della Teslacoil va da 0,6 a 1,1 px (disegno a pixel e scatti di 0,05 rad della testa;
+  provati scatti di 0,025 rad, non migliora: lasciati così).
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (solo il numero di versione).
+- Checklist: aggiornata (versione 150): voce di Vortex e Beam nel gruppo “Fuoco in shader (1.57)”; tolta la voce sulla crescita delle torrette (decisa).
+
 ## 1.59.0 — Correzioni dopo la prova sul telefono con WebGL
 
 - Punti decisi da Marco dopo la prova sul telefono (21/12/2026). DESIGN.md § 6 (“Distorsioni più leggere e protette”, Teslacoil), § 10 (combo 9 e 30), § 11, § 5.
