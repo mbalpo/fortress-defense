@@ -529,23 +529,31 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
     0,6 rad (Beam 0,7, Firewheel e Vortex 0,5). La testa si ridisegna a pixel per ogni angolo (passi di 0,05 rad), non si ruota come immagine. **Rinculo** lungo l’asse
     e **lampo alla bocca** su Railgun e Sky Guard (due tubi). **Hive**: quando lancia i droni si apre in tre sezioni, due ai lati e il tetto, con il nido acceso dentro.
     **Guardiano**: polvere sotto i piedi quando corre, bossoli dorati che rimbalzano (al massimo uno ogni 0,09 s), scintilla dove i colpi colpiscono (non per ventaglio
-    e frammenti). Bossoli e scintille sono entità di solo disegno create solo in HD-2D, senza Math.random.
+    e frammenti). Bossoli e scintille sono entità di solo disegno, senza Math.random (fino alla 1.59.1 solo in HD-2D).
+    **Anche nella grafica classica (1.60.0)** **[deciso]** (Marco, 21/12/2026: “riporta le modifiche visive sulle torrette anche nella versione classica: botola,
+    parti mobili e punto di origine dei colpi, più movimenti del guardiano”; disegno di Claude, approvato con l’anteprima): tutto il gruppo D vale in tutte e due
+    le grafiche, con le stesse regole e gli stessi tempi scritti una volta sola in draw.js (`drawTurret`, `drawPlayer`, `aimState`, `aimTip`); l’HD-2D sostituisce
+    solo i disegni a pixel (`hatch`, `riseFx`, `levelFx`, `dustFx`, teste a sprite). In classica le teste sono le forme vettoriali di prima, separate in base fissa e
+    testa che gira sul perno di `MOUNT` in modo continuo (senza scatti); snodo a semisfera su Sky Guard, Railgun e Teslacoil; lampo alla bocca su Sky Guard, Railgun
+    e Aeroblast; l’Hive si apre in due metà (non tre); la carica della Teslacoil e i raggi del Beam partono dalla punta disegnata. Le bocche disegnate coincidono
+    con `MOUNT`: Laser con la lente 1 px più su. Il guardiano classico aveva già fronte, profilo, passo, corsa, gomito e rinculo (1.55.0): si aggiungono
+    polvere, bossoli e scintille.
     **I colpi partono dalla bocca** **[deciso]** (Marco: “i colpi devono sempre partire dal punto corretto”, su tutte le torrette): tabella `MOUNT` in index.html
-    (perno, rotazione massima, bocche) usata dalla logica (`turretMuzzle`) e dal disegno HD-2D; anche in classica, dove la torretta non gira e la bocca può staccarsi
-    di qualche pixel dal disegno. Misura (calib2, pool completo, semi 1-30 per bot, 60 partite per livello, prima → dopo): livello 10 35% → 28%,
+    (perno, rotazione massima, bocche) usata dalla logica (`turretMuzzle`) e dal disegno (dalla 1.60.0 anche in classica, dove fino alla 1.59.1 la torretta non girava
+    e la bocca poteva staccarsi di qualche pixel dal disegno). Misura (calib2, pool completo, semi 1-30 per bot, 60 partite per livello, prima → dopo): livello 10 35% → 28%,
     30 35% → 37%, 50 3% → 2%; dentro il rumore (circa ±7 punti con 60 partite), nessun numero della difficoltà cambiato.
     **Teslacoil (1.59.0)** **[deciso]** (Marco, prova sul telefono: il colpo partiva “quasi sempre dal centro in alto”): in HD-2D la sfera di carica era quella della
     grafica classica, ferma sopra la torretta (fino a circa 16 px dal punto di partenza del colpo a testa girata); ora sta sulla punta della bobina e gira con la testa.
     La bocca della Teslacoil è il centro della sfera dello sprite (`MOUNT.tesla` da [0, −24] a [0, −23]) e il colpo prende lo stesso bersaglio che segue la testa
     (`mountTarget`, prima un’altra scelta a pari distanza). Scarto misurato tra sfera disegnata e partenza del colpo ≤ 1 px da −0,6 a 0,6 rad (`tests/v159.js`).
-    In classica la Teslacoil non gira: il colpo esce dalla bocca girata, fino a circa 14 px di lato dalla bobina (non cambiato, da decidere).
+    In classica la Teslacoil non girava: il colpo usciva dalla bocca girata, fino a circa 14 px di lato dalla bobina (risolto nella 1.60.0: ora gira anche lì).
     **Vortex e Beam (1.59.1)** **[deciso]** (Marco, 21/12/2026: “correggi anche Vortex e Beam”): tutti i colpi partono dalla bocca della testa girata verso il
     bersaglio che la testa segue (`mountTarget`). Vortex: i bersagli si scelgono dallo stesso punto della testa (s.y − 8, prima s.y − 10) e con Secondo buco nero
     tutti e due i buchi neri escono dal centro dell’anello (prima il secondo usciva dall’anello girato verso il suo bersaglio, fino a circa 10 px). Beam: con Secondo
     laser tutti i raggi principali partono dall’ago della parabola (prima ognuno dalla bocca girata verso il suo bersaglio, fino a circa 22 px); in HD-2D partono dalla
     punta disegnata (`aimTip`, con gli scatti di 0,05 rad e il rinculo del disegno). Misura (`tests/v159.js`): Vortex 0 px tra i due buchi neri; Beam punta dell’ago a
     circa 1,2 px dall’inizio dei raggi. Teslacoil: lo scarto della sfera dello sprite va da 0,6 a 1,1 px a seconda della partita, per il disegno a pixel e gli scatti
-    della testa (con scatti di 0,025 rad non scende: lasciati a 0,05). Restano come prima: grafica classica (le teste non girano) e colpi durante l’uscita dalla botola.
+    della testa (con scatti di 0,025 rad non scende: lasciati a 0,05). Restano come prima: colpi durante l’uscita dalla botola (la grafica classica è sistemata nella 1.60.0).
     **Punto aperto** (Marco, prova sul telefono): la distorsione delle esplosioni non gli piace; risolto nella 1.58.19 (sotto).
   - **Gruppo E, pacco regalo (1.58.17)**: scelte di Claude, approvate con l’anteprima; solo HD-2D. **Pacco sconfitto**: il rullo del premio (o la scelta delle carte)
     si apre subito e ferma la battaglia, quindi l’effetto si disegna sopra la schermata (sull’icona del rullo, in alto sulle carte, sul posto se si continua a giocare):

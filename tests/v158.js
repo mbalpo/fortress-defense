@@ -205,14 +205,16 @@ const blk12 = (gfx) => {
   console.log("gruppo E (1.58.17) HD-2D: fumo", h.fumo, "coriandoli", h.pop, "sopra", h.st, "· classica fumo", c.fumo, "coriandoli", c.pop, "· errori", h.err + c.err,
     ok(h.fumo > 0 && h.pop > 0 && h.st === "giftReel" && c.fumo + c.pop === 0 && !h.err && !c.err));
 }
-// 1.58.16: gruppo D. Logica: i colpi partono dalla bocca delle torrette (MOUNT/muzzle), con la testa girata verso il bersaglio. Solo disegno, HD-2D: teste che
-// mirano (turretAimDraw), botola negli slot vuoti, uscita dal suolo, anello del livello, polvere del guardiano, bossoli e scintille d’impatto (entità solo in HD-2D)
+// 1.58.16: gruppo D. Logica: i colpi partono dalla bocca delle torrette (MOUNT/muzzle), con la testa girata verso il bersaglio. Solo disegno, dalla 1.60.0
+// in tutte e due le grafiche (prima solo HD-2D): teste che mirano (turretAimDraw in HD-2D, aimHead nella classica), botola negli slot vuoti, uscita dal suolo,
+// anello del livello, polvere del guardiano, bossoli e scintille d’impatto
 {
   const run = (gfx) => {
     const rec = (k) => "(window.__gd = window.__gd || {})." + k + " = (window.__gd." + k + " || 0) + 1; ";
     const g = makeGame({ patch: (h) => GLI(P(hook(h), ["cv, tpFx, spawn,", "cv, tpFx, turretMuzzle, MOUNT, slots: () => slots, player: () => player, newTurret, GROUND_Y, spawn,"],
-      ...(gfx === "hd2d" ? [["function turretAimDraw(id, x, g, c, s) {", "function turretAimDraw(id, x, g, c, s) { " + rec("mira")], ["function hatch(x, g, k, a) {", "function hatch(x, g, k, a) { if (k > 0) " + rec("aperta") + " else " + rec("chiusa")],
-        ["if (u >= 0 && u < 1.1) {", "if (u >= 0 && u < 1.1) { " + rec("livello")], ["DUST.push({", rec("polvere") + "DUST.push({"]] : []))), settings: { graphics: gfx, bloom: false } }), X = g.win.__x;
+      ...(gfx === "hd2d" ? [["function turretAimDraw(id, x, g, c, s) {", "function turretAimDraw(id, x, g, c, s) { " + rec("mira")], ["hatch = function hatch(x, g, k, a) {", "hatch = function hatch(x, g, k, a) { if (k > 0) " + rec("aperta") + " else " + rec("chiusa")]]
+        : [["function aimHead(s, id, x, g, head) {", "function aimHead(s, id, x, g, head) { " + rec("mira")], ["function hatch(x, g, k, a) {                     //", "function hatch(x, g, k, a) { if (k > 0) " + rec("aperta") + " else " + rec("chiusa") + " //"]]),
+      ["if (u >= 0 && u < 1.1) levelFx(s, u);", "if (u >= 0 && u < 1.1) { " + rec("livello") + " levelFx(s, u); }"], ["DUST.push({", rec("polvere") + "DUST.push({"])), settings: { graphics: gfx, bloom: false } }), X = g.win.__x;
     g.key("Enter"); g.frame();
     const R = {}, S = X.slots();
     X.spawn({ enemy: "brute", x: 300 }); const e = X.enemies()[X.enemies().length - 1]; e.hp = e.maxHp = 1e9; e.speed = 0; e.curSpeed = 0;
@@ -228,10 +230,10 @@ const blk12 = (gfx) => {
     X.player().targetX = 40; for (let i = 0; i < 10; i++) g.frame();
     R.d = Object.assign({}, g.win.__gd || {}); R.err = g.errors.length; return R;
   };
-  const h = run("hd2d"), c = run("classic"), d = h.d;
-  console.log("gruppo D (1.58.16) bocca del Railgun:", h.bocca, c.bocca, "· HD-2D mira", d.mira || 0, "botola chiusa", d.chiusa || 0, "aperta", d.aperta || 0, "livello", d.livello || 0, "polvere", d.polvere || 0,
-    "bossoli", h.cas, "scintille", h.spk, "· classica bossoli", c.cas, "scintille", c.spk, "· errori", h.err + c.err,
-    ok(h.bocca && c.bocca && d.mira && d.chiusa && d.aperta && d.livello && d.polvere && h.cas && h.spk && c.cas + c.spk === 0 && !h.err && !c.err));
+  const h = run("hd2d"), c = run("classic"), tutto = (R) => !!(R.d.mira && R.d.chiusa && R.d.aperta && R.d.livello && R.d.polvere && R.cas && R.spk);
+  const conta = (R) => ["mira", "chiusa", "aperta", "livello", "polvere"].map((k) => k + " " + (R.d[k] || 0)).join(", ") + ", bossoli " + R.cas + ", scintille " + R.spk;
+  console.log("gruppo D (1.58.16, classica dalla 1.60.0) bocca del Railgun:", h.bocca, c.bocca, "· HD-2D", conta(h), "· classica", conta(c), "· errori", h.err + c.err,
+    ok(h.bocca && c.bocca && tutto(h) && tutto(c) && !h.err && !c.err));
 }
 // 1.58.15: gruppo C. Scuotimento dello schermo (in tutte e due le grafiche, spento dalle Opzioni) all’ingresso dei boss; in HD-2D crepe della cupola
 // sotto il 30%, allarme sotto il 25%, onda di luce dopo un’ondata ripulita (quando si torna a giocare), crollo alla sconfitta, fuochi alla vittoria

@@ -2826,9 +2826,9 @@ function domeSweepFx() {
   };
 }
 // gruppo D (1.58.16) [Claude], solo disegno: botola negli slot vuoti, torretta che esce dal suolo, anello del livello, polvere e bossoli del guardiano,
-// scintille dove i suoi colpi colpiscono (la mira delle torrette sta in turretAimDraw)
-const TFX = new WeakMap();                        // per torretta: { t0: uscita dal suolo, lv: livello visto, up: istante del level up }
-function hatch(x, g, k, a) {                      // botola a filo del terreno; k: apertura (0 chiusa, 1 aperta a metà, le due ante scorrono ai lati)
+// scintille dove i suoi colpi colpiscono (la mira delle torrette sta in turretAimDraw). Dalla 1.60.0 i tempi e le regole stanno in draw.js (drawTurret,
+// drawPlayer), comuni alle due grafiche: qui solo le primitive a pixel che sostituiscono quelle vettoriali (hatch, riseFx, levelFx, dustFx)
+hatch = function hatch(x, g, k, a) {              // botola a filo del terreno; k: apertura (0 chiusa, 1 aperta a metà, le due ante scorrono ai lati)
   const sl = Math.round(10 * k);
   if (k > 0) { ctx.globalAlpha = a; ctx.fillStyle = "#07050f"; ctx.fillRect(Math.round(x) - 11, g - 1, 22, 4); }
   for (const d of [-1, 1]) {
@@ -2839,60 +2839,31 @@ function hatch(x, g, k, a) {                      // botola a filo del terreno; 
     ctx.fillStyle = "#ffd27a"; ctx.fillRect(x0 + (d < 0 ? 3 : 8), g, 1, 1);                       // spia
   }
   ctx.globalAlpha = 1;
-}
+};
+riseFx = function riseFx(s, e, rise) {            // uscita dal suolo: polvere a pixel, luce del tipo quando arriva
+  if (rise < 1) for (let k = 0; k < 6; k++) pxDot(s.x - 10 + k * 4 + (hash2(k, Math.floor(clock * 14)) - 0.5) * 3, GROUND_Y - 2 - hash2(k + 7, Math.floor(clock * 14)) * 6, k % 2 ? "#8a94ad" : "#c9b28a", 0.7, 2);
+  if (e > 0.8 && e < 1.1) { ctx.globalAlpha = 1; light(s.x, GROUND_Y - 8, 30, TYPES[s.def.type].color, (1.1 - e) / 0.3); }
+};
+levelFx = function levelFx(s, u) {                // level up: anello di luce a terra che si allarga e scintille che salgono lungo la torretta
+  const c = TYPES[s.def.type].color, q = u / 1.1, R = 8 + 22 * (1 - Math.pow(1 - q, 2)), al = 1 - q;
+  for (let k = 0; k < 28; k++) { const an = k / 28 * 6.283; pxDot(s.x + Math.cos(an) * R, GROUND_Y - 2 + Math.sin(an) * R * 0.28, k % 3 ? c : "#ffffff", al, 2); }
+  for (let k = 0; k < 10; k++) { const v = (q * 1.6 + k / 10) % 1, yy = GROUND_Y - 4 - v * 40;
+    pxDot(s.x + (hash2(k, 31) - 0.5) * 24, yy, k % 3 ? "#fff6b0" : c, al * (1 - v), 2); }
+  ctx.globalAlpha = 1; light(s.x, GROUND_Y - 14, 40, c, 0.9 * al);
+  if (q < 0.5) txt("LIVELLO " + s.level, s.x, GROUND_Y - 44 - q * 16, 10, "#ffd166", "center", "800");
+};
+dustFx = function dustFx(D, u) {                  // sbuffo che si allarga e sale: un nucleo chiaro e granelli attorno
+  for (let k = 0; k < 6; k++) {
+    const r = 2 + u * 5, an = hash2(D.n, k) * 6.283, px = D.x + D.d * (u * 10 + k) + Math.cos(an) * r, py = D.y - 2 - u * 7 + Math.sin(an) * r * 0.5;
+    pxDot(px, py, k % 3 ? "#a8a6b8" : "#d8c8a4", 0.85 * (1 - u), 2); }
+  pxDot(D.x + D.d * u * 10, D.y - 3 - u * 7, "#e8dcc0", 0.7 * (1 - u), 3);
+};
 {
-  const ground0 = drawGround;
+  const ground0 = drawGround;                     // la piattaforma HD-2D sostituisce quella classica: le botole chiuse vanno rimesse
   drawGround = function drawGround() {
     ground0();
     if (MENU_STATES.includes(state) || typeof slots === "undefined") return;
     for (let i = 0; i < 4; i++) if (!slots[i]) hatch(SLOT_X[i], GROUND_Y, 0, 1);              // slot vuoto: botola chiusa
-  };
-  const turret0 = drawTurret;
-  drawTurret = function drawTurret(s) {
-    let T = TFX.get(s);
-    if (!T) { if (state !== "play") { hatch(s.x, GROUND_Y, 0, 1); return; } T = { t0: clock, lv: s.level, up: -9 }; TFX.set(s, T); }   // nuova: esce quando si torna a giocare
-    if (s.level > T.lv && state === "play") { T.lv = s.level; T.up = clock; }
-    const e = clock - T.t0;
-    if (e < 1.4) {                                                    // uscita: la botola si apre a metà (0,25 s), la torretta sale (0,25-0,85 s), le ante si richiudono sotto la base
-      const op = e < 0.25 ? e / 0.25 : e < 1.0 ? 1 : 1 - (e - 1.0) / 0.4, rise = clamp((e - 0.25) / 0.6, 0, 1), ease = 1 - Math.pow(1 - rise, 3);
-      hatch(s.x, GROUND_Y, op, 1);
-      if (rise > 0) {
-        ctx.save(); ctx.beginPath(); ctx.rect(s.x - 40, 0, 80, GROUND_Y + 1); ctx.clip(); ctx.translate(0, Math.round(34 * (1 - ease)));
-        try { TURRET_ART[s.id](s.x, GROUND_Y, TYPES[s.def.type].color, s); } finally { ctx.restore(); }
-        if (rise < 1) for (let k = 0; k < 6; k++) pxDot(s.x - 10 + k * 4 + (hash2(k, Math.floor(clock * 14)) - 0.5) * 3, GROUND_Y - 2 - hash2(k + 7, Math.floor(clock * 14)) * 6, k % 2 ? "#8a94ad" : "#c9b28a", 0.7, 2);   // polvere
-        if (e > 0.8 && e < 1.1) { ctx.globalAlpha = 1; light(s.x, GROUND_Y - 8, 30, TYPES[s.def.type].color, (1.1 - e) / 0.3); }
-      }
-      ctx.globalAlpha = 1;
-      if (rise >= 1) txt("L" + s.level + (s.done ? " ★" : " " + s.used + "/3"), s.x, GROUND_Y + 18, 9, s.done ? "#ffd166" : "#9fb4d9", "center", "700");
-      return;
-    }
-    turret0(s);
-    const u = clock - T.up;
-    if (u >= 0 && u < 1.1) {                                          // level up: anello di luce a terra che si allarga e scintille che salgono lungo la torretta
-      const c = TYPES[s.def.type].color, q = u / 1.1, R = 8 + 22 * (1 - Math.pow(1 - q, 2)), al = 1 - q;
-      for (let k = 0; k < 28; k++) { const an = k / 28 * 6.283; pxDot(s.x + Math.cos(an) * R, GROUND_Y - 2 + Math.sin(an) * R * 0.28, k % 3 ? c : "#ffffff", al, 2); }
-      for (let k = 0; k < 10; k++) { const v = (q * 1.6 + k / 10) % 1, yy = GROUND_Y - 4 - v * 40;
-        pxDot(s.x + (hash2(k, 31) - 0.5) * 24, yy, k % 3 ? "#fff6b0" : c, al * (1 - v), 2); }
-      ctx.globalAlpha = 1; light(s.x, GROUND_Y - 14, 40, c, 0.9 * al);
-      if (q < 0.5) txt("LIVELLO " + s.level, s.x, GROUND_Y - 44 - q * 16, 10, "#ffd166", "center", "800");
-    }
-  };
-  // guardiano: polvere sotto i piedi quando corre (sbuffi lasciati dietro, solo disegno)
-  const DUST = [], player0 = drawPlayer; let lastX = null, lastC = 0, dustAt = 0;
-  drawPlayer = function drawPlayer() {
-    const dt = clamp(clock - lastC, 0, 0.1); lastC = clock;
-    if (state === "play" && lastX != null && dt > 0) {
-      const v = (player.x - lastX) / dt;
-      if (Math.abs(v) > 40 && Math.abs(clock - dustAt) > 0.045) { dustAt = clock; DUST.push({ x: player.x - Math.sign(v) * 5, y: GROUND_Y - 1, d: -Math.sign(v), t0: clock, n: DUST.length + Math.floor(clock * 10) }); }
-    }
-    lastX = player.x;
-    for (let i = DUST.length - 1; i >= 0; i--) { const D = DUST[i], u = (clock - D.t0) / 0.6; if (u > 1 || u < 0) { DUST.splice(i, 1); continue; }
-      for (let k = 0; k < 6; k++) {                                   // sbuffo che si allarga e sale: un nucleo chiaro e granelli attorno
-        const r = 2 + u * 5, an = hash2(D.n, k) * 6.283, px = D.x + D.d * (u * 10 + k) + Math.cos(an) * r, py = D.y - 2 - u * 7 + Math.sin(an) * r * 0.5;
-        pxDot(px, py, k % 3 ? "#a8a6b8" : "#d8c8a4", 0.85 * (1 - u), 2); }
-      pxDot(D.x + D.d * u * 10, D.y - 3 - u * 7, "#e8dcc0", 0.7 * (1 - u), 3); }
-    ctx.globalAlpha = 1;
-    player0();
   };
 }
 Object.assign(FX, {

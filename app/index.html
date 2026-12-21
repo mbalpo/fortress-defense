@@ -3207,8 +3207,8 @@ function playerBullet(p, x, y, t, dmg, ang, o) {
   const tt = tints.length > 1 ? tints[(p.st.tintN = (p.st.tintN || 0) + 1) % tints.length] : base, tint = TYPES[tt].color;
   const kind = base === "physical" ? "physical" : tt;
   const l = t ? (edist(t, x, y) || 1) : 1;
-  // 1.58.16, solo disegno: in HD-2D il guardiano espelle un bossolo ogni tanto (al massimo uno ogni 0,09 s), che rimbalza a terra (FX.casing)
-  if (FX.casing && p === player && !fan && !frag && !clone && Math.abs(clock - casingAt) > 0.09) {
+  // 1.58.16, solo disegno: il guardiano espelle un bossolo ogni tanto (al massimo uno ogni 0,09 s), che rimbalza a terra (FX.casing; nella classica dalla 1.60.0)
+  if (p === player && !fan && !frag && !clone && Math.abs(clock - casingAt) > 0.09) {
     casingAt = clock; casingN++; const k = casingN;
     spawnEnt({ x: p.x + 3, y: y + 16, vx: 50 + (k % 5) * 14, vy: -150 - (k % 3) * 25, rot: 0, n: k, t: 0.9, dead: false,
       update(dt) { this.t -= dt; if (this.t <= 0) { this.dead = true; return; } this.vy += 520 * dt; this.x += this.vx * dt; this.y += this.vy * dt; this.rot += this.vx * dt * 0.25;
@@ -3239,7 +3239,7 @@ function playerBullet(p, x, y, t, dmg, ang, o) {
         const dmg1 = dmg;                          // Moduli 6, 13, 18 (bonus sul nemico colpito) e critico (1); senza equipaggiamento dmg non cambia
         { const gm = p.gm || 1, gh = gearHit(e), cr = GEAR.crit && Math.random() < GEAR.crit; if (gh || cr) dmg = dmg1 * (gm + gh) / gm * (cr ? 1.5 : 1); }
         this.hit.add(e); guardHit(e, dmg, false); knock(e, kb);
-        if (FX.guardSpark && !fan && !frag) spawnEnt({ x: this.x, y: this.y, vx: this.vx, vy: this.vy, c: tint, kind, t: 0.2, dead: false, update(dt) { this.t -= dt; if (this.t <= 0) this.dead = true; }, draw() { FX.guardSpark(this); } });   // 1.58.16, solo disegno (HD-2D)
+        if (!fan && !frag) spawnEnt({ x: this.x, y: this.y, vx: this.vx, vy: this.vy, c: tint, kind, t: 0.2, dead: false, update(dt) { this.t -= dt; if (this.t <= 0) this.dead = true; }, draw() { FX.guardSpark(this); } });   // 1.58.16, solo disegno (classica dalla 1.60.0)
         dmg = dmg1;
         if (maxHp && !e.dead) { maxHp = false; guardHit(e, Math.min(GEAR.maxHp * e.maxHp, 2 * dmg), true); }
         if (fire && !e.invis) damage(e, dmg * 0.2, "fire", true, "player");     // extra fuori dalla conversione, mai sugli invisibili [deciso, 26/11/2026]
@@ -4394,7 +4394,7 @@ resize();
    SALVATAGGIO: esporta e importa progressi e impostazioni
    File (JSON leggibile) oppure codice di testo "FD1:…" da copiare e incollare.
    ===================================================================== */
-const APP_VERSION = "1.59.1";
+const APP_VERSION = "1.60.0";
 const SAVE_GAME = "fortress-defense", SAVE_VERSION = 13, CODE_PREFIX = "FD1:";   // "fortress-defense" e "FD1:": nomi del primo nome del gioco, restano per i salvataggi già fatti (1.13.1)
 // versioni: 2: Sigilli, premi, nodi dell’albero, torrette equipaggiate · 3: equipaggiamento · 4: Sigilli maggiori · 5: blocchi (gear.lock, lk)
 // · 6: clearedEpic (livelli di Epica completati; dalle versioni precedenti si ricava dalle chiavi “e<N>” dei premi)

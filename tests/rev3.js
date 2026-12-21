@@ -127,7 +127,7 @@ for (const clone of [false, true]) {
   const A = mk("shell", 60, 140), B = mk("shell", 120, 60), C = mk("shell", 210, 60);
   A.speed = B.speed = C.speed = 0; const h = [A.hp, B.hp, C.hp];
   const before = X.ents().length; X.playerBullet(p, 60, 300, null, 10, Math.atan2(-0.8, -0.6), clone ? { clone: true } : null);
-  const b = X.ents()[before];
+  const b = X.ents().slice(before).find((o) => o.hit);
   for (let i = 0; i < 120 && !b.dead; i++) run(1);
   console.log((clone ? "rimbalzo del clone" : "rimbalzo del guardiano") + " sul bordo sinistro: rimbalzi", b.edges || 0, "| A colpito", A.hp < h[0], "| B colpito", B.hp < h[1],
     "| C (dopo il bordo alto) colpito", C.hp < h[2], "| finito con le perforazioni:", b.dead,
@@ -137,7 +137,7 @@ for (const clone of [false, true]) {
   // senza nemici: bordo sinistro, bordo alto, poi scende e rimbalza sulla cupola (1.25.3, prima si fermava); non entra mai nella cupola
   const { g, X, mk, run } = setup(); const p = X.player(); p.up.ricochet = 1;
   const before = X.ents().length; X.playerBullet(p, 60, 300, null, 10, Math.atan2(-0.8, -0.6));
-  const b = X.ents()[before]; let inside = 0, after = 0, up = false;
+  const b = X.ents().slice(before).find((o) => o.hit); let inside = 0, after = 0, up = false;
   for (let i = 0; i < 300 && !b.dead; i++) { run(1); if (!b.dead) { if (inDome(X, b.x, b.y) < 1) inside++; if (b.domes) { after++; if (b.vy < 0) up = true; } } }
   console.log("rimbalzo senza nemici: rimbalzi sui bordi", b.edges, "| sulla cupola", b.domes, "| fotogrammi dopo la cupola", after, "| risale:", up, "| fotogrammi visibili dentro:", inside,
     ok(b.edges >= 2 && b.domes >= 1 && after > 10 && up && inside === 0));
@@ -147,6 +147,6 @@ for (const clone of [false, true]) {
   const { g, X, mk, run } = setup(); const p = X.player(); p.up.pierce = 1;
   const A = mk("shell", 60, 140); A.speed = 0; const h = A.hp;
   const before = X.ents().length; X.playerBullet(p, 60, 300, null, 10, Math.atan2(-0.8, -0.6));
-  const b = X.ents()[before]; for (let i = 0; i < 120 && !b.dead; i++) run(1);
+  const b = X.ents().slice(before).find((o) => o.hit); for (let i = 0; i < 120 && !b.dead; i++) run(1);
   console.log("senza Rimbalzo: esce dallo schermo", b.dead, "| A colpito", A.hp < h, ok(b.dead && A.hp === h && !b.edges));
 }

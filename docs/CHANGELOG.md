@@ -3,6 +3,26 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.60.0 — Gruppo D anche nella grafica classica
+
+- Scelta di Marco (21/12/2026): “riporta le modifiche visive sulle torrette anche nella versione classica: botola, parti mobili e punto di origine dei colpi,
+  più movimenti del guardiano”. Disegno di Claude, approvato con le anteprime (`docs/anteprime/classica-gruppo-d-torrette.png`, `classica-gruppo-d-battaglia.png`).
+  DESIGN.md § 6 (gruppo D, “Anche nella grafica classica”).
+- Disegno (`app/draw.js`): le teste di Sky Guard, Railgun, Teslacoil, Beam, Firewheel, Vortex Gun e Aeroblast girano sul perno di `MOUNT` verso il bersaglio del
+  prossimo colpo e rinculano (`aimState`, `aimHead`, `CL_AIM`); snodo a semisfera con la spia su Sky Guard, Railgun e Teslacoil; lampo alla bocca su Sky Guard,
+  Railgun e Aeroblast; l’Hive si apre in due metà col nido acceso. Bocche disegnate allineate a `MOUNT` (Laser: lente 1 px più su). Carica della Teslacoil e raggi
+  del Beam dalla punta disegnata (`aimTip`). Botola negli slot vuoti in battaglia, uscita dal suolo, anello del level up, polvere del guardiano (`drawTurret`,
+  `drawPlayer`, con le primitive `hatch`, `riseFx`, `levelFx`, `dustFx`); bossoli e scintille del guardiano (`FX.casing`, `FX.guardSpark`).
+- HD-2D (`app/draw-hd2d.js`): regole e tempi del gruppo D ora stanno solo in draw.js; l’HD-2D sostituisce solo le primitive a pixel. Aspetto invariato.
+- Logica (`app/index.html`): bossoli e scintille del guardiano si creano in tutte e due le grafiche (prima solo se esisteva `FX.casing`/`FX.guardSpark`, cioè in HD-2D).
+  Solo disegno, senza Math.random; nessuna regola cambiata.
+- Versione 1.60.0 (secondo numero: blocco di lavoro nuovo).
+- Test: `npm test` tutti verdi. `tests/v158.js`, gruppo D: ora controlla mira, botola chiusa e aperta, level up, polvere, bossoli e scintille in tutte e due le grafiche
+  (prima voleva zero bossoli e scintille nella classica); `tests/run.js` aggiornato. `tests/rev3.js`: il colpo del guardiano si cerca tra le entità nuove
+  (prima era la prima entità nuova, ora può esserci prima il bossolo). Schermate: `npm run screenshots` guardate.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (e la versione HD-2D).
+- Checklist: aggiornata (versione 151): voce “Gruppo D nella grafica classica” da provare sul telefono.
+
 ## 1.59.1 — Vortex e Beam dalla bocca della testa
 
 - Scelte di Marco (21/12/2026): correggere anche Vortex e Beam; la crescita delle torrette resta +8% per ondata (DESIGN.md § 5 e § 11, punto chiuso).
