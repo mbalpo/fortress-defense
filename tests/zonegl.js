@@ -2,15 +2,16 @@
 // (WebGL di SwiftShader). Scena: fondo con solo il verde, scritta rossa (banner “ONDATA 5”), drone blu dentro il campo del Disruption Drone.
 // Controlli: con una distorsione forte sopra la scritta i pixel della zona sono identici a quelli del Canvas e fuori nessun pixel prende il rosso
 // (lettere spalmate) o il blu (drone); senza zone l’immagine è identica a quella dello shader di prima (le righe nuove tolte); senza zone la scritta
-// si deforma davvero (il controllo ha senso). A risoluzione 1× e 2×. Senza Chrome il test si salta e lo dice.
+// si deforma davvero (il controllo ha senso); dalla 1.61.0, a 2×, ogni pixel del gioco deformato ha un solo colore. A risoluzione 1× e 2×. Senza Chrome il test si salta e lo dice.
 const fs = require("fs"), path = require("path"), os = require("os"), { spawnSync } = require("child_process");
 const ok = (c) => c ? "✓" : "✗ ERRORE";
 const CHROME = ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"].find((p) => fs.existsSync(p));
 if (!CHROME) { console.log("zone protette con WebGL: saltato (Chrome non trovato)"); process.exit(0); }
 const NEW = fs.readFileSync(path.join(__dirname, "..", "app", "bloom.js"), "utf8");
 // shader di prima: senza il controllo delle zone (stessa composizione, stesse distorsioni)
-const KEEP_LINES = `    "   if (kz > 0.5 && (sh.x != 0.0 || sh.y != 0.0 || ch.x != 0.0 || ch.y != 0.0)) { vec2 s1 = c0 + sh;" +
-    "     if (K(c0) + K(s1) + K(s1 + ch) + K(s1 - ch) > 0.5) { sh = vec2(0.0); ch = vec2(0.0); } }" +\n`;
+// (dalla 1.61.0 la zona toglie anche il colore unico per pixel: px = false)
+const KEEP_LINES = `    "   if (kz > 0.5 && px) { vec2 s1 = c0 + sh;" +
+    "     if (K(c0) + K(s1) + K(s1 + ch) + K(s1 - ch) > 0.5) { sh = vec2(0.0); ch = vec2(0.0); px = false; } }" +\n`;
 if (!NEW.includes(KEEP_LINES)) { console.log("✗ ERRORE manca: controllo delle zone nello shader"); process.exit(0); }
 const OLD = NEW.replace(KEEP_LINES, "").replace("window.FORTRESS_BLOOM_CREATE =", "window.OLD_BLOOM_CREATE =");
 const page = `<!DOCTYPE html><html><body><pre id="r">…</pre><script>${NEW}</script><script>${OLD}</script><script>
@@ -49,7 +50,16 @@ const page = `<!DOCTYPE html><html><body><pre id="r">…</pre><script>${NEW}</sc
       if (N.a[o] !== O.a[o] || N.a[o + 1] !== O.a[o + 1] || N.a[o + 2] !== O.a[o + 2]) same++;
       if (Math.abs(N.a[o + 1] - N.s[o + 1]) > 0) moved++;
     }
-    out["x" + dpr] = { gl: true, diffT, diffC, diffCN, redOut, blueOut, redOutN, blueOutN, diffOld: same, moved, ms: +R.ms.toFixed(2), msNo: +N.ms.toFixed(2), kept: R.kept };
+    // 1.61.0: dove lo spazio si deforma ogni pixel del gioco ha un solo colore (blocchi di dpr × dpr punti uguali); conta i blocchi cambiati e quelli non uniformi
+    let blk = 0, mixed = 0;
+    for (let J = 0; J + dpr <= N.h; J += dpr) for (let I = 0; I + dpr <= N.w; I += dpr) {
+      let ch = false, mx = false; const o0 = (J * N.w + I) * 4;
+      for (let j = J; j < J + dpr; j++) for (let i = I; i < I + dpr; i++) { const o = (j * N.w + i) * 4;
+        if (N.a[o] !== N.s[o] || N.a[o + 1] !== N.s[o + 1] || N.a[o + 2] !== N.s[o + 2]) ch = true;
+        if (N.a[o] !== N.a[o0] || N.a[o + 1] !== N.a[o0 + 1] || N.a[o + 2] !== N.a[o0 + 2]) mx = true; }
+      if (ch) { blk++; if (mx) mixed++; }
+    }
+    out["x" + dpr] = { gl: true, blk, mixed, diffT, diffC, diffCN, redOut, blueOut, redOutN, blueOutN, diffOld: same, moved, ms: +R.ms.toFixed(2), msNo: +N.ms.toFixed(2), kept: R.kept };
   }
   document.getElementById("r").textContent = JSON.stringify(out);
 })();
@@ -70,5 +80,6 @@ for (const k of ["x1", "x2"]) {
   console.log("  drone nel campo del Disruption Drone: pixel diversi", q.diffC, "· pixel blu fuori", q.blueOut, ok(q.diffC === 0 && q.blueOut === 0));
   console.log("  senza zone: la scritta si spalma e il drone si deforma (pixel rossi fuori", q.redOutN + ", pixel del drone cambiati", q.diffCN + ", sfondo spostato", q.moved + ")", ok(q.redOutN > 50 && q.diffCN > 20 && q.moved > 1000));
   console.log("  senza zone: pixel diversi dallo shader di prima", q.diffOld, ok(q.diffOld === 0));
+  if (k === "x2") console.log("  senza zone: pixel del gioco deformati", q.blk, "· con più di un colore", q.mixed, ok(q.blk > 1000 && q.mixed === 0));
   console.log("  tempo della CPU per render (SwiftShader, indicativo): con zone", q.ms, "ms · senza", q.msNo, "ms");
 }

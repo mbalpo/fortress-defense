@@ -32,6 +32,8 @@ window.FORTRESS_BLOOM_CREATE = function (source, overlay) {
   // dalla 1.58.0 con le distorsioni dello spazio (w: centro, raggio, forza in pixel del gioco; ws: torsione): attorno a ogni centro l’immagine si legge
   // più lontano e ruotata (lo spazio si torce e viene risucchiato), con i tre colori leggermente sfasati come una lente; a pixel del gioco:
   // lo spostamento si calcola al centro di ogni pixel del gioco e si arrotonda a pixel interi, così la deformazione resta a scalini come il resto;
+  // dalla 1.61.0 (Marco: “l’effetto pixel anche nella deformazione”) dove lo spazio si deforma ogni pixel del gioco prende un solo colore, letto al suo
+  // centro: niente dettagli più fini della pixel art (mezzi pixel, bordi lisci) dal Canvas a piena risoluzione; fuori dalla deformazione e nelle zone protette l’immagine resta com’è;
   // l’HUD (in alto fino a 56–76 px, in basso da 572–584 px: etichette delle torrette e cupola) non si deforma
   // campi a fascia (1.58.0, Disruption Drone; bd: y del centro, mezza altezza, forza 0–1, tempo): dentro la fascia l’immagine ondeggia di lato
   // e si ingrandisce un poco verso il centro, come vista attraverso il campo
@@ -64,9 +66,10 @@ window.FORTRESS_BLOOM_CREATE = function (source, overlay) {
     "     p += ab / ln * f * 0.8 * sin(d * 1.3 + sl * 0.05 + q.z * 17.0); e += 0.2 * f; }" +
     "   float m = smoothstep(56.0, 76.0, c0.y) * (1.0 - smoothstep(572.0, 584.0, c0.y)); e *= m;" +
     "   vec2 sh = floor((p - c0) * m + 0.5), ch = floor((p - c0) * 0.1 * min(e, 1.0) + 0.5);" +
-    "   if (kz > 0.5 && (sh.x != 0.0 || sh.y != 0.0 || ch.x != 0.0 || ch.y != 0.0)) { vec2 s1 = c0 + sh;" +
-    "     if (K(c0) + K(s1) + K(s1 + ch) + K(s1 - ch) > 0.5) { sh = vec2(0.0); ch = vec2(0.0); } }" +
-    "   vec2 P = p0 + sh, q = vec2(P.x / L.x, 1.0 - P.y / L.y), o = vec2(ch.x / L.x, -ch.y / L.y);" +
+    "   bool px = e > 0.03 || sh.x != 0.0 || sh.y != 0.0 || ch.x != 0.0 || ch.y != 0.0;" +
+    "   if (kz > 0.5 && px) { vec2 s1 = c0 + sh;" +
+    "     if (K(c0) + K(s1) + K(s1 + ch) + K(s1 - ch) > 0.5) { sh = vec2(0.0); ch = vec2(0.0); px = false; } }" +
+    "   vec2 P = (px ? c0 : p0) + sh, q = vec2(P.x / L.x, 1.0 - P.y / L.y), o = vec2(ch.x / L.x, -ch.y / L.y);" +
     "   vec3 a = vec3(texture2D(t, q + o).r, texture2D(t, q).g, texture2D(t, q - o).b), g = texture2D(b, q).rgb * s;" +
     "   gl_FragColor = vec4(1.0 - (1.0 - a) * (1.0 - g), 1.0); }";
 

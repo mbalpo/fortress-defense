@@ -3,6 +3,21 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.61.0 — Deformazione a un colore per pixel
+
+- Scelta di Marco (21/12/2026): “è possibile, nella modalità HD-2D, mantenere l’effetto pixel anche nella deformazione?”; tra tre anteprime con lo shader vero
+  (`docs/anteprime/deformazione-a-pixel.png`: A com’è ora, B un colore per pixel del gioco, C come B a scalini da 2) ha scelto la B. DESIGN.md § 6 (“A pixel del gioco”).
+- Shader (`app/bloom.js`): lo spostamento era già a pixel interi del gioco, ma ogni pixel spostato portava con sé il disegno a piena risoluzione del telefono
+  (mezzi pixel, bordi lisci, scritte sfumate). Ora dove lo spazio si deforma (influenza oltre 0,03 o spostamento non nullo, soglia di Claude) ogni pixel del gioco
+  prende un solo colore, letto al centro del pixel di partenza. Vale per tutte le distorsioni (buchi neri, bolle, campi del Disruption Drone, calore dei raggi).
+  Fuori dalla deformazione e nelle zone protette (scritte, droni dell’Hive) l’immagine resta com’è. Stesso costo. Solo disegno, nessuna regola cambiata.
+- Versione 1.61.0 (secondo numero: decisione di design nuova).
+- Test: `npm test` tutti verdi. `tests/zonegl.js`: il controllo delle zone ora toglie anche il colore unico per pixel (la prima prova lo aveva fatto vedere: dentro le zone
+  il disegno diventava a pixel); nuovo controllo a 2×: nessun pixel del gioco deformato con più di un colore (con lo shader di prima: 1334, il controllo fallisce).
+  `tests/run.js` aggiornato.
+- Catalogo grafico: non cambiato (il catalogo si fa senza WebGL e non mostra le distorsioni; rigenerato solo per il numero di versione).
+- Checklist: aggiornata (versione 152): voce “Deformazione a un colore per pixel” da provare sul telefono.
+
 ## 1.60.0 — Gruppo D anche nella grafica classica
 
 - Scelta di Marco (21/12/2026): “riporta le modifiche visive sulle torrette anche nella versione classica: botola, parti mobili e punto di origine dei colpi,

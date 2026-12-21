@@ -462,6 +462,10 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
     la cupola (più forte per i boss; non se il colpo è annullato).
   - **Torrette e guardiano**: crepitio attorno al fulmine globulare del Teslacoil e ai Droni statici; increspatura quando una mina si arma; in frenesia l’aria tremola attorno al guardiano.
   - **A pixel del gioco**: lo spostamento si calcola al centro di ogni pixel del gioco e si arrotonda a pixel interi, così la deformazione va a scalini.
+    **Un colore per pixel (1.61.0)** **[deciso]** (Marco, 21/12/2026: “è possibile mantenere l’effetto pixel anche nella deformazione?”, scelta B tra tre anteprime,
+    `docs/anteprime/deformazione-a-pixel.png`): dove lo spazio si deforma ogni pixel del gioco prende un solo colore, letto al centro del pixel di partenza,
+    invece di portarsi dietro il disegno a piena risoluzione del telefono (mezzi pixel, bordi lisci, scritte sfumate). Fuori dalla deformazione nulla cambia;
+    vale per tutte le distorsioni (buchi neri, bolle, campi, calore dei raggi). Soglia della zona: influenza oltre 0,03 o spostamento non nullo **[Claude]**.
   - **L’HUD non si deforma**: in alto fino a 56–76 px, in basso da 572–584 px (etichette delle torrette, Cupola).
   **Ripiego**: in classica, senza WebGL o col contesto perso, le fiamme a pixel della 1.54.0 (scia), della 1.47.0 (fiammata) e di prima (Area infuocata); il catalogo grafico, fatto in Node
   senza WebGL, mostra il ripiego. Nessuna regola cambia. **[da provare]** sul telefono: fps con scie lunghe e due Alfa.

@@ -188,8 +188,8 @@ const T = [
     [/scarto massimo dal punto di partenza del colpo: .* ✓/, /^banner “ONDATA 1”: zona .* ✓/m, /^scritte fluttuanti .* ✓/m, /^droni dell’Hive: .* ✓/m, /^avviso “Nuovo nemico”: .* ✓/m,
      /^con lo scuotimento .* ✓/m, /^maschera: .* ✓/m, /^senza distorsioni nessuna zona usata: 0 ✓/m, /^in pausa nessuna zona: 0 ✓/m, /^grafica classica: .* ✓/m, /^esplosione: 0\.35 \/ 0\.45 \/ 0\.55 .* ✓/m, /^errori JS: nessuno/m]],
   // con lo shader vero in Chrome headless (WebGL di SwiftShader); senza Chrome il test dice “saltato”
-  ["zonegl.js", "1.59.0: zone protette con lo shader vero: scritta e drone identici sotto distorsioni forti, senza zone come prima, a 1× e 2×",
-    [/saltato \(Chrome non trovato\)|(risoluzione 1×[^]*scritta: pixel della zona diversi dal Canvas 0 · pixel rossi fuori dalla zona 0 ✓[^]*drone nel campo .* ✓[^]*la scritta si spalma .* ✓[^]*shader di prima 0 ✓[^]*risoluzione 2×[^]*scritta: .* ✓[^]*drone nel campo .* ✓[^]*la scritta si spalma .* ✓[^]*shader di prima 0 ✓)/]],
+  ["zonegl.js", "1.59.0: zone protette con lo shader vero: scritta e drone identici sotto distorsioni forti, senza zone come prima, a 1× e 2×; dalla 1.61.0 deformazione a un colore per pixel del gioco",
+    [/saltato \(Chrome non trovato\)|(risoluzione 1×[^]*scritta: pixel della zona diversi dal Canvas 0 · pixel rossi fuori dalla zona 0 ✓[^]*drone nel campo .* ✓[^]*la scritta si spalma .* ✓[^]*shader di prima 0 ✓[^]*risoluzione 2×[^]*scritta: .* ✓[^]*drone nel campo .* ✓[^]*la scritta si spalma .* ✓[^]*shader di prima 0 ✓[^]*pixel del gioco deformati \d+ · con più di un colore 0 ✓)/]],
   ["braccio.js", "1.43.3: braccio del guardiano verso il bersaglio (tetto, velocità, premendo dritto), colpi dalla bocca del cannone, Clone dalla bocca specchiata",
     [/bocca è GUN: .* ✓/, /senza nemici il braccio resta dritto: .* ✓/, /^in alto a destra .* ✓/m, /^in alto a sinistra .* ✓/m, /^quasi orizzontale .* ✓/m,
      /premendo il braccio torna subito dritto: .* ✓/, /rotazione per fotogramma: .* ✓/, /colpi del clone \d+, partono dalla bocca specchiata: true.* ✓/]],
