@@ -27,6 +27,8 @@ const FAKE_GL = `<script>(() => {
 `;
 const GL = (h) => P(h, ['<script src="bloom.js"></script>', FAKE_GL + '<script src="bloom.js"></script>']);
 const GLI = (h) => h.includes('<script src="bloom.js"></script>') ? GL(h) : P(h, ["<script>\n// Planet Defense · composizione WebGL", FAKE_GL + "<script>\n// Planet Defense · composizione WebGL"]);
+// 1.59.0: forza delle distorsioni del Disruption Drone (DISR_WARP_K in app/draw-hd2d.js, 0,65 [Claude]): le soglie sotto la moltiplicano
+const KD = +/const DISR_WARP_K = ([\d.]+);/.exec(require("fs").readFileSync(require("path").join(__dirname, "..", "app", "draw-hd2d.js"), "utf8"))[1];
 const spyOn = (B, name) => { const log = []; const f = B[name]; B[name] = function (...a) { log.push(a); return f.apply(this, a); }; return log; };
 const vortexAt = (X, o) => X.spawnEnt(Object.assign({ spin: 0, dead: false, update(dt) { this.spin += 4 * dt; if (this.vy) this.y += this.vy * dt; }, draw() { X.FX.vortex(this, 32); } }, o));
 
@@ -45,11 +47,11 @@ const vortexAt = (X, o) => X.spawnEnt(Object.assign({ spin: 0, dead: false, upda
   console.log("bloom spento con la distorsione: composizione accesa, un passaggio solo", L.draws - d0, "· Canvas nascosto", X.cv.style.opacity === "0", ok(L.draws - d0 === 1 && X.cv.style.opacity === "0"));
   X.spawnEnt({ x: 0, y: 230, t: 5, age: 1, dead: false, update(dt) { this.age += dt; }, draw() { X.FX.disrField(this, 180, 560, 21); } });
   g.frame(); Bd.length = 0; g.frame();
-  console.log("campo del Disruption Drone: fascia alla sua altezza", Bd.length && Bd[0].slice(0, 3).map((v) => +v.toFixed(2)).join("/"), ok(Bd.length === 1 && Bd[0][0] === 230 && Bd[0][1] === 21 && Bd[0][2] > 0.9));
+  console.log("campo del Disruption Drone: fascia alla sua altezza", Bd.length && Bd[0].slice(0, 3).map((v) => +v.toFixed(2)).join("/"), ok(Bd.length === 1 && Bd[0][0] === 230 && Bd[0][1] === 21 && Bd[0][2] > 0.9 * KD && Bd[0][2] <= KD + 1e-9));
   // 1.58.1: esplosione finale, fascia più forte del campo che si allarga spegnendosi
   const bl = (t) => { const o = { t, dead: false, update() {}, draw() { X.FX.disrBlast(this, 400, 21); } }; X.spawnEnt(o); Bd.length = 0; g.frame(); o.dead = true; return Bd.find((a) => a[0] === 400); };
   const b0 = bl(0.35), b1 = bl(0.1);
-  console.log("esplosione finale: fascia forte all’inizio", b0 && +b0[2].toFixed(2), "· poi più larga e più debole", b1 && b1[1] > b0[1] && b1[2] < b0[2], ok(b0 && b0[2] > 1.2 && b0[1] === 21 && b1 && b1[1] > 21 && b1[2] < b0[2]));
+  console.log("esplosione finale: fascia forte all’inizio", b0 && +b0[2].toFixed(2), "· poi più larga e più debole", b1 && b1[1] > b0[1] && b1[2] < b0[2], ok(b0 && b0[2] > 1.2 * KD && b0[2] <= 1.6 * KD + 1e-9 && b0[1] === 21 && b1 && b1[1] > 21 && b1[2] < b0[2]));
   // 1.58.2: varchi del wormhole, l’ingresso risucchia (pull positivo), l’uscita espelle (negativo) e gira al contrario
   { const A = { x: 100, y: 400 }, Bq = { x: 250, y: 200 }, o = { t: 3, dead: false, update() {}, draw() { X.FX.portals(this, A, 22, Bq); } }; X.spawnEnt(o);
     Wp.length = 0; g.frame(); o.dead = true;
@@ -63,7 +65,7 @@ const vortexAt = (X, o) => X.spawnEnt(Object.assign({ spin: 0, dead: false, upda
   // 1.58.6: Campo amplificato, la fascia vibra di più col danno (fino al doppio)
   { const amp = (a) => { const o = { y: 470, t: 5, age: 1, amp: a, dead: false, update() {}, draw() { X.FX.disrField(this, 180, 560, 21); } }; X.spawnEnt(o); Bd.length = 0; g.frame(); o.dead = true; const b = Bd.find((v) => v[0] === 470); return b ? b[2] : 0; };
     const a1 = amp(1), a2 = amp(2), a4 = amp(4);
-    console.log("Campo amplificato: forza della fascia", [a1, a2, a4].map((v) => +v.toFixed(2)).join(" → "), ok(a1 > 0.9 && a2 > a1 && a4 > a2 && a4 <= 2)); }
+    console.log("Campo amplificato: forza della fascia", [a1, a2, a4].map((v) => +v.toFixed(2)).join(" → "), ok(a1 > 0.9 * KD && a2 > a1 && a4 > a2 && a4 <= 2 * KD + 1e-9)); }
   X.spawnEnt({ x: 0, y: 330, t: 5, age: 0.1, dead: false, update() {}, draw() { X.FX.disrField(this, 180, 560, 21); } });
   Bd.length = 0; g.frame();
   console.log("campo ancora in formazione (droni in volo): nessuna fascia per lui", Bd.filter((a) => a[0] === 330).length, ok(!Bd.some((a) => a[0] === 330)));

@@ -376,7 +376,7 @@ const TURRETS = {
     L("debuffdur", 3, "Debuff prolungati", "I debuff dei raggi durano +50%"),
     K("kSky", "sky", "burn1", 2, "Raggi incendiari", "Il raggio principale brucia i colpiti"),
     K("kHive", "hive", "seed1", 2, "Raggi a sciame", "10%: il colpito genera un drone dell’Hive"),
-    K("kRail", "rail", "boom1", 2, "Raggi esplosivi", "I colpiti dal laser esplodono al 50%"),
+    K("kRail", "rail", "boom1", 2, "Raggi esplosivi", "I colpiti dal laser esplodono al 35%"),
   ]},
   disr: { name: "Disruption Drone", type: "force", range: 380, reload: 8.0, blurb: "Due droni e un campo di forza largo", ups: [
     S("dmg", "Danno maggiorato", "Danno +25%"),
@@ -436,7 +436,7 @@ const TURRETS = {
     L("aura", 3, "Sfere pungenti", "Danni ogni 0,6 s entro 60 px dalle sfere"),
     K("kWheel", "wheel", "trail1", 2, "Fulmini di fuoco", "I fulmini lasciano una scia di fuoco"),
     K("kHive", "hive", "wave1", 2, "Fulmini d’urto", "I fulmini respingono i nemici vicini"),
-    K("kRail", "rail", "boom1", 2, "Fulmini esplosivi", "I colpiti dai fulmini esplodono al 50%"),
+    K("kRail", "rail", "boom1", 2, "Fulmini esplosivi", "I colpiti dai fulmini esplodono al 35%"),
   ]},
   beam: { name: "Beam", type: "energy", range: 380, reload: 3.4, blurb: "Raggio continuo su un bersaglio", ups: [
     S("dmg", "Danno maggiorato", "Danno +25%"),
@@ -1725,7 +1725,7 @@ const RANGE_FROM = { x: W / 2, y: GROUND_Y - 30 };
 const MOUNT = {
   sky: { py: 12, max: 0.6, m: [[-8, -22], [8, -22]] },
   rail: { py: 8, max: 0.6, m: [[0, -28]] },
-  tesla: { py: 6, max: 0.6, m: [[0, -24]] },
+  tesla: { py: 6, max: 0.6, m: [[0, -23]] },          // 1.59.0: centro della sfera (−24 prima: un pixel sopra)
   beam: { py: 11, max: 0.7, m: [[0, -17]] },
   wheel: { py: 6, max: 0.5, m: [[0, -9]] },
   vortex: { py: 8, max: 0.5, m: [[0, -11]] },
@@ -2528,7 +2528,7 @@ function teslaTick(s, dt) {
     for (const e of living()) if (Math.abs(e.x - s.x) <= 60 && e.y < s.y && e.y > s.y - 170) damage(e, 15 * dmgM(s) * dt, "electric", true, "tesla");
   if (s.st.charge <= 0) {
     s.st.charge = 0;
-    const t = pickTargets({ x: s.x, y: s.y - 10 }, rangeOf(s), 1)[0];
+    const t = mountTarget(s);                     // 1.59.0: lo stesso bersaglio che segue la testa disegnata (prima pickTargets da s.y − 10: a pari distanza poteva sceglierne un altro)
     if (t) { const mz = turretMuzzle(s, 0, t); teslaBall(s, mz.x, mz.y, t, N(s, "bounce"), new Set()); }   // 1.58.16: dalla sfera
     busy(s, -1);
   }
@@ -2670,10 +2670,11 @@ const K_CAP = 5;              // al massimo 5 a schermo per combo: buchi neri, d
 // tag = "principale:combo": ogni tetto vale per la sua combo, senza contare quelli della torretta o di altre combo [Claude, da rivedere]
 const kRoom = (tag) => ents.reduce((n, o) => n + (o.kc === tag && !o.dead ? 1 : 0), 0) < K_CAP;
 const kTag = (o, tag) => { if (o) o.kc = tag; return o; };
-// esplosione del Proiettile esplosivo (Raggi esplosivi, Fulmini esplosivi): 50% del danno della Railgun, 65% con Carica esplosiva, 80% con Esplosioni a catena;
-// raggio 30 px, +10% con Deflagrazione
+// esplosione del Proiettile esplosivo (Raggi esplosivi, Fulmini esplosivi): 35% del danno della Railgun, 45% con Carica esplosiva, 55% con Esplosioni a catena
+// (dalla 1.59.0, Marco: “troppo forti”; prima 50 / 65 / 80) [Claude] [da misurare]; raggio 30 px, +10% con Deflagrazione
+const K_BOOM = { base: 0.35, boomD: 0.45, boom3: 0.55 };
 function kBoom(r, x, y) {
-  const rad = 30 * (has(r, "boomR") ? 1.1 : 1), d = railDmg(r) * (has(r, "boom3") ? 0.8 : has(r, "boomD") ? 0.65 : 0.5);
+  const rad = 30 * (has(r, "boomR") ? 1.1 : 1), d = railDmg(r) * (has(r, "boom3") ? K_BOOM.boom3 : has(r, "boomD") ? K_BOOM.boomD : K_BOOM.base);
   for (const e of living()) if (edist(e, x, y) <= rad + e.def.r) damage(e, d, "physical", false, "rail");
   ring(x, y, rad, TYPES.physical.color, 0.3); sfx("esplosione.piccola"); shockFx(x, y, rad, 0.8);
 }
@@ -4389,7 +4390,7 @@ resize();
    SALVATAGGIO: esporta e importa progressi e impostazioni
    File (JSON leggibile) oppure codice di testo "FD1:…" da copiare e incollare.
    ===================================================================== */
-const APP_VERSION = "1.58.19";
+const APP_VERSION = "1.59.0";
 const SAVE_GAME = "fortress-defense", SAVE_VERSION = 13, CODE_PREFIX = "FD1:";   // "fortress-defense" e "FD1:": nomi del primo nome del gioco, restano per i salvataggi già fatti (1.13.1)
 // versioni: 2: Sigilli, premi, nodi dell’albero, torrette equipaggiate · 3: equipaggiamento · 4: Sigilli maggiori · 5: blocchi (gear.lock, lk)
 // · 6: clearedEpic (livelli di Epica completati; dalle versioni precedenti si ricava dalle chiavi “e<N>” dei premi)
@@ -4542,6 +4543,26 @@ function bloomBand(y, hh, k) {
 // calore lungo una riga orizzontale (1.58.5, Campo laser): y, mezza altezza, forza 0–1
 function bloomHaze(y, hh, k) {
   if (BLOOM && BLOOM.ok && state === "play") BLOOM.haze(y, hh, k, clock);
+}
+// zone protette (1.59.0, DESIGN.md § 6 “Distorsioni più leggere e protette”): dentro nessuna distorsione sposta nulla e i pixel vicini non pescano
+// da lì. Le chiede chi disegna, in coordinate del disegno (seguono lo scuotimento dello schermo); KEEP_PAD px di margine [Claude]. Solo nell’ondata,
+// in HD-2D con WebGL: altrimenti non costano nulla. Scritte (txt e numeri del danno in HD-2D), pannelli degli avvisi, barre e pulsanti dell’HUD, droni dell’Hive
+const KEEP_PAD = 3;
+const bloomKeeping = () => !!(BLOOM && BLOOM.ok && state === "play" && BLOOM.keepRect);
+function keepXY(x, y) {                           // dal disegno (trasformazione corrente del Canvas) ai pixel del gioco
+  const m = ctx.getTransform ? ctx.getTransform() : null; if (!m) return { x, y };
+  const kx = cv.width / W, ky = cv.height / H;
+  return { x: (m.a * x + m.c * y + m.e) / kx, y: (m.b * x + m.d * y + m.f) / ky };
+}
+function bloomKeepRect(x, y, w, h) {
+  if (!bloomKeeping()) return;
+  const a = keepXY(x, y), b = keepXY(x + w, y + h), x0 = Math.min(a.x, b.x), y0 = Math.min(a.y, b.y);
+  BLOOM.keepRect(x0 - KEEP_PAD, y0 - KEEP_PAD, Math.abs(b.x - a.x) + 2 * KEEP_PAD, Math.abs(b.y - a.y) + 2 * KEEP_PAD);
+}
+function bloomKeepCircle(x, y, r) {
+  if (!bloomKeeping()) return;
+  const a = keepXY(x, y), b = keepXY(x + r, y);
+  BLOOM.keepCircle(a.x, a.y, Math.hypot(b.x - a.x, b.y - a.y) + KEEP_PAD);
 }
 function bloomRender(drawMs) {
   let fx = 0, shown = false;

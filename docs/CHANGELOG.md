@@ -3,6 +3,33 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.59.0 — Correzioni dopo la prova sul telefono con WebGL
+
+- Punti decisi da Marco dopo la prova sul telefono (21/12/2026). DESIGN.md § 6 (“Distorsioni più leggere e protette”, Teslacoil), § 10 (combo 9 e 30), § 11, § 5.
+- **Distorsione del Disruption Drone più leggera** (`app/draw-hd2d.js`): una costante `DISR_WARP_K = 0,65` moltiplica le chiamate di campo e Campo amplificato
+  (`bloomBand`), Campo laser (`bloomHaze`), Campo attrattivo (`bloomGrip`) ed esplosione finale (1,6 · a). Scelta: la costante nelle chiamate e non nello shader, così
+  Gravity Gun, wormhole e lenti restano come prima. Classica invariata.
+- **Zone protette** (`app/bloom.js`, `app/draw.js`, `app/draw-hd2d.js`, `app/index.html`): scritte della battaglia (banner dell’ondata, avvisi, scritte fluttuanti, HUD,
+  barra del boss e della frenesia, pulsanti, nota del pacco) e droni dell’Hive registrano rettangoli e cerchi (`bloomKeepRect`, `bloomKeepCircle`, 3 px di margine, coordinate
+  con lo scuotimento). Lo shader riceve una maschera 180 × 320 (texture a 1 canale, aggiornata solo quando ci sono zone e distorsioni) e non sposta né separa i colori nei
+  pixel che sono, o pescano, dentro una zona. Maschera invece di un elenco di uniform: nessun limite al numero di droni e scritte e nessuna uniform in più (lo shader ne usa
+  già 54 vec4; alcuni telefoni ne hanno 64). Costo: 0,06 ms per 60 zone sul Mac per riempire la maschera, 57,6 KB caricati per fotogramma solo con zone e distorsioni.
+- **Combo 9 e 30** (`app/index.html`): esplosione di Raggi esplosivi e Fulmini esplosivi al 35 / 45 / 55% del danno della Railgun (prima 50 / 65 / 80%), costante `K_BOOM`;
+  testi delle carte “esplodono al 35%”. Misura nel § 5: con i bot la vita tolta dalla combo non cambia (le esplosioni finiscono nemici già colpiti).
+- **Teslacoil** (HD-2D): la sfera di carica era quella della classica, ferma sopra il centro della torretta e fuori dalla testa che ruota; ora `teslaTip` la disegna sulla punta
+  della bobina, con la stessa mira a scatti e il rinculo dello sprite. `MOUNT.tesla` −24 → −23 (la punta vera) e la torretta mira con `mountTarget`. Errore misurato ≤ 0,84 px
+  per angoli da −0,6 a 0,6 (prima fino a circa 16 px). Le altre torrette che ruotano: solo osservate (§ 6), non cambiate.
+- **Crescita delle torrette (punto aperto, solo misurato)**: nessun valore cambiato. Base e quattro candidati (rampa, 0,05 sotto l’80, fasce 0,06 e 0,07 tra 40 e 79) più la vita per ondata, 120 partite per livello, EQUIP 1,5 e 2: tabella e lettura in DESIGN.md § 5. I bot sono già in media nella finestra 50-70%; ogni candidato abbassa anche i muri. Decide Marco (§ 11).
+- Strumenti: `tests/tools/curva.js` con `CRESCITA`, `VITA` e `QUOTE=1` (quote del danno); nuovo `tests/tools/kboom-cal.js`.
+- Versione 1.59.0 (secondo numero, scelta di Marco del 21/12/2026).
+- Test: `npm test` tutti verdi. Nuovi `tests/v159.js` (sfera e colpo della Teslacoil dalla punta, zone del banner, delle scritte fluttuanti, dei droni, degli avvisi,
+  con lo scuotimento, celle della maschera, nessuna zona senza distorsioni o in pausa, classica senza WebGL, `K_BOOM` e testi) e `tests/zonegl.js` (shader vero in Chrome
+  senza finestra, a 1× e 2×: dentro le zone 0 pixel diversi sotto una distorsione forte, senza zone la scritta si sbava e il drone cambia, senza zone immagine identica allo
+  shader di prima; si salta se Chrome non c’è). `tests/v158.js` legge `DISR_WARP_K` per le soglie del Disruption Drone; `tests/combo.js` con le percentuali nuove.
+  `npm run screenshots` e `node tests/tools/hd2d-shots.js`: nessun testo fuori posto.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (numero di versione; nessuna tessera nuova).
+- Checklist: aggiornata (versione 149): voci di distorsione, zone protette e Teslacoil nel gruppo “Fuoco in shader (1.57)”; testi delle combo 9 e 30 nei riferimenti di Laser e Thunderbolt.
+
 ## 1.58.19 — Esplosioni senza distorsione: anello di luce
 
 - Punto aperto del gruppo D (Marco, prova sul telefono: la distorsione delle esplosioni non gli piace). Scelta di Marco: togliere la deformazione e mettere

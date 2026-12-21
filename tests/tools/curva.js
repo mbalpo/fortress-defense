@@ -17,7 +17,14 @@ const reps = JSON.parse(process.argv[6] || "[]");
 const MASSIMO = process.env.MASSIMO === undefined ? null : +process.env.MASSIMO, PEND = process.env.PENDENZA === undefined ? null : +process.env.PENDENZA;
 if (MASSIMO !== null && !process.env.RANGERS) process.env.RANGERS = "atlante:10,epsilon:10";
 const sub = (h, x, y) => { if (!h.includes(x)) throw new Error("manca " + x); return h.replace(x, y); };
+// (1.59.0, solo misure) CRESCITA=<espressione JS> sostituisce TURRET_GROW nella crescita per ondata delle torrette (es. "0.04 + 0.04 * Math.min(1, (curDiff() - 1) / 79)");
+// VITA=<espressione JS> sostituisce lo 0,09 della vita dei nemici per ondata (waveHp); QUOTE=1 conta il danno inflitto (vita tolta) di torrette, guardiano e altro.
+const CRESCITA = process.env.CRESCITA, VITA = process.env.VITA, QUOTE = !!process.env.QUOTE;
 function extra(h) {
+  if (CRESCITA) h = sub(h, "1 + TURRET_GROW * Math.max(0, wave - (s.born || wave))", `1 + (${CRESCITA}) * Math.max(0, wave - (s.born || wave))`);
+  if (VITA) h = sub(h, "const waveHp    = (n) => 1 + 0.09 * (n - 1);", `const waveHp    = (n) => 1 + (${VITA}) * (n - 1);`);
+  if (QUOTE) h = sub(h, "function damage(e, base, type, quiet, src, ignore) {", "function damage(e, base, type, quiet, src, ignore) { const h0 = e.hp, r = damage__(e, base, type, quiet, src, ignore);" +
+    " const k = TURRETS[src] ? 't' : src === 'player' || src === 'counter' ? 'g' : 'a', q = window.__q || (window.__q = { t: 0, g: 0, a: 0 }); q[k] += Math.max(0, h0 - Math.max(0, e.hp)); return r; }\nfunction damage__(e, base, type, quiet, src, ignore) {");
   if (PEND !== null) h = sub(h, "const EFF_SLOPE_200 = 0.8;", `const EFF_SLOPE_200 = ${PEND};`);
   if (MASSIMO === null) return h;
   h = sub(h, "const rangerBonus = (t) => 1 + TREE_VAL.train * treeLv(\"types:train\") + (GEAR.type[t] || 0) + giftPow();",
@@ -73,12 +80,15 @@ for (const L of LVS) {
   const planet = rg.length ? { lv: {}, frags, day: { d: "", n: 0 }, eq: rg.map((x) => x[0]) } : undefined;
   const EP = process.env.MODO === "epica";
   const storage = { "fortress-progress-v1": JSON.stringify({ cleared: EP ? Math.max(50, L - 1) : L - 1, clearedEpic: EP ? L - 31 : 0, seen: [], tree, gear, planet }) };
-  const row = [];
+  const row = [], Q = { t: 0, g: 0, a: 0 }; let W = 0, S = 0;
   for (const pol of ["random", "smart"]) {
     let w = 0, s = 0, gs = 0, gh = 0;
     for (let seed = S0; seed < S0 + N; seed++) { const r = play({ seed, patch: PACCHI_ON ? GP : patch, aimGifts: PACCHI_ON, cleared: L - 1, level: L, storage }, pol, EP ? "e" : "Enter"); if (r.result === "VINTO") w++; s += r.wave;
-      if (PACCHI_ON) { gs += r.g.win.__gs || 0; gh += r.g.win.__gh || 0; } }
-    row.push(`${pol}: ${w}/${N} (ondata media ${(s / N).toFixed(1)}${PACCHI_ON ? ", pacchi colpiti " + gh + "/" + gs : ""})`);
+      if (PACCHI_ON) { gs += r.g.win.__gs || 0; gh += r.g.win.__gh || 0; }
+      if (QUOTE && r.g.win.__q) for (const k in Q) Q[k] += r.g.win.__q[k]; r.g.win.close(); }
+    row.push(`${pol}: ${w}/${N} (ondata media ${(s / N).toFixed(1)}${PACCHI_ON ? ", pacchi colpiti " + gh + "/" + gs : ""})`); W += w; S += s;
   }
-  console.log("livello", String(L).padStart(3), "| Sigilli", String(sealsAt(L)).padStart(3), "| maggiori", String(majorsAt(L)).padStart(2), "|", row.join(" | "));
+  const qt = Q.t + Q.g + Q.a, pc = (v) => (100 * v / (qt || 1)).toFixed(0) + "%";
+  console.log("livello", String(L).padStart(3), "| Sigilli", String(sealsAt(L)).padStart(3), "| maggiori", String(majorsAt(L)).padStart(2), "|", row.join(" | "),
+    QUOTE ? `| tot ${(100 * W / (2 * N)).toFixed(1)}% ondata ${(S / (2 * N)).toFixed(1)} | danno torrette ${pc(Q.t)} guardiano ${pc(Q.g)} altro ${pc(Q.a)}` : "");
 }

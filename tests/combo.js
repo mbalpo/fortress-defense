@@ -332,7 +332,7 @@ for (const sup of [{ salvo1: 1 }, { salvo1: 1, salvoK: 1, salvo2: 1 }]) { // 2
 for (const sup of [{ boom1: 1 }, { boom1: 1, boomD: 1 }, { boom1: 1, boomD: 1, boom3: 1 }]) { // 9
   const k = setup(), [s] = T2(k, "laser", { kRail: 1 }, "rail", sup), es = [0, 1, 2].map((i) => k.mk(s.x, s.y - 130 - i * 90));
   k.X.laserFire(s); k.run(1.5);
-  const per = es.map((e) => src(k, "rail", e).length), b = src(k, "rail")[0], f = sup.boom3 ? 0.8 : sup.boomD ? 0.65 : 0.5;
+  const per = es.map((e) => src(k, "rail", e).length), b = src(k, "rail")[0], f = sup.boom3 ? 0.55 : sup.boomD ? 0.45 : 0.35;   // 1.59.0: 35 / 45 / 55% (prima 50 / 65 / 80)
   line(9, "Raggi esplosivi " + Object.keys(sup).length, "esplosioni per colpito:", per.join(","), "| danno", b ? b.base.toFixed(1) : "-", "(32 × " + f + ")", ok(per.every((n) => n === 1) && near(b.base, 32 * f)));
 }
 for (const sup of [{ split1: 1 }, { split1: 1, split2: 1 }]) { // 10
@@ -490,7 +490,7 @@ for (const sup of [{ boom1: 1 }, { boom1: 1, boomD: 1 }]) { // 30
   const k = setup(), [s] = T2(k, "thunder", { kRail: 1 }, "rail", sup); const A = k.mk(180, 300), B = k.mk(180, 200);
   k.X.thunderBolt(s, 180, 450, false, null); const h = src(k, "rail");
   line(30, "Fulmini esplosivi" + (sup.boomD ? " (lv2)" : ""), "esplosioni:", h.length, "su A e B:", src(k, "rail", A).length, src(k, "rail", B).length, "| danno", h.length ? h[0].base.toFixed(1) : "-",
-    ok(h.length === 2 && near(h[0].base, 32 * (sup.boomD ? 0.65 : 0.5))));
+    ok(h.length === 2 && near(h[0].base, 32 * (sup.boomD ? 0.45 : 0.35))));   // 1.59.0: come la 9
 }
 { // 31
   const k = setup(), [s] = T2(k, "tesla", { kLaser: 1 }, "laser", { multi1: 1 }), E = k.mk(180, 300), N = 400; let n = 0;

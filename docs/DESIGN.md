@@ -253,6 +253,39 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
     Prove (vita delle ondate `WALL_ENEMY_HP[140]` / boss `FINAL_BOSS_K[140]`; senza ranger · con Atlante + Epsilon al 10): 1 / 0,8 → 35,0 · 37,5 · 1 / 0,65 → 45,8 · 50,8 ·
     0,85 / 0,8 → 50,8 · 38,3 · 0,85 / 0,65 → 60,8 · 49,2 · **0,85 / 0,55 → 66,7 · 58,3%** (scelto). Con i pesi di sempre (bot che non comprano il ramo) il 140 passa al 95,0%:
     sopra il 70% va bene (§ 15).
+- **Combo 9 e 30 ridotte (1.59.0)** **[deciso]** (Marco, 21/12/2026: troppo forti; percentuali **[Claude]**): esplosione di Raggi esplosivi e Fulmini esplosivi
+  dal 50 / 65 / 80% al **35 / 45 / 55%** del danno della Railgun (`K_BOOM`). Misura (`node tests/tools/kboom-cal.js <laser|thunder> L 60 1 [prima]`, 120 partite per livello,
+  semi 1-60 per bot; torretta e Railgun dall’inizio con la combo già presa, pool libero; danno = vita tolta; prima → dopo):
+  - Laser + Railgun: vittorie 10 85,0 → 86,7 · 15 100 → 100 · 20 93,3 → 95,0 · 25 99,2 → 99,2 · 30 98,3 → 93,3%; vita tolta dalla combo per partita 1866 → 1898 · 2395 → 2458 ·
+    3759 → 3752 · 2777 → 2861 · 3702 → 3533 (4,5-7,0% del danno totale, uguale prima e dopo); 120-150 esplosioni a partita.
+  - Thunderbolt + Railgun: vittorie 10 91,7 → 92,5 · 15 100 → 100 · 20 97,5 → 97,5 · 25 100 → 99,2 · 30 100 → 100%; vita tolta 1822 → 1844 · 1624 → 1473 · 3040 → 3080 ·
+    1930 → 1978 · 2495 → 2636 (4,0-5,7% del totale); 90-155 esplosioni a partita.
+  - Lettura: con i bot la vita tolta dalle esplosioni non scende, perché quasi sempre finiscono nemici già colpiti (il danno in più andava perso); ogni esplosione fa il 30% in meno
+    (16 → 11,2 con la Railgun base). La differenza si vedrà contro nemici più robusti o con la Railgun molto potenziata, che i bot non raggiungono. Altre leve, non applicate:
+    raggio dell’esplosione (30 px), probabilità per colpito invece di “tutti”, un’esplosione per nemico a raggio o fulmine.
+- **Crescita delle torrette sotto l’80 (misura 1.59.0, solo misurata)** **[aperto]** (§ 11; Marco, 21/12/2026: sotto l’80 in Standard e sotto il 30 in Epica il gioco
+  sembra molto facile). `EQUIP=1.5 QUOTE=1 node tests/tools/curva.js L 60 1` (e `MODO=epica`), 120 partite per livello, semi 1-60 per bot; candidati con `CRESCITA=…`,
+  vita per ondata con `VITA=…`; nessun valore cambiato. Percentuali di vittoria (ondata media nella base):
+  - **Base** (`TURRET_GROW` 0,08), EQUIP 1,5 · 2: Standard 15 49,2 · 49,2 (ondata 12,6) · 25 30,0 · 30,0 (9,4) · 35 47,5 · 50,8 (12,2) · 45 71,7 · 65,0 (16,2) · 55 76,7 · 69,2 (16,9) ·
+    65 65,0 · 79,2 (15,8) · 75 85,8 · 65,8 (18,5) · 79 77,5 · 76,7 (17,8); Epica diff. 35 55,0 · 63,3 (13,8) · 40 61,7 · 58,3 (14,2) · 50 58,3 · 62,5 (14,6) · 59 74,2 · 88,3 (16,6) ·
+    80 93,3 · 80,0 (19,7); muri 10 32,5 · 20 33,3 · 30 33,3 · 40 68,3 · 60,8 · 50 81,7 · 74,2 · 60 53,3 · 82,5 · 70 58,3 · 45,8. Le torrette fanno il 57-75% del danno
+    (vita tolta), il guardiano il 25-40%, il resto 1-2%.
+  - Medie (EQUIP 1,5 · 2): Standard 15-79 62,9 · 60,7% (nella finestra 50-70%: 1 · 4 livelli su 8; sopra il 70%: 4 · 2); Epica 35-59 62,3 · 68,1%; muri 10-30 33,0;
+    muri 40-70 65,4 · 65,8%.
+  - **(b) rampa** 0,04 → 0,08 con la difficoltà (`0.04 + 0.04 · min(1, (D − 1) / 79)`): Standard 59,7 · 59,5; Epica 55,9 · 61,5; **muri 10-30 18,1** (10 al 10,0%, 20 al 17,5%);
+    muri 40-70 60,4 · 64,6.
+  - **(c) 0,05 sotto l’80**: Standard 55,5 · 52,8; Epica 49,8 · 56,2; **muri 10-30 16,7** (10 al 9,2%, 30 al 15,8%); muri 40-70 52,1 · 56,5 (60 al 35,8% con EQUIP 1,5, 70 al 30,0% con EQUIP 2).
+  - **(d) fasce, 0,06 tra le difficoltà 40 e 79** (0,08 altrove): Standard 58,5 · 58,4 (45 63,3 · 55 69,2 · 65 62,5 · 75 76,7 · 79 69,2 con EQUIP 1,5); Epica 51,5 · 64,8
+    (50 al 38,3%); muri 10-30 invariati; muri 40-70 53,5 · 59,3 (60 al 40,0%, 70 al 39,2%).
+  - **(d) fasce, 0,07 tra 40 e 79**: Standard 61,6 · 58,3 (45 69,2 · 55 68,3 · 65 66,7 · 75 82,5 · 79 79,2); Epica 57,7 · 66,0 (tutte e quattro nella finestra con EQUIP 1,5);
+    muri 10-30 invariati; muri 40-70 59,2 · 65,0 (60 al 45,8% con EQUIP 1,5, 70 al 40,8% con EQUIP 2).
+  - **Leva della vita** (+9% → +11% di vita per ondata sotto l’80, crescita invariata; solo EQUIP 1,5): Standard 57,1; Epica 46,5; muri 10-30 20,6; muri 40-70 49,4
+    (60 al 35,8%, 70 al 31,7%).
+  - Lettura: i bot sono già in media nella finestra 50-70% (63 · 61% in Standard, 62 · 68% in Epica) e sopra il 70% solo di poco e non sempre agli stessi livelli
+    (45, 55, 75, 79 con EQUIP 1,5; 65 e 79 con EQUIP 2; Epica 59); 15, 25 e 35 sono già sotto il 50%. Il “molto facile” viene soprattutto dalla distanza tra Marco e i bot,
+    non da una curva fuori bersaglio. Ogni candidato abbassa anche i muri: (b), (c) e la vita dimezzano i muri 10-30 (tarati al 30%); le fasce lasciano stare i muri sotto il 40
+    ma portano il 60 o il 70 sotto il 50%. Il meno dannoso è la fascia 0,07; per non toccare i muri andrebbe applicata solo ai livelli che non sono multipli di 10 (non misurato).
+    Limiti: bot `random` e `smart` (scelgono peggio di Marco), equipaggiamento modellato da `EQUIP`, rumore di circa ±9 punti con 120 partite.
 
 ## 6. Nemici, stati e interfaccia dei nemici
 
@@ -501,6 +534,11 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
     (perno, rotazione massima, bocche) usata dalla logica (`turretMuzzle`) e dal disegno HD-2D; anche in classica, dove la torretta non gira e la bocca può staccarsi
     di qualche pixel dal disegno. Misura (calib2, pool completo, semi 1-30 per bot, 60 partite per livello, prima → dopo): livello 10 35% → 28%,
     30 35% → 37%, 50 3% → 2%; dentro il rumore (circa ±7 punti con 60 partite), nessun numero della difficoltà cambiato.
+    **Teslacoil (1.59.0)** **[deciso]** (Marco, prova sul telefono: il colpo partiva “quasi sempre dal centro in alto”): in HD-2D la sfera di carica era quella della
+    grafica classica, ferma sopra la torretta (fino a circa 16 px dal punto di partenza del colpo a testa girata); ora sta sulla punta della bobina e gira con la testa.
+    La bocca della Teslacoil è il centro della sfera dello sprite (`MOUNT.tesla` da [0, −24] a [0, −23]) e il colpo prende lo stesso bersaglio che segue la testa
+    (`mountTarget`, prima un’altra scelta a pari distanza). Scarto misurato tra sfera disegnata e partenza del colpo ≤ 1 px da −0,6 a 0,6 rad (`tests/v159.js`).
+    In classica la Teslacoil non gira: il colpo esce dalla bocca girata, fino a circa 14 px di lato dalla bobina (non cambiato, da decidere).
     **Punto aperto** (Marco, prova sul telefono): la distorsione delle esplosioni non gli piace; risolto nella 1.58.19 (sotto).
   - **Gruppo E, pacco regalo (1.58.17)**: scelte di Claude, approvate con l’anteprima; solo HD-2D. **Pacco sconfitto**: il rullo del premio (o la scelta delle carte)
     si apre subito e ferma la battaglia, quindi l’effetto si disegna sopra la schermata (sull’icona del rullo, in alto sulle carte, sul posto se si continua a giocare):
@@ -513,6 +551,16 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
     luce sottile** a pixel che si allarga e sfuma, chiaro fuori e nel colore dentro, con qualche buco **[Claude]**; si vede anche senza WebGL. Lampi, scintille
     e anelli di prima restano. Le altre onde d’urto (Hive, barriera Repulsiva, Salvo, spinta della Forza, increspature dell’immunità) e le lenti
     (buco nero, bolle, sfere) restano con la deformazione (Marco: “no, solo le esplosioni”).
+  - **Distorsioni più leggere e protette (1.59.0)** **[deciso]** (Marco, 21/12/2026, dopo la prova sul telefono): (1) la distorsione del Disruption Drone (campo, Campo laser, Campo attrattivo, Campo amplificato, esplosione finale) era troppo intensa e si riduce un po’; (2) nessuna distorsione deve deformare le scritte in battaglia (banner “ONDATA n”, avvisi, scritte fluttuanti) né i droni dell’Hive. Valori e metodo **[Claude] [da provare sul telefono]**: forze del Disruption Drone al 65% con una sola costante; scritte e droni dell’Hive sono “zone protette” in cui lo shader non sposta nulla e da cui i pixel vicini non pescano.
+    Come è fatto **[Claude]**: la costante è `DISR_WARP_K` (0,65) in `app/draw-hd2d.js`, nelle quattro richieste del Disruption Drone (`bloomBand` del campo e dell’esplosione finale,
+    `bloomHaze`, `bloomGrip`); lo shader resta uguale e Gravity Gun, wormhole e le altre lenti non cambiano. Le zone sono una **maschera** a celle di 2 × 2 pixel del gioco
+    (texture da 180 × 320, rifatta a ogni fotogramma solo se ci sono distorsioni) riempita da `bloomKeepRect` e `bloomKeepCircle` (`app/index.html`, 3 px di margine,
+    seguono lo scuotimento dello schermo); dove lo spostamento o la separazione dei colori non sono nulli, un pixel dentro la maschera, o che pescherebbe (anche con un solo
+    colore) da un pixel dentro, resta com’è. Si proteggono: tutte le scritte del Canvas in battaglia in HD-2D (`txt`, quindi banner e “… in arrivo”, avvisi, “LIVELLO N”,
+    “Frenesia”, il nome del boss e le altre righe dell’HUD sotto la fascia ferma, e i numeri del danno), i pannelli dell’avviso “Nuovo nemico” e del pacco regalo, le barre
+    del boss e della frenesia, i pulsanti dell’HUD e tutti i droni dell’Hive (anche kamikaze e quelli delle combo; cerchio di raggio 2n + 1 + 3 px, n = 3 + livello).
+    Non si proteggono le luci attorno a scritte e droni, la scia dei kamikaze e i disegni senza testo. Senza zone l’immagine è identica pixel per pixel a quella di prima
+    (`tests/zonegl.js`, con lo shader vero in Chrome headless).
   - **Gruppo F, cielo vivo (1.58.18)**: solo HD-2D, approvato con l’anteprima dopo due ritocchi. **Stelle cadenti e comete** [Claude] in tutte le modalità:
     una stella cadente ogni 7 s circa (0,7 s, ogni tanto ne salta una), una cometa ogni 45 s che attraversa il cielo in 9 s con la coda in due colori.
     **Uno sfondo per modalità** **[deciso]** (Marco: “il colore di fondo sarà sempre quello dello spazio profondo, ma nell’epica si vedrà una nebulosa nel cielo
@@ -655,7 +703,7 @@ Energy · Raggi fissi che trapassano tutto. Portata 900 px, ricarica 5,0 s.
 - **Chain · Raggio spazzante** — lv1 Raggio spazzante: Un raggio spazza lo schermo in 3 s · lv2 Spazzata rallentante: La spazzata rallenta del 50% per 1,5 s · lv3 Doppia spazzata: Seconda spazzata in senso opposto
 - **Level up** — lv1 Raggio largo: Larghezza dei raggi +100% · lv1 Raggio persistente: Durata dei raggi +70% · lv2 Sfruttare i debuff: +50% di danno a chi ha un debuff · lv2 Raggi penetranti: 30%: ignora le resistenze del nemico · lv3 Debuff prolungati: I debuff dei raggi durano +50%
 - id nel codice: dmg, bounce, dur, multi1, multiW, multiD, multi3, sweep1, sweep2, sweep3, wide, longer, exploit, ignore, debuffdur
-- **Combo tra due torrette** (da principale al lv 2, contano come scelte di questa torretta): + Sky Guard (chain Missili incendiari) → Raggi incendiari: Il raggio principale brucia i colpiti · + Hive (chain Sciame) → Raggi a sciame: 10%: il colpito genera un drone dell’Hive · + Railgun (chain Proiettile esplosivo) → Raggi esplosivi: I colpiti dal laser esplodono al 50%
+- **Combo tra due torrette** (da principale al lv 2, contano come scelte di questa torretta): + Sky Guard (chain Missili incendiari) → Raggi incendiari: Il raggio principale brucia i colpiti · + Hive (chain Sciame) → Raggi a sciame: 10%: il colpito genera un drone dell’Hive · + Railgun (chain Proiettile esplosivo) → Raggi esplosivi: I colpiti dal laser esplodono al 35%
 
 ### Disruption Drone (`disr`)
 
@@ -685,7 +733,7 @@ Electric · Sfere sulla barriera, fulmini ovunque. Portata 700 px, ricarica 1,6 
 - **Chain · Fulmini paralizzanti** — lv1 Fulmini paralizzanti: 30%: il fulmine paralizza i colpiti · lv2 Paralisi prolungata: La paralisi dura 1,5 s invece di 1 · lv2 Scossa continua: Paralizzati: 25% del danno ogni 0,3 s · lv3 Paralisi totale: Ramificazioni paralizzanti, danno +30%
 - **Level up** — lv1 Fulmini larghi: Larghezza dei fulmini +80% · lv1 Sfera sul campo: 30%: il fulmine crea una sfera per 4 s · lv2 Doppio fulmine: 50%: il fulmine colpisce ancora · lv2 Fulmini corrosivi: Fulmini: +25% danni subiti per 2,5 s · lv3 Sfere pungenti: Danni ogni 0,6 s entro 60 px dalle sfere
 - id nel codice: dmg, sph, fast, fork1, fork2, forkW, para1, paraT, paraD, para3, wide, orb, twice, vuln, aura
-- **Combo tra due torrette** (da principale al lv 2, contano come scelte di questa torretta): + Firewheel Drone (chain Scia di fuoco) → Fulmini di fuoco: I fulmini lasciano una scia di fuoco · + Hive (chain Onda iniziale) → Fulmini d’urto: I fulmini respingono i nemici vicini · + Railgun (chain Proiettile esplosivo) → Fulmini esplosivi: I colpiti dai fulmini esplodono al 50%
+- **Combo tra due torrette** (da principale al lv 2, contano come scelte di questa torretta): + Firewheel Drone (chain Scia di fuoco) → Fulmini di fuoco: I fulmini lasciano una scia di fuoco · + Hive (chain Onda iniziale) → Fulmini d’urto: I fulmini respingono i nemici vicini · + Railgun (chain Proiettile esplosivo) → Fulmini esplosivi: I colpiti dai fulmini esplodono al 35%
 
 ### Beam (`beam`)
 
@@ -905,7 +953,7 @@ Accettati: tutti tranne quelli segnati **[da rivedere]**.
   6. Firewheel Drone + Teslacoil (Sfera statica) · *Drone elettrostatico*: genera sfere statiche quando colpisce i nemici (max 5).
   7. Laser + Sky Guard (Missili incendiari) · *Raggi incendiari*: il laser principale e i suoi rimbalzi bruciano i colpiti.
   8. Laser + Hive (Sciame) · *Raggi a sciame*: i bersagli colpiti dal laser possono generare un drone.
-  9. Laser + Railgun (Proiettile esplosivo) · *Raggi esplosivi*: tutti i bersagli colpiti dal laser esplodono al 50% del danno; Carica esplosiva 65%; Deflagrazione +10% di raggio; Esplosioni a catena 80% (percentuali del danno della Railgun, la secondaria).
+  9. Laser + Railgun (Proiettile esplosivo) · *Raggi esplosivi*: tutti i bersagli colpiti dal laser esplodono; **dalla 1.59.0 al 35% del danno della Railgun (45% con Carica esplosiva, 55% con Esplosioni a catena; prima 50 / 65 / 80)** **[deciso]** (Marco, 21/12/2026: ridurre la potenza, anche della 30) · percentuali **[Claude] [da misurare]**; Deflagrazione +10% di raggio (percentuali del danno della Railgun, la secondaria).
   10. Beam + Sky Guard (Frammentazione) · *Raggio frammentante*: il raggio genera mini-missili che seguono la chain.
   11. Beam + Railgun (Proiettile diviso) · *Raggio diviso*: il raggio si ramifica ulteriormente (con più raggi, tutti); Slancio: più danno per ogni bersaglio già colpito dal raggio.
   12. Beam + Thunderbolt (Fulmini ramificati) · *Raggio fulminante*: ogni bersaglio colpito dal raggio attira un fulmine ramificato che parte dalla sfera più vicina (anche obliquo); colpisce 1 volta, 2 con Ramificazione II; Ramificazioni debilitanti indeboliscono.
@@ -926,7 +974,7 @@ Accettati: tutti tranne quelli segnati **[da rivedere]**.
   27. Railgun + Gravity Vortex Gun (Wormhole) · *Proiettili a wormhole*: possono aprire un wormhole sul primo nemico colpito e uno in uscita sull’ultimo.
   28. Thunderbolt + Firewheel Drone (Scia di fuoco) · *Fulmini di fuoco*: i fulmini lasciano una scia di fuoco.
   29. Thunderbolt + Hive (Onda iniziale) · *Fulmini d’urto*: i fulmini causano knockback; Onda ampia e Onda finale lo aumentano; Onda rallentante rallenta.
-  30. Thunderbolt + Railgun (Proiettile esplosivo) · *Fulmini esplosivi*: tutti i nemici colpiti dai fulmini esplodono, valori come la 9.
+  30. Thunderbolt + Railgun (Proiettile esplosivo) · *Fulmini esplosivi*: tutti i nemici colpiti dai fulmini esplodono, valori come la 9 (35 / 45 / 55% dalla 1.59.0).
   31. Teslacoil + Laser (Raggi multipli) · *Sfere a raggi*: come la 22, con i proiettili elettrici.
   32. Teslacoil + Disruption Drone (Teletrasporto) · *Sfere teletrasportanti*: i proiettili elettrici possono teletrasportare.
   33. Teslacoil + Aeroblast (Mine) · *Sfere minate*: i proiettili elettrici generano una mina (scala con la chain; vale il tetto di 25 mine).
@@ -1013,6 +1061,8 @@ Gravity Vortex Gun, “75% dello schermo” = 75% dell’altezza (percorso 253 p
 - **Moduli ancestrali nuovi** **[aperto]** (§ 15, “Ancestrale+N”; Marco: “in un secondo momento”).
 - **Supporti dopo il livello 10**: **[deciso]** (Marco, 26/11/2026; § 17, “Livello massimo 20”).
 - **Barriera minata e cupola larga**: con la cupola larga 215 px il bordo esce dallo schermo, quindi le mine dell’abilità possono nascere fuori vista o in punti bassi ai lati. Proposta di Claude: le mine compaiono solo sulla parte visibile del bordo (x da 0 a 360). **(aperto)**
+- **Crescita delle torrette per livello affrontato** **[aperto]** (Marco, 21/12/2026): sotto l’80 in Standard e sotto il 30 in Epica il gioco sembra diventato molto facile; si valuta se la crescita di +8% per ondata (§ 16, “Torrette essenziali”) debba dipendere dal livello. **Obiettivo [deciso]**: vittorie dei bot tra il 50% e il 70% sui livelli non-muro sotto quelle soglie. Nessun valore cambiato. Misure in § 5 quando fatte.
+  Misure della 1.59.0 nel § 5 (“Crescita delle torrette sotto l’80”): i bot sono già in media nella finestra; il candidato meno dannoso è 0,07 tra le difficoltà 40 e 79; da decidere.
 
 ## 12. Contenuti mancanti (da definire con Marco)
 

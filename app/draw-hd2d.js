@@ -25,6 +25,9 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];           
 const dith = (i, j, v, n) => Math.min(n - 1, Math.floor(v * n + (BAYER[(j & 3) * 4 + (i & 3)] + 0.5) / 16 - 0.5 + 0.5));
 const hash2 = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
 const HORIZON = 562;
+// forza delle distorsioni del Disruption Drone (1.59.0) [Claude] [da provare sul telefono]: campo, Campo laser, Campo attrattivo, Campo amplificato
+// ed esplosione finale, tutte insieme (Marco, dopo la prova: “un po’” meno intense). 1 = come dalla 1.58.0 alla 1.58.19
+const DISR_WARP_K = 0.65;
 const TURRET_GRID = {
   sky: [                         // lanciamissili: due tubi inclinati con le testate pronte, base con le prese d’aria accese
     "................",
@@ -1056,6 +1059,7 @@ txt = function txt(s, x, y, size, color, align, weight) {
   ctx.font = (weight || "600") + " " + size + "px system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
   ctx.textAlign = align || "left"; ctx.textBaseline = "middle";
   const a = ctx.globalAlpha;
+  keepText(s, x, y, size, size >= 20 ? 2 : 0);   // 1.59.0: le scritte in battaglia non si deformano (zone protette, draw.js)
   if (size >= 20) { ctx.lineJoin = "round"; ctx.lineWidth = 4; ctx.strokeStyle = OUTLINE; ctx.strokeText(s, x, y + 1); }
   if (size >= 24 && color && color[0] === "#") {   // titoli grandi: alone del loro colore
     const w = ctx.measureText(s).width, cx = ctx.textAlign === "center" ? x : ctx.textAlign === "right" ? x - w / 2 : x + w / 2;
@@ -1066,6 +1070,7 @@ txt = function txt(s, x, y, size, color, align, weight) {
 };
 button = function button(x, y, w, h, label, onTap, opts) {
   opts = opts || {};
+  if (typeof bloomKeepRect === "function") bloomKeepRect(x - 1, y - 1, w + 2, h + 2);   // 1.59.0: pulsanti dell’HUD (in battaglia) fuori dalle distorsioni
   buttons.push({ x, y, w, h, onTap, release: !!opts.release });   // release: si attiva al rilascio sullo stesso pulsante (carte)
   // HD-2D: pannello con il contorno scuro, bordo colorato, smusso chiaro in alto e ombra in basso; dalla 1.53.0 righe di 1 px (bordo di 1 px
   // del colore e uno più scuro dentro, due righe di luce e due d’ombra) [Claude]
@@ -1210,6 +1215,7 @@ drawFortress = function drawFortress() {
 drawFloater = function drawFloater(f) {                       // numero del danno che sale e svanisce (il colore lo sceglie popup() nella logica)
   ctx.globalAlpha = clamp(f.life / (f.max || 0.7), 0, 1);                       // HD-2D: cifre col contorno scuro, come nei giochi di ruolo
   ctx.font = "800 " + (f.size || 12) + "px system-ui, -apple-system, Segoe UI, Roboto, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  keepText(f.txt, f.x, f.y, f.size || 12, 1.5);                                 // 1.59.0: zona protetta (contorno di 3 px)
   ctx.lineJoin = "round"; ctx.lineWidth = 3; ctx.strokeStyle = OUTLINE; ctx.strokeText(f.txt, f.x, f.y); ctx.fillStyle = f.color; ctx.fillText(f.txt, f.x, f.y);
 };
 drawCrosshair = function drawCrosshair(x, y, locked) {         // mirino sulla colonna del tiro; giallo quando nella colonna c’è un nemico o il pacco
@@ -1231,6 +1237,18 @@ ballLightning = function ballLightning(x, y, r, age) {
 };
 thunderDraw = function thunderDraw(s) {                         // Thunderbolt · sfere sulla barriera
   for (const o of s.st.sph || []) { pixelOrb(o.x, o.y, 3, TYPES.electric.color, clock + o.x); light(o.x, o.y, 26, TYPES.electric.color, 0.7); }
+};
+// Teslacoil · sfera di carica (1.59.0): sulla punta della bobina, girata con la testa (angolo e rinculo del disegno, bocca di MOUNT.tesla, la stessa
+// da cui parte il colpo). Prima restava quella della grafica classica, ferma in alto al centro: il colpo sembrava partire da lì (Marco, prova sul telefono)
+function teslaTip(s) {
+  const M = MOUNT.tesla, ang = Math.round((s.__aim || 0) / AIM_STEP) * AIM_STEP, d = -M.m[0][1] - Math.round((s.__rec || 0) * TURRET_AIM.tesla.rec);
+  const X = Math.round(s.x), py = Math.round(GROUND_Y) - M.py;
+  return { x: X + Math.sin(ang) * d, y: py - Math.cos(ang) * d };
+}
+teslaDraw = function teslaDraw(s) {
+  if (!(s.st.charge > 0)) return;
+  const k = 1 - s.st.charge / (s.st.chargeT || 0.7), q = teslaTip(s);
+  ballLightning(q.x, q.y, 2 + 4 * k, s.st.charge * 3);
 };
 
 GFX_INFO = { cacheSize: () => SPR.size, cacheMax: 1500 };   // per i test (tests/grafica.js)
@@ -2223,7 +2241,7 @@ Object.assign(FX, {
         }
         ctx.globalAlpha = 1; light(W / 2, o.y, hh * 2.5, ec, 0.3 * q * f);
       }
-      if (typeof bloomBand === "function") bloomBand(o.y, hh, f * Math.min(2, 1 + 0.4 * (amp - 1)));   // 1.58.0 [Claude]: con la composizione WebGL l’immagine ondeggia dentro il campo (1.58.6: più forte amplificato)
+      if (typeof bloomBand === "function") bloomBand(o.y, hh, DISR_WARP_K * f * Math.min(2, 1 + 0.4 * (amp - 1)));   // 1.58.0 [Claude]: con la composizione WebGL l’immagine ondeggia dentro il campo (1.58.6: più forte amplificato)
       if (o.grip) {                              // Campo attrattivo (1.58.8) [Claude]: pixel che corrono dai margini alla riga centrale; con WebGL lo spazio si stringe
         for (let i = 0; i < 40; i++) {
           const u = (o.age * 1.1 + hash2(i, 11)) % 1, sg = i % 2 ? 1 : -1, xx = Math.round(26 + hash2(i, 13) * (W - 52)), yy = Math.round(o.y + sg * (hh - 2) * (1 - u * u));
@@ -2232,9 +2250,9 @@ Object.assign(FX, {
         }
         ctx.globalAlpha = 0.35 * f; ctx.fillStyle = "#ffffff"; ctx.fillRect(26, Math.round(o.y), W - 52, 1); ctx.globalAlpha = 1;
         light(W / 2, o.y, hh * 2, TYPES.force.color, 0.25 * f);
-        if (typeof bloomGrip === "function") bloomGrip(o.y, hh, f);
+        if (typeof bloomGrip === "function") bloomGrip(o.y, hh, DISR_WARP_K * f);
       }
-      if (o.lz && typeof bloomHaze === "function") bloomHaze(o.y, hh, f);   // 1.58.5 [Claude]: Campo laser, l’aria tremola forte attorno al raggio e sfuma verso i lati del campo
+      if (o.lz && typeof bloomHaze === "function") bloomHaze(o.y, hh, DISR_WARP_K * f);   // 1.58.5 [Claude]: Campo laser, l’aria tremola forte attorno al raggio e sfuma verso i lati del campo
     }
     const op = k >= 1 ? Math.min(clamp((o.age - 0.4) / 0.2, 0, 1), clamp(o.t / 0.3, 0, 1)) : 0, ez = op * op * (3 - 2 * op);
     const d = Math.round(ez * Math.max(0, hh - 3)), spr = gridSprite("disrDrone2:" + c, fineGrid(DISR_DRONE), turretPal(c));
@@ -2260,7 +2278,7 @@ Object.assign(FX, {
     ctx.globalAlpha = 0.35 * a; ctx.fillStyle = "#e6d4ff"; ctx.fillRect(0, y - hh, W, hh * 2);
     for (let i = 0; i < 30; i++) pxDot(hash2(i, 1) * W, y + (hash2(i, 2) - 0.5) * hh * 2 * (1.6 - a), i % 3 ? "#ffffff" : TYPES.force.color, a);
     ctx.globalAlpha = 1; for (let xx = 40; xx < W; xx += 70) light(xx, y, hh * 3, "#e6d4ff", a);
-    if (typeof bloomBand === "function") bloomBand(y, hh * (1 + 0.9 * (1 - a)), 1.6 * a);   // 1.58.1 [Claude]: con WebGL l’esplosione scuote lo spazio e si allarga
+    if (typeof bloomBand === "function") bloomBand(y, hh * (1 + 0.9 * (1 - a)), DISR_WARP_K * 1.6 * a);   // 1.58.1 [Claude]: con WebGL l’esplosione scuote lo spazio e si allarga
   },
   aeroBomb(o) {                                  // Aeroblast · bomba; HD-2D: sprite a pixel con la miccia che sfavilla
     blit(procSprite("aeroBomb2", 14, 14, (i, j) => { const dx = (i - 6.5) / 2, dy = (j - 6.5) / 2; if (Math.hypot(dx, dy) > 3.3) return null; if (dy > 0.6 && dy < 1.4) return "#3a4a78";   // pixel da 1 (1.51.0)
@@ -2558,6 +2576,7 @@ Object.assign(FX, {
       return dx + dy < -n * 0.4 ? P[5] : dx + dy < 0 ? P[4] : dx + dy < n * 0.5 ? P[3] : P[2];
     });
     if (o.kami > 0) kamiTrail(o, n); else o.fxTr = null;
+    if (typeof bloomKeepCircle === "function") bloomKeepCircle(o.x, o.y, 2 * n + 1);   // 1.59.0: il drone non si deforma (zona protetta: corpo largo 2n px per lato, contorno 1)
     if (Math.floor(clock * 20) % 2) { pxDot(o.x - n * FXP - FXP, o.y - FXP, "#e8e0ff", 0.8); pxDot(o.x + n * FXP + FXP, o.y - FXP, "#e8e0ff", 0.8); ctx.globalAlpha = 1; }
     blit(sp, o.x, o.y, 2 * n + 2, 2 * n + 2, false, 1);
     light(o.x, o.y, 12 + o.lvl * 3, c, 0.55);

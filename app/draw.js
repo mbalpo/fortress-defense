@@ -87,6 +87,15 @@ function txt(s, x, y, size, color, align, weight) {
   ctx.fillStyle = color || "#e8eefc"; ctx.textAlign = align || "left"; ctx.textBaseline = "middle";
   ctx.fillText(s, x, y);
 }
+// zone protette delle distorsioni (1.59.0, DESIGN.md § 6): la scritta appena impostata (carattere e allineamento già in ctx, baseline al centro)
+// non si deforma; out = contorno attorno alle lettere in px. Solo in HD-2D con WebGL nell’ondata (bloomKeeping, index.html); altrimenti non misura nulla
+function keepText(s, x, y, size, out) {
+  if (typeof bloomKeeping !== "function" || !bloomKeeping() || ctx.globalAlpha <= 0.01) return;
+  const m = ctx.measureText(s), w = m.width, al = ctx.textAlign;
+  const up = isFinite(m.actualBoundingBoxAscent) ? m.actualBoundingBoxAscent : size * 0.6, dn = isFinite(m.actualBoundingBoxDescent) ? m.actualBoundingBoxDescent : size * 0.6;
+  const x0 = al === "center" ? x - w / 2 : al === "right" ? x - w : x;
+  bloomKeepRect(x0 - out, y - up - out, w + 2 * out, up + dn + 2 * out + 1);   // +1: l’ombra di 1 px sotto (HD-2D)
+}
 // testo che deve stare in maxW: se è più largo il corpo scende fino a 9 px (rete di sicurezza; tests/testi.js controlla i testi delle carte)
 function fitTxt(s, x, y, maxW, size, color, align, weight) {
   let z = size; while (z > 9 && tw(s, z, weight) > maxW) z -= 0.5;
@@ -804,6 +813,7 @@ function drawHud() {
     }
   } else txt("Liv " + campLevel + " · " + MODES[mode].label + (mode === "epic" ? " (diff " + curDiff() + ")" : ""), W - 10, 62, 12, mode === "epic" ? "#ff7a3d" : "#9fb4d9", "right", "600");
   const fb = enemies.find((e) => e.final && !e.dead);
+  if (fb && typeof bloomKeepRect === "function") bloomKeepRect(28, 98, 304, 16);   // 1.59.0: barra del boss fuori dalle distorsioni (sotto la fascia ferma dell’HUD)
   if (fb && fb.def.giant) {                          // boss gigante (Protezione planetaria e campagna dal 70): nome e vita totale (anche dopo le scissioni del meteorite)
     txt((pw ? "" : "BOSS FINALE · ") + fb.def.name.toUpperCase(), W / 2, 94, 11, "#ffd166", "center", "800");
     bossBar(enemies.filter((e) => e.final && !e.dead).reduce((a, e) => a + Math.max(0, e.hp), 0) / ((pw && pw.bossMax) || fb.totMax || fb.maxHp), TYPES[fb.def.type].color);
@@ -812,6 +822,7 @@ function drawHud() {
     bossBar(fb.hp / fb.maxHp, TYPES[fb.def.type].color);
   } else if (enemies.some((e) => e.boss && !e.dead)) txt("MINI-BOSS", W / 2, 62, 12, "#ffd166", "center", "800");
   if (has(player, "frenzy1")) {
+    if (typeof bloomKeepRect === "function") bloomKeepRect(8, 74, 114, 10);   // 1.59.0: barra della frenesia
     const f = frenzyOn(player), k = f ? clamp(player.st.frenzyT / frenzyDur(player), 0, 1) : (player.st.charge || 0);
     frenzyBar(k, f);
     txt(f ? (player.st.paused ? "Frenesia in pausa" : "Frenesia!") : (k >= 1 ? "Frenesia pronta" : "Frenesia"), 126, 79, 10, f ? "#ff9a5a" : "#6f82ad", "left", "600");
@@ -973,6 +984,7 @@ function pauseEnemies() {
 function drawAlert() {                           // avviso "nuovo nemico" sotto la barra in alto
   const a = alerts[0]; if (!a) return;
   const x = 16, y = 120, w = W - 32, h = 56, d = a.def, r = resOf(d.type), c = TYPES[d.type].color;
+  if (typeof bloomKeepRect === "function") bloomKeepRect(x - 1, y - 1, w + 2, h + 2);   // 1.59.0: il pannello non si deforma
   rr(x, y, w, h, 10); ctx.fillStyle = "rgba(10,16,32,0.95)"; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = "#ffd166"; ctx.stroke();
   enemyIcon(d, x + 26, y + h / 2, 16);
   if (d.gift) {                                  // pacco regalo (1.21.0): niente tipo, solo come colpirlo
@@ -1005,6 +1017,7 @@ function drawGiftNote() {                        // pacco regalo preso: framment
   const n = giftNote; if (!n) return;
   const g = n.gain, x = 40, y = alerts.length ? 184 : 120, w = W - 80, h = 40;
   ctx.globalAlpha = clamp(n.t / 0.4, 0, 1);
+  if (typeof bloomKeepRect === "function") bloomKeepRect(x - 1, y - 1, w + 2, h + 2);   // 1.59.0: il pannello non si deforma
   rr(x, y, w, h, 10); ctx.fillStyle = "rgba(10,16,32,0.95)"; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = GIFT_COLOR; ctx.stroke();
   txt("Pacco regalo!", x + w / 2, y + 12, 11, GIFT_COLOR, "center", "800");
   if (g.kind === "frags") {
