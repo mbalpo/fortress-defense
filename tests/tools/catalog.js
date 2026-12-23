@@ -391,7 +391,6 @@ function tiles(M) {
     aeroBomb: ["FX.aeroBomb({ x: 0, y: 2 });", [-10, -10, 20, 20], 4],
     aeroShard: ["FX.aeroShard({ x: 0, y: 0 }); FX.aeroShard({ x: 0, y: 7, a: 0, life: 1, force: true });", [-10, -10, 20, 24], 4],
     shock: ["FX.ring({ t: 0.35 - (T % 0.7) }, 0, 0, 30, TYPES.physical.color, 0.35); const o = { x: 0, y: 0, r: 30, k: 1, t: 0.35 - (T % 0.7) }; if (o.t > 0) FX.shock(o);", [-36, -36, 72, 72], 2],
-    warpIn: ["const e = { x: 0, y: 90, def: { r: 24, type: 'force' } }; FX.warpIn({ e, giant: false, t: T % 1.4, t0: 0, T: 8 });", [-60, 30, 120, 120], 1.5],
     foePop: ["const o = { x: 0, y: 0, r: 12, c: TYPES.fire.color, t: 0.28 - (T % 0.6) }; if (o.t > 0) FX.foePop(o);", [-30, -30, 60, 60], 3],
     adaptShed: ["const o = { x: 0, y: 0, r: 24, c: TYPES.energy.color, t: 0.7 - (T % 1.2) }; if (o.t > 0) FX.adaptShed(o);", [-60, -50, 120, 110], 1.5],
     interceptTrail: ["const o = { x: (T % 1) * 60 - 30, y: 0, fxTr: null }; for (let i = 8; i >= 0; i--) { o.x = (T % 1) * 60 - 30 - i * 4; FX.interceptTrail(o); }", [-70, -10, 110, 20], 3],

@@ -379,10 +379,13 @@ for (const sup of [{ fork1: 1 }, { fork1: 1, fork2: 1, forkW: 1 }]) { // 12
 }
 for (const sup of [{ salvo1: 1 }, { salvo1: 1, salvo2: 1 }]) { // 15
   const k = setup(), [s] = T2(k, "disr", { kAero: 1 }, "aero", sup), L = k.mk(60, 300), R = k.mk(300, 300);
-  k.X.disrFire(s); k.run(2.5);
+  k.X.disrFire(s); k.run(0.45);
+  const sh = alive(k, (o) => o.force), pos = new Set(sh.map((o) => Math.round(o.x) + "," + Math.round(o.y))).size;   // 1.61.1: a ventaglio, non tutte sullo stesso percorso
+  k.run(2.05);
   const hl = src(k, "aero", L), hr = src(k, "aero", R), exp = sup.salvo2 ? 10 : 5;
   line(15, "Campo a schegge" + (sup.salvo2 ? " (lv3)" : ""), "schegge a segno da sinistra e da destra:", hl.length, hr.length, "(attese " + exp + " per lato) | danno", hl.length ? hl[0].base.toFixed(1) : "-",
-    ok(hl.length === exp && hr.length === exp && [...hl, ...hr].every((x) => near(x.base, 7.2))));
+    "| in volo", sh.length, "in punti diversi", pos,
+    ok(hl.length === exp && hr.length === exp && [...hl, ...hr].every((x) => near(x.base, 7.2)) && sh.length >= 8 && pos === sh.length));
 }
 { // 16
   const k = setup(), [s, w] = T2(k, "hive", { kWheel: 1 }, "wheel", { trail1: 1, trailR: 1 }); k.mk(180, 200);

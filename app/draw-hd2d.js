@@ -2102,39 +2102,7 @@ Object.assign(FX, {
       ctx.globalAlpha = 1; light(x0, y0, 10 + o.lvl * 3, c, 0.7 * k); }
     ctx.globalAlpha = 1;
   },
-  // ingresso dei boss (1.58.14) [Claude]: i giganti escono dall’iperspazio sotto l’HUD (stelle che si stirano verso il punto d’arrivo, lampo e lente,
-  // poi strisce di velocità sopra lo scafo mentre entra); gli altri boss e i mini-boss, quando si affacciano, si materializzano: scintille del tipo che convergono sul corpo e lampo
-  warpIn(o) {
-    const e = o.e, t = o.t, x = e.x, c = TYPES[e.adT || e.def.type].color, P = ramp(c), Y0 = 84;   // sotto l’HUD: è lì che i nemici diventano visibili
-    if (o.giant) {
-      const w = e.def.box ? e.def.box[0] : e.def.r, h = e.def.box ? e.def.box[1] : e.def.r;
-      if (t < 0.4) {                               // stelle stirate che convergono
-        const q = t / 0.4;
-        for (let k = 0; k < 18; k++) { const an = hash2(k, 3) * 6.283, R0 = 60 + hash2(k, 5) * 120, R = R0 * (1 - q), L = 6 + q * 30;
-          pxLine(x + Math.cos(an) * R, Y0 + Math.sin(an) * R * 0.6, x + Math.cos(an) * (R + L), Y0 + Math.sin(an) * (R + L) * 0.6, k % 3 ? "#bcd6ff" : "#ffffff", 0.4 + 0.6 * q); }
-      } else if (t < 0.75) {                       // lampo: riga di luce larga e lente
-        const q = 1 - (t - 0.4) / 0.35, L = w * 2.2 * (1.2 - q * 0.4);
-        for (let i = -L; i <= L; i += 2) pxDot(x + i, Y0, Math.abs(i) < L * 0.3 ? "#ffffff" : "#bcd6ff", q * (1 - Math.abs(i) / L), 2);
-        for (let i = -L * 0.25; i <= L * 0.25; i += 2) pxDot(x, Y0 + i * 0.5, "#ffffff", q * (1 - Math.abs(i) / (L * 0.25)), 2);
-        ctx.globalAlpha = 1; light(x, Y0, w * 1.6, "#bcd6ff", 0.9 * q);
-        if (typeof bloomWarp === "function") bloomWarp(x, Y0, w * 1.3, 0.8 * q, 0, -0.6 * q);
-      }
-      if (t > 0.4) {                               // strisce di velocità sopra lo scafo finché entra
-        const q = Math.min(1, (t - 0.4) / 0.2) * Math.max(0, 1 - (t - 1.6) / 0.6), top = e.y - h;
-        for (let k = 0; k < 12; k++) { const u = (hash2(k, 9) - 0.5) * 2 * w * 0.9, L = 20 + hash2(k, Math.floor(t * 14)) * 50;
-          pxLine(x + u, top - 2, x + u, Math.max(70, top - 2 - L), k % 4 ? P[5] : "#ffffff", 0.7 * q); }
-      }
-    } else {                                       // boss e mini-boss: quando si affaccia sotto l’HUD, scintille che convergono e lampo
-      if (o.t0 == null) { if (e.y + e.def.r * 0.3 < Y0 - 12) return; o.t0 = t; }
-      const s = t - o.t0, r = e.def.r; if (s > 0.9) return;
-      const q = s / 0.9, R = r * (2.6 - 1.4 * q), y = e.y;   // senza anello (Marco: “togli i cerchi”): scintille del tipo che convergono a scie sul corpo
-      for (let k = 0; k < 16; k++) { const f = (s * 2 + hash2(k, 8)) % 1, an = hash2(k, 4) * 6.283, d = R * (0.6 + hash2(k, 5) * 0.8) * (1 - f), L = 3 + 5 * (1 - f);
-        const px = x + Math.cos(an) * d, py = y + Math.sin(an) * d; pxLine(px, py, px + Math.cos(an) * L, py + Math.sin(an) * L, k % 3 ? P[5] : "#ffffff", (1 - q) * (0.4 + 0.6 * f)); }
-      if (q > 0.75) { const k = (q - 0.75) / 0.25; ctx.globalAlpha = 1; light(x, y, r * 2.5, "#ffffff", 0.7 * (1 - k)); }
-      ctx.globalAlpha = 1; light(x, y, r * 2, c, 0.6 * (1 - q));
-    }
-    ctx.globalAlpha = 1;
-  },
+  // ingresso dei boss (warpIn, 1.58.14): tolto nella 1.61.1 (Marco: giganti, boss e mini-boss scendono piano dall’alto e l’effetto non si capiva)
   // morte dei nemici normali, versione leggera (1.58.14, Marco l’aveva esclusa per le prestazioni, poi “B tutti”): lampo bianco e 6 pixel del tipo, 0,28 s
   foePop(o) {
     const q = 1 - o.t / 0.28, r = o.r;

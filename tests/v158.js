@@ -263,7 +263,7 @@ const blk12 = (gfx) => {
     "· HD-2D crepe", h.crepe, "allarme", h.allarme, "a metà", h.sano, "· ondata ripulita", h.sweepN, c.sweepN, "onda", h.onda, "· crollo", h.crollo, "· fuochi", h.fuochi, "· errori", h.err + c.err,
     ok(h.boss && c.boss && h.on && c.on && h.off && c.off && h.fine && c.fine && h.crepe && h.allarme && h.sano === 0 && h.sweepN === 1 && c.sweepN === 1 && h.onda === 1 && h.crollo && h.fuochi && !h.err && !c.err));
 }
-// 1.58.14: gruppo B (solo disegno, HD-2D): ingresso dei boss (FX.warpIn), morte leggera dei nemici normali (FX.foePop), pelle del Cristallo maggiore
+// 1.58.14: gruppo B (solo disegno, HD-2D): ingresso dei boss (FX.warpIn, tolto nella 1.61.1: ora nessuna entità), morte leggera dei nemici normali (FX.foePop), pelle del Cristallo maggiore
 // (FX.adaptShed), scia e scoppio degli intercettori, lente dello Spettro e lampeggio del Kamikaze (foeExtra); in classica nessuna entità nuova
 {
   const run = (gfx) => {
@@ -271,8 +271,10 @@ const blk12 = (gfx) => {
     g.key("Enter"); g.frame();
     const R = {}, fresh = (old) => X.ents().filter((o) => !old.has(o));
     X.spawn({ enemy: "brute", x: 100 }); const e0 = X.enemies()[X.enemies().length - 1]; e0.hp = e0.maxHp = 1e9; e0.speed = 0; e0.curSpeed = 0;
-    let old = new Set(X.ents()); X.spawn({ def: Object.assign({}, e0.def, { boss: true }), x: 200 }); R.warp = fresh(old).filter((o) => o.T === 8 && o.giant === false).length;
+    let old = new Set(X.ents()); X.spawn({ def: Object.assign({}, e0.def, { boss: true }), x: 200 }); R.warp = fresh(old).filter((o) => "giant" in o || o.e === X.enemies()[X.enemies().length - 1]).length;   // 1.61.1: nessun effetto d’ingresso
     X.enemies()[X.enemies().length - 1].hp = 1e9;
+    old = new Set(X.ents()); X.spawn({ def: Object.assign({}, e0.def, { boss: true, giant: true, box: [70, 30] }), x: 180 }); R.giant = fresh(old).filter((o) => "giant" in o).length;   // 1.61.1: niente iperspazio nemmeno per i giganti
+    X.enemies().pop();                             // gigante finto (senza sagoma): solo per l’ingresso, non si disegna
     old = new Set(X.ents()); X.onDeath(e0); R.pop = fresh(old).filter((o) => o.r === e0.def.r && Math.abs(o.t - 0.28) < 1e-9).length;
     e0.adAcc = { fire: 10 }; e0.adN = 0; old = new Set(X.ents()); X.adaptShift(e0); R.shed = fresh(old).filter((o) => Math.abs(o.t - 0.7) < 1e-9 && o.e === e0 && typeof o.c === "string").length;
     X.interceptor(180, 300); X.spawnEnt({ proj: true, x: 186, y: 300, dead: false, update() {}, draw() {} }); old = new Set(X.ents()); g.frame(); g.frame();
@@ -282,9 +284,9 @@ const blk12 = (gfx) => {
     R.err = g.errors.length; return R;
   };
   const h = run("hd2d"), c = run("classic");
-  console.log("gruppo B (1.58.14) HD-2D: ingresso", h.warp, "· morte leggera", h.pop, "· pelle", h.shed, "· intercettazione", h.hit, "scia", h.trail, "· Spettro", h.invis,
+  console.log("gruppo B (1.58.14) HD-2D: senza ingresso (1.61.1) boss", h.warp, "gigante", h.giant, "· morte leggera", h.pop, "· pelle", h.shed, "· intercettazione", h.hit, "scia", h.trail, "· Spettro", h.invis,
     "· classica", c.warp, c.pop, c.shed, c.hit, c.trail, "· errori", h.err + c.err,
-    ok(h.warp === 1 && h.pop === 1 && h.shed === 1 && h.hit === 1 && h.trail >= 3 && h.invis && c.warp + c.pop + c.shed + c.hit + c.trail === 0 && !h.err && !c.err));
+    ok(h.warp === 0 && h.giant === 0 && h.pop === 1 && h.shed === 1 && h.hit === 1 && h.trail >= 3 && h.invis && c.warp + c.pop + c.shed + c.hit + c.trail === 0 && !h.err && !c.err));
 }
 // 1.58.13: gruppo A, stati sul corpo dei nemici (brina, scintille, contorni), solo disegno in HD-2D: disegnati per ogni stato, sui nemici normali
 // e sui giganti, senza errori; in classica nessuno

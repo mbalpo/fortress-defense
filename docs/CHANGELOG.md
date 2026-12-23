@@ -3,6 +3,23 @@
 Ogni voce: cosa è cambiato, test eseguiti, voci della checklist da aggiornare su claude.ai.
 Da questa versione ogni voce dice anche se il catalogo grafico è stato rigenerato.
 
+## 1.61.1 — Boss senza effetto d’ingresso, schegge a ventaglio
+
+- Scelte di Marco (23/12/2026): “togli l’effetto ‘ingresso dall’iperspazio’ per i boss, perché non si capisce, visto che scendono lentamente dall’alto”,
+  poi “togli l’effetto anche ai mini-boss”; “controlla la combo frammenti nel campo di forza (Aeroblast + Disruption Drone), sembra che non partano i colpi”.
+  DESIGN.md § 6 (gruppo B; Salva di schegge del Disruption Drone).
+- Ingresso dei boss (HD-2D): tolto `FX.warpIn` (iperspazio dei giganti, materializzazione di boss e mini-boss) e la sua entità in `spawn`; ora entrano dall’alto
+  senza effetto. Tolta anche la scena dal catalogo grafico.
+- Salva di schegge (`salvo`, `app/index.html`): i colpi partivano, ma con lo stesso bersaglio le 5 schegge facevano lo stesso identico percorso e se ne vedeva una sola.
+  Ora, quando hanno un bersaglio, partono a ventaglio (±0,6 rad) e curvano verso di lui (2 rad/s alla partenza, +14 rad/s ogni secondo; scelta di Claude).
+  Vale per i droni del Disruption Drone (Campo a schegge) e per la salva dell’Aeroblast da solo, in tutte e due le grafiche. Bersagli, danno e numero non cambiano.
+  Anteprima: `docs/anteprime/salva-di-schegge-ventaglio.png`.
+- Versione 1.61.1 (terzo numero: ritocchi).
+- Test: `npm test` tutti verdi. `tests/v158.js`, gruppo B: nessuna entità d’ingresso per boss e giganti (con il codice di prima: 1). `tests/combo.js` (15, Campo a schegge):
+  le schegge in volo stanno in punti diversi (con il codice di prima: 5 nello stesso punto); tutte a segno come prima.
+- Catalogo grafico: rigenerato → docs/catalogo-grafico.html (tolta la scena dell’ingresso dei boss; anche la versione HD-2D).
+- Checklist: aggiornata (versione 153): tolta la parte sull’ingresso dei boss, voce sulle schegge a ventaglio da provare sul telefono.
+
 ## 1.61.0 — Deformazione a un colore per pixel
 
 - Scelta di Marco (21/12/2026): “è possibile, nella modalità HD-2D, mantenere l’effetto pixel anche nella deformazione?”; tra tre anteprime con lo shader vero

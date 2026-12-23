@@ -2020,12 +2020,18 @@ function salvo(s, x, y, cnt, dir) {
   const st = aeroStats(s);
   // 1.58.7 (solo disegno): salva dei droni del Disruption Drone (dir): in HD-2D il drone spara con un colpo che deforma lo spazio (FX.salvoShock)
   if (dir && FX.salvoShock) spawnEnt({ x, y, dir, t: 0.3, dead: false, update(dt) { this.t -= dt; if (this.t <= 0) this.dead = true; }, draw() { FX.salvoShock(this); } });
+  // 1.61.1: con un bersaglio le schegge partono a ventaglio (±0,6 rad) e curvano verso di lui, sempre più strette; prima partivano tutte con lo stesso
+  // angolo e, con lo stesso bersaglio, facevano lo stesso percorso: se ne vedeva una sola (Marco: “sembra che non partano i colpi”)
   for (let i = 0; i < cnt; i++) {
     const t = dir ? nearestTo(x + dir * 90 + rnd(-50, 50), y + rnd(-50, 50), 200) : nearestTo(x + rnd(-60, 60), y + rnd(-60, 60), 200);
-    spawnEnt({ x, y, a: t ? Math.atan2(t.y - y, t.x - x) : dir ? (dir > 0 ? 0 : Math.PI) + rnd(-0.5, 0.5) : rnd(0, 6.28), t, life: 1.2, dead: false, force: !!dir,
+    const fan = cnt > 1 ? (i / (cnt - 1) - 0.5) * 1.2 : 0;
+    spawnEnt({ x, y, a: t ? Math.atan2(t.y - y, t.x - x) + fan : dir ? (dir > 0 ? 0 : Math.PI) + rnd(-0.5, 0.5) : rnd(0, 6.28), t, life: 1.2, age: 0, dead: false, force: !!dir,
       update(dt) {
-        this.life -= dt; if (this.life <= 0) { this.dead = true; return; }
-        if (this.t && !this.t.dead) this.a = Math.atan2(this.t.y - this.y, this.t.x - this.x);
+        this.life -= dt; this.age += dt; if (this.life <= 0) { this.dead = true; return; }
+        if (this.t && !this.t.dead) {                // curva verso il bersaglio: 2 rad/s alla partenza, poi sempre più stretta
+          const da = Math.atan2(Math.sin(Math.atan2(this.t.y - this.y, this.t.x - this.x) - this.a), Math.cos(Math.atan2(this.t.y - this.y, this.t.x - this.x) - this.a)), mx = (2 + 14 * this.age) * dt;
+          this.a += Math.max(-mx, Math.min(mx, da));
+        }
         this.x += Math.cos(this.a) * 340 * dt; this.y += Math.sin(this.a) * 340 * dt;
         for (const e of living()) if (edist(e, this.x, this.y) <= e.def.r + 3) {
           damage(e, st.dmg * 0.3, "physical", false, "aero"); if (has(s, "salvoK")) knock(e, 10); this.dead = true; break;
@@ -3857,8 +3863,7 @@ function spawn(q) {
     ...(d.major === "adapt" ? { adAcc: {}, adN: 0 } : d.major === "regen" ? { rgTg: [], rgCd: MAJ.regenEvery } : d.major === "deflect" ? { dfAcc: 0, dfCd: 0 } : {}),   // mini-boss maggiori (1.23.0)
   });
   if (d.boss) { sfx(d.final ? "boss.arrivo" : "miniboss.arrivo"); shake(d.final || d.giant ? 4 : 2, d.final || d.giant ? 0.7 : 0.4); }   // 1.58.15: scuotimento all’ingresso
-  // 1.58.14, solo disegno: in HD-2D i boss giganti escono dall’iperspazio e gli altri boss e mini-boss si materializzano quando si affacciano sotto l’HUD (FX.warpIn; l’entità aspetta fino a 8 s)
-  if (d.boss && FX.warpIn) { const e = enemies[enemies.length - 1]; spawnEnt({ e, giant: !!d.giant, t: 0, T: d.giant ? 2.2 : 8, dead: false, update(dt) { this.t += dt; if (this.t >= this.T) this.dead = true; }, draw() { FX.warpIn(this); } }); }
+  // 1.58.14-1.61.0 in HD-2D boss e mini-boss avevano un effetto d’ingresso (FX.warpIn): tolto nella 1.61.1 (Marco: non si capiva, scendono piano dall’alto)
 }
 
 // speciale fire (kamikaze): alla cupola un colpo da danno × (1 + kamiK × vita rimasta ÷ vita massima), poi muore (senza ricompense)
@@ -4394,7 +4399,7 @@ resize();
    SALVATAGGIO: esporta e importa progressi e impostazioni
    File (JSON leggibile) oppure codice di testo "FD1:…" da copiare e incollare.
    ===================================================================== */
-const APP_VERSION = "1.61.0";
+const APP_VERSION = "1.61.1";
 const SAVE_GAME = "fortress-defense", SAVE_VERSION = 13, CODE_PREFIX = "FD1:";   // "fortress-defense" e "FD1:": nomi del primo nome del gioco, restano per i salvataggi già fatti (1.13.1)
 // versioni: 2: Sigilli, premi, nodi dell’albero, torrette equipaggiate · 3: equipaggiamento · 4: Sigilli maggiori · 5: blocchi (gear.lock, lk)
 // · 6: clearedEpic (livelli di Epica completati; dalle versioni precedenti si ricava dalle chiavi “e<N>” dei premi)

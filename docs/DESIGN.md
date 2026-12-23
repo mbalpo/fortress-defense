@@ -422,6 +422,10 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
   (0,3 s) **[Claude]**; le schegge sono **bombette dell’Aeroblast in piccolo** (metallo, fascia viola, spia che sfavilla davanti) con una lunga scia viola
   a pixel. La regola non cambia: ogni bombetta insegue il nemico più vicino a un punto davanti al drone, anche fuori dal campo. La salva dell’Aeroblast da
   solo e la grafica classica non cambiano.
+  **Schegge a ventaglio (1.61.1)** **[deciso]** (Marco, 23/12/2026: “sembra che non partano i colpi”): con lo stesso bersaglio le 5 schegge facevano lo stesso
+  identico percorso e se ne vedeva una sola. Ora, quando hanno un bersaglio, partono a ventaglio (±0,6 rad) e curvano verso di lui, a 2 rad/s alla partenza
+  e sempre più strette (+14 rad/s ogni secondo) **[Claude]**. Vale anche per la salva dell’Aeroblast da solo e in tutte e due le grafiche; bersagli, danno
+  e numero delle schegge non cambiano (test della combo: tutte a segno). Anteprima: `docs/anteprime/salva-di-schegge-ventaglio.png`.
 - **Blocco di effetti (1.58.8)** **[deciso]** (Marco, 18/12/2026: Doppia scarica, poi “altri effetti”: Campo attrattivo, “in sequenza” Onda dell’Hive,
   Collasso crescente e Colpi di forza, poi “tutti e 4” Esplosioni Aeroblast, colpo della Railgun, fulmini, esplosioni della Sky Guard, e le sfere della
   Firewheel; ogni effetto approvato con l’anteprima). Solo disegno, in HD-2D; le distorsioni solo con WebGL; grafica classica invariata. Scelte di Claude salvo dove indicato:
@@ -508,10 +512,10 @@ Legenda: **[deciso]** scelto da Marco · **[Claude]** valore scelto da Claude, a
     color lavanda (il viola dello stato) sul bordo del corpo che scintillano a turno, alito freddo che scende, luce leggera. **Paralisi**: 2-3 scintille gialle a zigzag
     sul corpo, nuove 10 volte al secondo, luce che sfarfalla. **Vulnerabilità** e **indebolimento**: contorno tratteggiato del colore dello stato (rosso, grigio-azzurro)
     che gira e pulsa, uno dentro l’altro se ci sono tutti e due. Anche sui giganti, in proporzione; niente durante il teletrasporto. In classica nessun effetto nuovo.
-  - **Gruppo B, nemici e boss (1.58.14)**: solo disegno, in HD-2D; scelte di Claude, approvate con l’anteprima. **Boss giganti**: escono dall’iperspazio appena sotto l’HUD
-    (stelle che si stirano verso il punto d’arrivo, lampo a croce con lente, strisce di velocità sopra lo scafo mentre entra). **Altri boss e mini-boss**: quando si affacciano
-    sotto l’HUD si materializzano, scintille del tipo che convergono a scie sul corpo e lampo (provato e tolto un anello, Marco: “togli i cerchi”; il portale in cima allo
-    schermo non si vedrebbe, sotto l’HUD). **Spettro invisibile**: lente che piega lo sfondo dove passa (con WebGL). **Saetta**: tre immagini fantasma e strisce durante lo scatto.
+  - **Gruppo B, nemici e boss (1.58.14)**: solo disegno, in HD-2D; scelte di Claude, approvate con l’anteprima. **Boss giganti**: uscivano dall’iperspazio appena sotto l’HUD
+    (stelle che si stirano verso il punto d’arrivo, lampo a croce con lente, strisce di velocità sopra lo scafo mentre entra); **tolto nella 1.61.1** **[deciso]** (Marco, 23/12/2026:
+    “non si capisce, visto che scendono lentamente dall’alto”): i giganti entrano dall’alto senza effetto. **Altri boss e mini-boss**: si materializzavano affacciandosi sotto l’HUD (scintille del tipo che convergono a scie
+    sul corpo e lampo; provato e tolto un anello, Marco: “togli i cerchi”); **tolto anche questo nella 1.61.1** **[deciso]** (Marco, 23/12/2026): nessun effetto d’ingresso. **Spettro invisibile**: lente che piega lo sfondo dove passa (con WebGL). **Saetta**: tre immagini fantasma e strisce durante lo scatto.
     **Kamikaze**: vicino alla cupola lampeggia di rosso, sempre più veloce. **Cristallo maggiore**: cambiando resistenza la vecchia pelle si spezza in schegge sparse
     del colore di prima. **Ammiraglia**: scia degli intercettori e scoppio dell’intercettazione. **Morte dei nemici normali, versione leggera**: lampo bianco e 6 pixel del tipo
     per 0,28 s (un’entità piccola per nemico). Niente cerchi negli scoppi (Marco). In classica nessun effetto nuovo.
